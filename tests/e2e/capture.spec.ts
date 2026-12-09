@@ -20,7 +20,7 @@ test.describe('asks camera only after start click', () => {
       navigator.mediaDevices.getUserMedia = (c) => (w.__gum++, original(c))
     })
     const calls = () => page.evaluate(() => (window as unknown as { __gum: number }).__gum)
-    await page.goto('/')
+    await page.goto('/?season=none')
     expect(await calls()).toBe(0)
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect.poll(calls).toBeGreaterThan(0)
