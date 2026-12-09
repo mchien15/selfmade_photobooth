@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import './noel-theme.css'
-import { Bell, Gingerbread, Holly, Ornament, Snowman, Tree } from './doodles'
+import { Holly, Ornament, Snowman, Tree } from './doodles'
 import { Sparkle } from '../ui/sparkle'
 
 const inSeason = () => document.documentElement.dataset.season === 'noel'
@@ -14,26 +14,6 @@ export function TapDoodle({ className = '', children }: { className?: string; ch
         {children}
       </div>
     </div>
-  )
-}
-
-/** Doodles for the start screen: in the side margins on wide screens, in the gaps beside the button and panel on phones. */
-export function StartDoodles() {
-  return (
-    <>
-      <div className="pointer-events-none absolute inset-0 lg:hidden">
-        <TapDoodle className="absolute right-4 top-3"><Ornament className="h-12" /></TapDoodle>
-        <TapDoodle className="absolute bottom-5 right-6"><Tree className="h-24" /></TapDoodle>
-        <TapDoodle className="absolute bottom-6 right-[5.5rem]"><Gingerbread className="h-16" /></TapDoodle>
-      </div>
-      <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden max-xl:hidden">
-        <TapDoodle className="absolute bottom-10 left-8"><Tree className="h-36" /></TapDoodle>
-        <TapDoodle className="absolute left-12 top-32"><Holly className="w-24" /></TapDoodle>
-        <TapDoodle className="absolute right-14 top-6"><Ornament className="h-28" /></TapDoodle>
-        <TapDoodle className="absolute right-10 top-[42%]"><Bell className="h-20" /></TapDoodle>
-        <TapDoodle className="absolute bottom-10 right-12"><Gingerbread className="h-24" /></TapDoodle>
-      </div>
-    </>
   )
 }
 

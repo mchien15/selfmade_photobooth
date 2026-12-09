@@ -29,12 +29,12 @@ export function Garland({ className = '' }: { className?: string }) {
 }
 
 /** Season layer shared by every screen: the garland along the top edge, and a flag that pauses all season motion while the tab is hidden. */
-export function SeasonLayer() {
+export function SeasonLayer({ garland = true }: { garland?: boolean }) {
   useEffect(() => {
     const sync = () => document.documentElement.toggleAttribute('data-tab-hidden', document.hidden)
     document.addEventListener('visibilitychange', sync)
     return () => document.removeEventListener('visibilitychange', sync)
   }, [])
-  if (document.documentElement.dataset.season !== 'noel') return null
+  if (!garland || document.documentElement.dataset.season !== 'noel') return null
   return <Garland className="absolute inset-x-0 top-0 z-20 h-[26px]" />
 }

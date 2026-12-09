@@ -32,32 +32,6 @@ export const Tree = ({ className }: Props) => (
   </Art>
 )
 
-export const Gingerbread = ({ className }: Props) => (
-  <Art box="0 0 60 80" className={className}>
-    <path fill="#e9cfa8" strokeWidth="2.2" d="M30 6c6 0 10 4 10 10 0 3-1 5-3 7 7 0 14 1 17 6 2 4 0 8-3 9-3 1-7 0-12-2l1 8c4 4 6 10 6 15 0 5-3 8-8 7-5-1-8-6-9-10-1 4-4 9-9 10-5 1-8-2-8-7 0-5 2-11 6-15l1-8c-5 2-9 3-12 2-3-1-5-5-3-9 3-5 10-6 17-6-2-2-3-4-3-7 0-6 4-10 10-10Z" />
-    <circle cx="26" cy="15" r="1.4" fill={COCOA} stroke="none" />
-    <circle cx="34" cy="15" r="1.4" fill={COCOA} stroke="none" />
-    <path strokeWidth="1.6" d="M26.500 20q3.500 3 7 0" />
-    <path stroke={WINE} strokeWidth="3" d="M22 26q8 5 16 0" />
-    <path stroke={WINE} strokeWidth="2.2" d="M30 27l-3 3m3-3l3 3" />
-    <circle cx="30" cy="38" r="2.100" fill={WINE} stroke="none" />
-    <circle cx="30" cy="46" r="2.100" fill={GOLD} stroke="none" />
-    <path stroke={GOLD} strokeWidth="1.800" strokeDasharray="0.5 3.600" d="M7 32q4-1 8 0M45 32q4-1 8 0M17 66q3 1 6 0M37 66q3 1 6 0" />
-  </Art>
-)
-
-export const Bell = ({ className }: Props) => (
-  <Art box="0 0 70 90" className={className}>
-    <path fill={PAPER} strokeWidth="2.300" d="M35 18c-12 0-16 11-16 22 0 13-5 19-11 25-1 2 0 3 2 3h50c2 0 3-1 2-3-6-6-11-12-11-25 0-11-4-22-16-22Z" />
-    <path strokeWidth="1.600" d="M12 62q23 5 46 0" />
-    <path stroke={GOLD} strokeWidth="1.800" d="M26 32q-3 9-2 18" />
-    <circle cx="35" cy="73" r="4.500" fill={GOLD} stroke="none" />
-    <path fill={WINE} stroke={WINE} strokeWidth="1.500" d="M35 15C26 5 17 6 19 13c2 6 11 4 16 2Zm0 0c9-10 18-9 16-2-2 6-11 4-16 2Z" />
-    <path stroke={WINE} strokeWidth="2.200" d="M33 17c-2 6-5 8-9 9m13-9c2 6 5 8 9 9" />
-    <circle cx="35" cy="15" r="3" fill={WINE} stroke="none" />
-  </Art>
-)
-
 const Leaf = ({ transform }: { transform: string }) => (
   <g transform={transform}>
     <path fill={PAPER} strokeWidth="2" d="M0 0L6-6Q9-5 11-8L15-11 17-7 22-11 25-7 31-9 32-4 40 0 32 4 31 9 25 7 22 11 17 7 15 11 11 8Q9 5 6 6Z" />

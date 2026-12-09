@@ -17,6 +17,12 @@ describe('start screen sample strip', () => {
     expect(pack.backdrops.length).toBeGreaterThan(0)
   })
 
+  // Sample and capture session both start on this frame (App builds the session from the same first frame).
+  it('noel sample and session start on the cream strip', () => {
+    const packs = orderPacks(contentPacks(), 'noel')
+    expect(pickSample(packs).frame.id).toBe('cream-strip')
+  })
+
   it.each([
     ['drops near-black backdrops', ['a', 'b', 'c', 'd'], [0.5, 0.05, 0.4, 0.3], ['a', 'c', 'd']],
     ['keeps all when under 3 are bright', ['a', 'b', 'c', 'd'], [0.5, 0.05, 0.1, 0.3], ['a', 'b', 'c', 'd']],

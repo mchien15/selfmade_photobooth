@@ -9,6 +9,7 @@ import { detectBrowserEnvironment } from './camera/browser-environment'
 import { contentPacks } from './content'
 import { SeasonLayer } from './season/season-layer'
 import { activeSeason, orderPacks } from './season/season'
+import { pickTheme } from './season/theme'
 import { captureSessionReducer, createInitialState, freeSlots } from './session/capture-session'
 import { slotAspect } from './frames/frames'
 import { bitmapToJpeg } from './share/export-shots'
@@ -22,11 +23,20 @@ function loadPacks() {
   return orderPacks(contentPacks(), season)
 }
 
+// Noel only: one look per visit, also set on <html> so later screens can follow it.
+function loadTheme() {
+  if (document.documentElement.dataset.season !== 'noel') return null
+  const theme = pickTheme(location.search)
+  document.documentElement.dataset.theme = theme
+  return theme
+}
+
 const startStep = (): Step => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start')
 
 export function App() {
   const [step, setStep] = useState<Step>(startStep)
   const [packs] = useState(loadPacks)
+  const [theme] = useState(loadTheme)
   const [date, setDate] = useState(() => new Date())
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
   // Close bitmaps that left the session (a 12 MP photo is ~48 MB). A replaced photo stays in `discarded` until its JPEG is ready.
@@ -73,7 +83,7 @@ export function App() {
   const screen = (() => {
     switch (step) {
       case 'start':
-        return <StartScreen packs={packs} onStart={() => setStep('session')} />
+        return <StartScreen packs={packs} theme={theme} onStart={() => setStep('session')} />
       case 'session':
         return session.step === 'review' ? (
           <ReviewScreen packs={packs} session={session} dispatch={dispatch} date={date} onDone={() => setStep('result')} onRestart={restart} />
@@ -88,7 +98,7 @@ export function App() {
   })()
   return (
     <>
-      <SeasonLayer />
+      <SeasonLayer garland={step !== 'start'} />
       {screen}
     </>
   )

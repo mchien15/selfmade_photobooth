@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type BackdropDef, type CapturedShot, type LoadedFrame, type SeasonPack } from '../contracts'
 import { paintBackdrop } from '../backdrops/paint-backdrop'
-import { shotCount } from '../frames/frames'
-import { SeasonDecor } from '../season/season-decor'
+import { shotCount, slotAspect } from '../frames/frames'
+import { coverCrop } from '../lib/crop'
+import { StartScene } from '../season/start-scene'
+import type { Theme } from '../season/theme'
 import { createDefaultSettings } from '../session/capture-session'
 import { Sparkle } from '../ui/sparkle'
-import { WaxSeal } from '../ui/wax-seal'
 import { useSheet } from '../ui/use-sheet'
 import { brightBackdrops, pickSample } from './sample-strip'
 
@@ -35,6 +36,21 @@ async function backdropShots(pack: SeasonPack, frame: LoadedFrame): Promise<Capt
   return shots
 }
 
+const TEDDY_URLS = Object.values(import.meta.glob<string>('../season/assets/teddy-*.webp', { eager: true, query: '?url', import: 'default' }))
+
+/** In season the sample shows teddy photos, cover-cropped to each slot. */
+function teddyShots(frame: LoadedFrame): Promise<CapturedShot[]> {
+  return Promise.all(
+    Array.from({ length: shotCount(frame) }, async (_, shotIndex) => {
+      const photo = await createImageBitmap(await (await fetch(TEDDY_URLS[shotIndex % TEDDY_URLS.length])).blob())
+      const c = coverCrop(photo, slotAspect(frame, shotIndex))
+      const image = await createImageBitmap(photo, c.x, c.y, c.width, c.height)
+      photo.close()
+      return { shotIndex, image, mirror: false, mask: null, particles: null }
+    }),
+  )
+}
+
 function Sheet({ frame, shots }: { frame: LoadedFrame; shots: CapturedShot[] }) {
   const settings = useMemo(() => ({ ...createDefaultSettings(), frameId: frame.id, presetId: 'clear' as const, smoothing: 0, mirror: false }), [frame])
   const date = useMemo(() => new Date(), [])
@@ -46,13 +62,13 @@ function Sheet({ frame, shots }: { frame: LoadedFrame; shots: CapturedShot[] }) 
   return <div ref={host} className="size-full [&>canvas]:size-full" />
 }
 
-function SampleStrip({ packs }: { packs: SeasonPack[] }) {
+function SampleStrip({ packs, noel }: { packs: SeasonPack[]; noel: boolean }) {
   const { pack, frame } = useMemo(() => pickSample(packs), [packs])
   const [shots, setShots] = useState<CapturedShot[]>()
   useEffect(() => {
     let cancelled = false
     let made: CapturedShot[] = []
-    backdropShots(pack, frame).then((s) => {
+    ;(noel ? teddyShots(frame) : backdropShots(pack, frame)).then((s) => {
       made = s
       if (cancelled) s.forEach((x) => x.image.close())
       else setShots(s)
@@ -61,41 +77,39 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
       cancelled = true
       made.forEach((x) => x.image.close())
     }
-  }, [pack, frame])
+  }, [pack, frame, noel])
+  const art = (
+    <div
+      role="img"
+      aria-label="Dải ảnh mẫu"
+      style={{ aspectRatio: frame.width / frame.height }}
+      className={noel ? 'strip-art' : 'h-[calc(48dvh-2rem)] bg-bg shadow-[0_8px_24px_-8px_rgb(59_42_38/0.35)] lg:h-[min(70dvh,600px)]'}
+    >
+      {shots && <Sheet frame={frame} shots={shots} />}
+    </div>
+  )
+  if (noel) return art
   return (
     <div className="relative rotate-[2.5deg]">
-      <div
-        role="img"
-        aria-label="Dải ảnh mẫu"
-        style={{ aspectRatio: frame.width / frame.height }}
-        className="h-[calc(48dvh-2rem)] bg-bg shadow-[0_8px_24px_-8px_rgb(59_42_38/0.35)] lg:h-[min(70dvh,600px)]"
-      >
-        {shots && <Sheet frame={frame} shots={shots} />}
-      </div>
+      {art}
       {/* Washi tape holding the print. */}
       <span aria-hidden="true" className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-6 bg-rose-ring/30 shadow-sm" />
     </div>
   )
 }
 
-export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: () => void }) {
-  const inSeason = document.documentElement.dataset.season === 'noel'
+export function StartScreen({ packs, theme, onStart }: { packs: SeasonPack[]; theme: Theme | null; onStart: () => void }) {
+  if (theme) return <StartScene theme={theme} strip={<SampleStrip packs={packs} noel />} onStart={onStart} />
   return (
-    <main className={`relative mx-auto grid min-h-dvh max-w-[1120px] content-start items-center gap-6 overflow-hidden px-6 pb-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:grid-rows-[4rem_1fr] lg:justify-center lg:gap-x-16 lg:gap-y-0 ${inSeason ? '' : 'pt-6 lg:pt-0'}`}>
-      <SeasonDecor place="start" />
-      {inSeason && (
-        <header className="flex h-12 items-center lg:h-16 lg:col-span-2 lg:row-start-1">
-          <p className="flex items-center gap-2 font-display text-xl font-semibold"><WaxSeal className="size-7 drop-shadow-sm" />mai’s corner</p>
-        </header>
-      )}
+    <main className="relative mx-auto grid min-h-dvh max-w-[1120px] content-start items-center gap-6 overflow-hidden px-6 pb-6 pt-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:grid-rows-[4rem_1fr] lg:justify-center lg:gap-x-16 lg:gap-y-0 lg:pt-0">
       <div className="relative flex justify-center rounded-[32px] border border-line bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
-        <SampleStrip packs={packs} />
+        <SampleStrip packs={packs} noel={false} />
         <Sparkle className="left-5 top-5 size-5 lg:left-8 lg:top-10 lg:size-6" />
         <Sparkle className="bottom-6 right-6 size-4 lg:bottom-10 lg:right-10 lg:size-5" />
       </div>
       <div className="relative lg:order-1 lg:row-start-2">
         <Sparkle className="-top-4 right-0 size-4 max-lg:hidden" />
-        <h1 className={inSeason ? 'font-script text-6xl leading-[1.1] text-balance lg:text-8xl' : 'font-display text-5xl font-semibold leading-[1.05] tracking-[-0.01em] text-balance lg:text-7xl'}>{inSeason ? 'Merry Christmas' : 'mai’s corner'}</h1>
+        <h1 className="font-display text-5xl font-semibold leading-[1.05] tracking-[-0.01em] text-balance lg:text-7xl">mai’s corner</h1>
         <button
           type="button"
           onClick={onStart}

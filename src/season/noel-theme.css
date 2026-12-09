@@ -78,7 +78,9 @@
   70% { transform: rotate(-4deg); }
 }
 /* Set on <html> while the tab is hidden. */
-[data-tab-hidden] * {
+[data-tab-hidden] *,
+[data-tab-hidden] *::before,
+[data-tab-hidden] *::after {
   animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
