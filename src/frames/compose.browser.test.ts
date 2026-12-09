@@ -17,6 +17,24 @@ vi.mock('../particles/particle-field', () => ({
   },
 }))
 
+// Like Phase 04's cache: one canvas per size, returned to every caller.
+const cache = vi.hoisted(() => new Map<string, HTMLCanvasElement>())
+vi.mock('../backdrops/paint-backdrop', () => ({
+  async paintBackdrop(_b: unknown, size: Size) {
+    const key = `${size.width}x${size.height}`
+    if (!cache.has(key)) {
+      const c = document.createElement('canvas')
+      c.width = size.width
+      c.height = size.height
+      const ctx = c.getContext('2d')!
+      ctx.fillStyle = '#ffff00'
+      ctx.fillRect(0, 0, size.width, size.height)
+      cache.set(key, c)
+    }
+    return cache.get(key)!
+  },
+}))
+
 const frame = loadFrame({ json: frameJson as FrameDef, painter })!
 const GREEN = '#00ff00'
 const BLUE = '#0000ff'
@@ -77,7 +95,7 @@ const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 describe('composeFrame', () => {
   it('composes shots into slots in render order', async () => {
     const shots = [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))]
-    const input = { frame, shots, settings, pipeline, date: new Date(2026, 11, 9), backdrop: null }
+    const input = { frame, shots, settings, pipeline, date: new Date(2026, 11, 9), backdrop: null as null }
     for (const k of [1, 0.5]) {
       const canvas = await composeFrame({ ...input, size: { width: 400 * k, height: 700 * k } })
       expect([canvas.width, canvas.height]).toEqual([400 * k, 700 * k])
@@ -111,12 +129,26 @@ describe('composeFrame', () => {
   })
 })
 
+it('leaves the cached backdrop untouched across same-size slots', async () => {
+  const two = loadFrame({
+    json: { ...(frameJson as FrameDef), slots: [{ x: 50, y: 50, width: 300, height: 200 }, { x: 50, y: 300, width: 300, height: 200 }], texts: [] },
+    painter,
+  })!
+  const particles: ParticleSnapshot = [{ kind: 'sparkle', layer: 'back', x: 0.75, y: 0.5, size: 0.05, opacity: 1, color: '#ff00ff', rotation: 0 }]
+  const shots = [shot(0, await solid(GREEN), { mask: mask(), particles }), shot(1, await solid(BLUE), { mask: mask() })]
+  const canvas = await composeFrame({ frame: two, shots, settings, pipeline, date: new Date(), backdrop })
+  expect(px(canvas, 275, 400)).toEqual(hex('#ffff00')) // slot 2 shows the backdrop, without shot 1's particle
+  const cached = cache.get('300x200')!
+  expect(cached.width).toBe(300)
+  expect(Array.from(cached.getContext('2d')!.getImageData(225, 100, 1, 1).data).slice(0, 3)).toEqual(hex('#ffff00'))
+})
+
 describe('text', () => {
   it('fills fields and date after fonts load', async () => {
     expect(resolveValues(frame, { name: 'Nguyễn Văn An Khang Nhi'.normalize('NFD') })).toEqual({ name: 'Nguyễn Văn' })
     expect(resolveValues(frame, { name: '  ' })).toEqual({ name: 'Bạn' })
     expect(resolveText('{field:name} {date}', { name: 'An' }, new Date(2026, 0, 5))).toBe('An 05.01.2026')
-    await composeFrame({ frame, shots: [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))], settings, pipeline, date: new Date() })
+    await composeFrame({ frame, shots: [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))], settings, pipeline, date: new Date(), backdrop: null })
     expect(document.fonts.check('40px "Be Vietnam Pro"', 'Việt')).toBe(true)
   })
 })

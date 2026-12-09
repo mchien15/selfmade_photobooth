@@ -14,7 +14,7 @@ export interface ComposeInput {
   pipeline: ImagePipeline
   date: Date
   /** Backdrop of settings.backdropId; null or NO_BACKDROP = real room. */
-  backdrop?: BackdropDef | null
+  backdrop: BackdropDef | null
   /** Output size (by width); default and maximum come from the frame size and canvas limits. */
   size?: Size
 }
@@ -42,8 +42,17 @@ function clipSlot(ctx: Ctx2D, slot: FrameSlot) {
 
 async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: number, { settings, pipeline, backdrop }: ComposeInput) {
   const px: Size = { width: Math.round(slot.width * k), height: Math.round(slot.height * k) }
-  const layer = backdrop && backdrop.id !== NO_BACKDROP ? await paintBackdrop(backdrop, px) : null
-  if (layer && shot.particles) drawParticleSnapshot(layer.getContext('2d')!, px, shot.particles, 'back')
+  const cached = backdrop && backdrop.id !== NO_BACKDROP ? await paintBackdrop(backdrop, px) : null
+  // paintBackdrop's canvas is cached and shared with the preview: draw on a copy.
+  let layer: HTMLCanvasElement | null = null
+  if (cached) {
+    layer = document.createElement('canvas')
+    layer.width = px.width
+    layer.height = px.height
+    const lctx = layer.getContext('2d')!
+    lctx.drawImage(cached, 0, 0)
+    if (shot.particles) drawParticleSnapshot(lctx, px, shot.particles, 'back')
+  }
   const source = { width: shot.image.width, height: shot.image.height }
   const photo = pipeline.exportImage(
     {
@@ -89,6 +98,8 @@ export async function composeFrame(input: ComposeInput): Promise<HTMLCanvasEleme
   canvas.height = out.height
   const ctx = canvas.getContext('2d')!
   const k = out.width / frame.width
+  ctx.fillStyle = '#fff' // JPEG turns transparent pixels black
+  ctx.fillRect(0, 0, out.width, out.height)
   ctx.scale(k, k)
 
   await loadAppFonts()

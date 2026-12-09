@@ -29,7 +29,7 @@ export function validateFrame(frame: FrameDef): string[] {
     if (frame.colorways.some((c) => !(t.colorKey in c.colors))) fail(`text ${i} colorKey "${t.colorKey}" missing in a colorway`)
     for (const [, id] of t.content.matchAll(FIELD_REF)) if (!fieldIds.has(id)) fail(`text ${i} uses field "${id}" which does not exist`)
     if (!APP_FONT_FAMILIES.includes(t.font)) fail(`text ${i} font "${t.font}" is not an app font`)
-    const min = frame.width / (t.small ? 40 : 16)
+    const min = (t.small ? 8 : 12) * Math.max(frame.width / 390, frame.height / 650)
     if (t.size < min) fail(`text ${i} too small: ${t.size}px < ${min}px (set small: true for secondary text)`)
   })
   return errors

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FrameDef } from '../contracts'
 import testFrame from './test-frames/test-strip/frame.json'
+import { contentPacks } from '../content'
 import { loadFrame, shotCount, slotAspect, validateFrame } from './frames'
 
 const base = testFrame as FrameDef
@@ -18,7 +19,7 @@ describe('validateFrame', () => {
     ['unknown colorKey', withText({ colorKey: 'nope' }), 'colorKey'],
     ['unknown field', withText({ content: '{field:x}' }), 'field'],
     ['unknown font', withText({ font: 'Comic Sans' }), 'font'],
-    ['text too small', withText({ size: 20 }), 'small'],
+    ['text too small', withText({ size: 10 }), 'small'],
   ])('rejects invalid frame with reason: %s', (_name, frame, reason) => {
     const errors = validateFrame(frame as FrameDef)
     expect(errors.length).toBeGreaterThan(0)
@@ -37,4 +38,11 @@ describe('validateFrame', () => {
 it('counts shots and reuses aspect for repeated slots', () => {
   expect(shotCount(base)).toBe(2)
   expect(slotAspect(base, 0)).toBe(1.5)
+})
+
+it('every content frame.json is valid and loads', () => {
+  const files = Object.entries(import.meta.glob<{ default: FrameDef }>('../content/*/frames/*/frame.json', { eager: true }))
+  expect(files.length).toBeGreaterThan(0)
+  for (const [path, m] of files) expect(validateFrame(m.default), path).toEqual([])
+  expect(contentPacks().flatMap((p) => p.frames)).toHaveLength(files.length)
 })

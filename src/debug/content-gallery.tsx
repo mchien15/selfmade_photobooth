@@ -66,7 +66,7 @@ export function ContentGallery() {
               countdownSeconds: 3, fieldValues: {}, snowEnabled: false, glow: false, stickers: [],
             }
             const canvas = await composeFrame({
-              frame, shots, settings, pipeline, date: new Date(), size: { width: FRAME_WIDTH, height: (FRAME_WIDTH * frame.height) / frame.width },
+              frame, shots, settings, pipeline, date: new Date(), backdrop: null, size: { width: FRAME_WIDTH, height: (FRAME_WIDTH * frame.height) / frame.width },
             })
             if (cancelled) return
             container.append(labeled(`${pack.id} / ${frame.id} / ${cw.id}`, canvas))
