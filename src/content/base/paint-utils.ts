@@ -7,12 +7,15 @@ import { seededRandom } from '../motifs'
  */
 export function paintSoft(ctx: Ctx2D, size: Size, draw: (low: Ctx2D, lowSize: Size) => void): void {
   const lowSize = { width: Math.max(1, Math.round(size.width / 4)), height: Math.max(1, Math.round(size.height / 4)) }
-  const low = new OffscreenCanvas(lowSize.width, lowSize.height)
+  const low = document.createElement('canvas')
+  low.width = lowSize.width
+  low.height = lowSize.height
   draw(low.getContext('2d', { willReadFrequently: true })!, lowSize)
   ctx.save()
   ctx.imageSmoothingEnabled = true
   ctx.drawImage(low, 0, 0, size.width, size.height)
   ctx.restore()
+  low.width = 0 // frees canvas memory on iOS
 }
 
 /** Soft round blotches in random spots: cheap "noise" that is the same at every size. */
