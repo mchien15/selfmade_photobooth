@@ -1,0 +1,12 @@
+node_modules
+dist
+.env*
+.dev.vars
+.wrangler
+local-fixtures/
+public/mediapipe/
+test-results
+playwright-report
+plans/
+.claude/
+.DS_Store

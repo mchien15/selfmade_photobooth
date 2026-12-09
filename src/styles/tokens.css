@@ -1,0 +1,21 @@
+/* Placeholder "Socola hồng" values; Phase 07 owns the real ones. --color-accent is swapped to #6B1A1E by the Noel season (Phase 13). */
+:root {
+  --bg: #fbeee9;
+  --surface: #fff7f4;
+  --text: #3b2220;
+  --muted: #7a5a56;
+  --accent: #c2577a;
+  --accent-text: #ffffff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --font-display: 'Fraunces Variable', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-script: 'Charm', cursive;
+}

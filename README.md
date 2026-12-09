@@ -1,0 +1,27 @@
+# Photobooth
+
+A browser webcam photobooth. Capture a few shots, pick a backdrop, color preset and frame, then save the sheet. Everything runs in the browser; photos are never uploaded.
+
+## Run
+
+```
+npm install
+npm run dev        # http://localhost:5173 (camera works on localhost)
+npm run check      # typecheck + unit tests + build
+npm run e2e        # Playwright, fake camera
+```
+
+`/debug` shows camera and pipeline checks.
+
+## Add a backdrop or frame
+
+Content is discovered by folder; no list to edit.
+
+- Backdrop: add `src/content/<pack>/backdrops/NN-name.ts` (default export a `BackdropDef`). `NN` sets the order.
+- Frame: add a folder `src/content/<pack>/frames/NN-name/` with `frame.json`, and optionally `paint.ts` or `background.png`.
+
+Shared types and the draw order are in `src/contracts.ts`.
+
+## License
+
+Code: MIT. Assets under `src/content/`: see each frame's `credits` field. Fonts: SIL OFL (Fontsource). Emoji stickers: Fluent Emoji, MIT.

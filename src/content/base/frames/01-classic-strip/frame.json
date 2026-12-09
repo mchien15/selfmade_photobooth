@@ -1,0 +1,17 @@
+{
+  "id": "classic-strip",
+  "name": "Dải cổ điển",
+  "width": 600,
+  "height": 1800,
+  "slots": [
+    { "x": 50, "y": 50, "width": 500, "height": 400 },
+    { "x": 50, "y": 480, "width": 500, "height": 400 },
+    { "x": 50, "y": 910, "width": 500, "height": 400 }
+  ],
+  "texts": [
+    { "content": "{date}", "x": 300, "y": 1650, "font": "Be Vietnam Pro", "size": 36, "colorKey": "text", "align": "center" }
+  ],
+  "colorways": [
+    { "id": "cocoa", "name": "Socola", "colors": { "paper": "#4a2c2a", "text": "#f6e7e0" } }
+  ]
+}

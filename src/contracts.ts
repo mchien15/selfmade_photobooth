@@ -1,0 +1,263 @@
+/**
+ * Shared contracts between parallel work streams. LOCKED after Phase 00:
+ * only the coordinator edits this file, and only by adding optional fields.
+ * Module-internal types live in their own module.
+ *
+ * RENDER_ORDER (every renderer follows it, preview and export alike):
+ *
+ *   Inside each photo slot (color preset and smoothing apply to steps 1-3):
+ *     1. backdrop            (BackdropDef.paint)
+ *     2. back particles      (layer 'back': snow, bokeh, sparkle)
+ *     3. person              (pipeline blends 1-2 with the person via PersonMask)
+ *     4. front particles     (layer 'front', optional; not affected by the preset)
+ *   On the whole sheet (preset does not apply):
+ *     5. frame background    (FramePainter.paintBackground or background.png)
+ *     6. photo slots         (steps 1-4, clipped by radius or oval)
+ *     7. frame overlay       (FramePainter.paintOverlay)
+ *     8. text and date       (FrameText)
+ *     9. stickers            (PlacedSticker)
+ *   When the backdrop is NO_BACKDROP (no segmentation): snow is drawn on layer 'front', sparser.
+ */
+import type { LoadedFrame } from './frames/frames'
+
+export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+// ---- camera, pipeline, segmentation ----
+
+export interface Size {
+  width: number
+  height: number
+}
+
+/** Pixels of the source image. */
+export interface CropRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type PresetId = 'warm-film' | 'rosy-bright' | 'clear' | 'classic-bw'
+
+export interface PersonMask {
+  /** 0-255, 255 is person. Row-major, length width*height. */
+  data: Uint8Array
+  width: number
+  height: number
+}
+
+export interface PipelineInput {
+  source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement
+  sourceSize: Size
+  crop: CropRect
+  mirror: boolean
+  presetId: PresetId
+  /** 0-100 */
+  smoothing: number
+  personMask: PersonMask | null
+  /** Canvas with backdrop and back particles already painted, or null. */
+  backdrop: HTMLCanvasElement | null
+  /** Phase 14 */
+  glow?: boolean
+}
+
+export interface ImagePipeline {
+  /** Canvas shown as the live preview. */
+  canvas: HTMLCanvasElement
+  mode: 'webgl2' | 'basic'
+  draw(input: PipelineInput, size: Size): void
+  exportImage(input: PipelineInput, size: Size): HTMLCanvasElement
+  dispose(): void
+}
+
+export interface PersonSegmenter {
+  segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number): PersonMask | null
+  close(): void
+}
+
+export type CameraErrorKind = 'no-api' | 'not-allowed' | 'not-found' | 'not-readable' | 'overconstrained' | 'unknown'
+
+export interface BrowserEnvironment {
+  os: 'ios' | 'android' | 'macos' | 'windows' | 'other'
+  /** Name of the in-app browser (Zalo, Messenger, Instagram...), or null. */
+  inAppName: string | null
+  isTouch: boolean
+  /** URL that opens the page in the system browser, or null if unknown. */
+  escapeUrl: string | null
+}
+
+// ---- particles ----
+
+export type ParticleKind = 'snow' | 'bokeh' | 'sparkle'
+
+export interface ParticleSpec {
+  kind: ParticleKind
+  count: number
+  layer: 'back' | 'front'
+  colors: string[]
+  /** Ratio of image width: [min, max]. */
+  sizeRange: [number, number]
+  /** Image heights per second; 0 is still. */
+  speed: number
+  seed: number
+}
+
+export interface ParticleState {
+  kind: ParticleKind
+  layer: 'back' | 'front'
+  /** 0-1 inside the photo slot. */
+  x: number
+  y: number
+  /** Ratio of image width. */
+  size: number
+  opacity: number
+  color: string
+  rotation: number
+}
+
+/** Positions of every particle at the moment of capture. */
+export type ParticleSnapshot = ParticleState[]
+
+export interface ParticleField {
+  /** Speed follows real time, not frame count. */
+  step(nowMs: number): void
+  draw(ctx: Ctx2D, size: Size, layer: 'back' | 'front'): void
+  snapshot(): ParticleSnapshot
+}
+
+// ---- backdrops, frames, packs ----
+
+export interface BackdropDef {
+  id: string
+  /** Vietnamese display name. */
+  name: string
+  /** Async because AI-image backdrops must load an image. Must be deterministic (seeded). */
+  paint(ctx: Ctx2D, size: Size): void | Promise<void>
+  particles?: ParticleSpec[]
+  suggestedPresetId?: PresetId
+}
+
+export interface FrameSlot {
+  x: number
+  y: number
+  width: number
+  height: number
+  radius?: number
+  shape?: 'rect' | 'oval'
+  /** Which captured shot this slot shows. Default: the slot's own index. A two-strip frame sets it on the second strip. */
+  shotIndex?: number
+}
+
+export interface FrameField {
+  id: string
+  /** Vietnamese label shown on the review screen. */
+  label: string
+  kind: 'text' | 'choice'
+  options?: string[]
+  defaultValue: string
+  maxLength?: number
+}
+
+export interface FrameText {
+  /** Fixed text; may contain `{date}` or `{field:<id>}`. */
+  content: string
+  x: number
+  y: number
+  font: string
+  size: number
+  /** Key into FrameColorway.colors. */
+  colorKey: string
+  align: 'left' | 'center' | 'right'
+  maxWidth?: number
+  rotation?: number
+  /** Secondary text allowed below the minimum size. */
+  small?: boolean
+}
+
+export interface FrameColorway {
+  id: string
+  name: string
+  colors: Record<string, string>
+}
+
+export interface FrameDef {
+  id: string
+  name: string
+  width: number
+  height: number
+  /** File name of a `.png` when the frame is an image. */
+  background?: string
+  slots: FrameSlot[]
+  texts: FrameText[]
+  fields?: FrameField[]
+  colorways: FrameColorway[]
+  suggestedPresetId?: PresetId
+  credits?: string
+}
+
+export interface FramePaintInfo {
+  size: Size
+  /** Colors of the chosen colorway. */
+  colors: Record<string, string>
+  /** Values of FrameField, by field id. */
+  values: Record<string, string>
+  /** Real capture date. */
+  date: Date
+}
+
+export interface FramePainter {
+  paintBackground?(ctx: Ctx2D, info: FramePaintInfo): void
+  paintOverlay?(ctx: Ctx2D, info: FramePaintInfo): void
+}
+
+export type SeasonId = 'noel'
+
+export interface SeasonPack {
+  id: string
+  name: string
+  season?: SeasonId
+  backdrops: BackdropDef[]
+  frames: LoadedFrame[]
+}
+
+// ---- capture session ----
+
+export interface CapturedShot {
+  shotIndex: number
+  /** Original image: not mirrored, no color applied. */
+  image: ImageBitmap
+  mask: PersonMask | null
+  particles: ParticleSnapshot | null
+}
+
+export interface PlacedSticker {
+  /** One id per placement. */
+  id: string
+  stickerId: string
+  /** Center, 0-1 of the sheet. */
+  x: number
+  y: number
+  /** Sticker width as a ratio of sheet width. */
+  scale: number
+  /** Radians. */
+  rotation: number
+}
+
+export interface SessionSettings {
+  frameId: string
+  colorwayId: string
+  backdropId: string
+  presetId: PresetId
+  smoothing: number
+  mirror: boolean
+  countdownSeconds: 3 | 5 | 10
+  fieldValues: Record<string, string>
+  snowEnabled: boolean
+  glow: boolean
+  stickers: PlacedSticker[]
+}
+
+/** Backdrop id meaning "real room" (no segmentation). Display name "Phòng thật". */
+export const NO_BACKDROP = 'none'
+export const DEFAULT_COUNTDOWN = 5
+export const DEFAULT_PRESET: PresetId = 'warm-film'
