@@ -48,7 +48,7 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   const download = page.waitForEvent('download')
   await button.click()
   const file = await download
-  expect(file.suggestedFilename()).toMatch(/^photobooth-\d{8}-\d{6}\.zip$/)
+  expect(file.suggestedFilename()).toMatch(/^maiscorner-\d{8}-\d{6}\.zip$/)
   const zip = readFileSync(await file.path())
   expect(zip.readUInt32LE(0)).toBe(0x04034b50)
   expect(zip.readUInt16LE(zip.length - 12)).toBe(5)

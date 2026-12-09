@@ -84,7 +84,7 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
       <SeasonDecor place="start" />
       {inSeason && (
         <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
-          <p className="font-display text-xl font-semibold">Photobooth</p>
+          <p className="font-display text-xl font-semibold">mai’s corner</p>
         </header>
       )}
       <div className="relative flex justify-center rounded-[32px] border border-line bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
@@ -94,7 +94,7 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
       </div>
       <div className="relative lg:order-1 lg:row-start-2">
         <Sparkle className="-top-4 right-0 size-4 max-lg:hidden" />
-        <h1 className="font-display text-5xl font-semibold leading-[1.05] tracking-[-0.01em] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
+        <h1 className={inSeason ? 'font-script text-6xl leading-[1.1] text-balance lg:text-8xl' : 'font-display text-5xl font-semibold leading-[1.05] tracking-[-0.01em] text-balance lg:text-7xl'}>{inSeason ? 'Merry Christmas' : 'mai’s corner'}</h1>
         <button
           type="button"
           onClick={onStart}

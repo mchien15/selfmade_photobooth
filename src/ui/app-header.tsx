@@ -10,7 +10,7 @@ const Check = () => (
 export function AppHeader({ step }: { step: 1 | 2 | 3 | 4 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pb-1 pt-3 lg:h-16 lg:flex-nowrap lg:justify-start lg:px-8 lg:py-0">
-      <p className="font-display text-lg font-semibold lg:text-xl">Photobooth</p>
+      <p className="font-display text-lg font-semibold lg:text-xl">mai’s corner</p>
       <ol aria-label="Các bước" className="flex items-center gap-2 text-sm max-lg:hidden">
         {STEPS.map((name, i) => {
           const n = i + 1

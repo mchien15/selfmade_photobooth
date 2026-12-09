@@ -55,8 +55,8 @@
       "id": "caption",
       "label": "Dòng chữ",
       "kind": "text",
-      "defaultValue": "selfmade booth",
-      "placeholder": "selfmade booth",
+      "defaultValue": "mai’s corner",
+      "placeholder": "mai’s corner",
       "maxLength": 24
     }
   ],

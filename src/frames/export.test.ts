@@ -10,5 +10,5 @@ it('keeps small sizes and clamps huge ones to canvas limits', () => {
 })
 
 it('names the file with the capture date', () => {
-  expect(exportFileName(new Date(2026, 11, 9, 8, 5, 3))).toBe('photobooth-20261209-080503.jpg')
+  expect(exportFileName(new Date(2026, 11, 9, 8, 5, 3))).toBe('maiscorner-20261209-080503.jpg')
 })
