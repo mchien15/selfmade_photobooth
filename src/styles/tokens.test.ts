@@ -21,6 +21,8 @@ const pairs: [string, string, number][] = [
   ['rose-ring', 'surface', 3],
   ['rose-ring', 'rose', 3],
   ['gold', 'bg', 3],
+  ['text', 'kraft', 4.5],
+  ['on-kraft', 'kraft', 4.5],
 ]
 
 describe('theme colors pass contrast check', () => {

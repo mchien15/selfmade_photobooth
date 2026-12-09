@@ -44,10 +44,10 @@ export function StageScene({ done = false }: { done?: boolean }) {
     <div aria-hidden="true" data-season-stage className="pointer-events-none absolute inset-0">
       <Garland className="absolute inset-x-0 top-0 h-[26px]" />
       <div className="plaid-band absolute inset-x-0 bottom-0 h-[22%]" />
-      <TapDoodle className="absolute bottom-2 left-3 lg:bottom-4 lg:left-6"><Tree className="h-20 lg:h-32" /></TapDoodle>
+      <TapDoodle className="absolute bottom-2 left-3 lg:bottom-4 lg:left-6"><Tree className="h-16 lg:h-32" /></TapDoodle>
       <TapDoodle className="absolute right-3 top-7 lg:right-8"><Ornament className="h-12 lg:h-20" /></TapDoodle>
       {done ? (
-        <TapDoodle className="stage-peek absolute -bottom-1 right-2 lg:bottom-0 lg:right-6"><Snowman className="h-20 lg:h-32" /></TapDoodle>
+        <TapDoodle className="stage-peek absolute -bottom-1 right-2 lg:bottom-0 lg:right-6"><Snowman className="h-16 lg:h-32" /></TapDoodle>
       ) : (
         <TapDoodle className="absolute bottom-3 right-3 lg:right-8"><Holly className="w-14 lg:w-24" /></TapDoodle>
       )}

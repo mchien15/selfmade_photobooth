@@ -12,6 +12,9 @@
   --rose-ring: #b35a6b;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
+  --kraft: #d8b893;
+  --kraft-dark: #c9a27a;
+  --on-kraft: #5a443d;
 }
 
 @theme inline {
@@ -26,6 +29,8 @@
   --color-rose-ring: var(--rose-ring);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
+  --color-kraft: var(--kraft);
+  --color-kraft-dark: var(--kraft-dark);
   --font-display: 'Playfair Display Variable', 'Times New Roman', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-script: 'Great Vibes', cursive;
