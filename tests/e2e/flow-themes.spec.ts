@@ -1,0 +1,172 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const THEMES = ['gift', 'paper', 'pine'] as const
+const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buffer: readFileSync(`src/season/assets/teddy-${(i % 3) + 1}.webp`) })
+
+type Box = { x: number; y: number; width: number; height: number }
+const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+const boxes = async (loc: Locator) => (await Promise.all((await loc.all()).map((l) => l.boundingBox()))).filter((b): b is Box => !!b)
+const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)
+
+async function openCapture(page: Page, theme: string) {
+  await page.goto(`/?season=noel&theme=${theme}`)
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+}
+/** Fills every slot with teddy photos (the file input takes as many as there are free slots). */
+async function openReview(page: Page, theme: string, frame?: RegExp, shots = 3) {
+  await openCapture(page, theme)
+  if (frame) await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: frame }).check({ force: true })
+  await page.locator('input[type=file]').setInputFiles(Array.from({ length: shots }, (_, i) => photo(i)))
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+}
+async function openResult(page: Page, theme: string, frame?: RegExp, shots?: number) {
+  await openReview(page, theme, frame, shots)
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+  await expect(page.getByRole('img', { name: 'Ảnh đã in' })).toBeVisible({ timeout: 15000 })
+  // The paper print-out slides in once; measure after it lands.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)))
+}
+
+/** The corner detail must clear the camera, every control and the thumbnails. A hidden one (the phone bow) cannot overlap. */
+async function expectCornerClear(page: Page) {
+  const corner = (await boxes(page.locator('.corner')))[0]
+  if (!corner) return
+  const others = [
+    ...(await boxes(page.locator('.preview-frame'))),
+    ...(await boxes(page.locator('button:visible, label.pill, [role=radiogroup] label, input[type=range]'))),
+  ]
+  for (const o of others) expect(overlap(corner, o), JSON.stringify({ corner, o })).toBe(false)
+}
+
+for (const theme of THEMES) {
+  test(`${theme} capture shows the field, cards and a clear corner detail`, async ({ page }) => {
+    await openCapture(page, theme)
+    await expect(page.locator('main.field')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('.stage-panel')).toHaveCSS('background-color', theme === 'paper' ? 'rgb(255, 253, 249)' : 'rgb(251, 247, 241)')
+    for (const gone of ['.garland-wire', '[data-season-preview]', '.plaid-band', '.sleigh-pass']) await expect(page.locator(gone)).toHaveCount(0)
+    await expect(page.locator('.preview-frame img, .preview-frame [data-decor]')).toHaveCount(0) // the camera stays clean
+    if ((page.viewportSize()?.width ?? 0) >= 1024) expect(await noPageScroll(page)).toBe(true)
+    await expectCornerClear(page)
+  })
+
+  test(`${theme} review keeps the strip on the card with a clear corner detail`, async ({ page }) => {
+    await openReview(page, theme)
+    await expect(page.locator('main.field')).toHaveAttribute('data-theme', theme)
+    await expect(page.locator('.stage-mat')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    if ((page.viewportSize()?.width ?? 0) >= 1024) expect(await noPageScroll(page)).toBe(true)
+    await expectCornerClear(page)
+  })
+
+  test(`${theme} result puts the guest strip in the scene`, async ({ page }) => {
+    await openResult(page, theme)
+    expect(await noPageScroll(page)).toBe(true)
+    const strip = (await page.getByRole('img', { name: 'Ảnh đã in' }).boundingBox())!
+    const vp = page.viewportSize()!
+    expect(strip.y).toBeGreaterThanOrEqual(0)
+    expect(strip.y + strip.height).toBeLessThanOrEqual(vp.height)
+    const download = (await page.locator('.scene-actions [data-primary="true"]').boundingBox())!
+    expect(download.y + download.height, 'primary action on first paint').toBeLessThanOrEqual(vp.height)
+    expect(overlap(strip, download)).toBe(false)
+    for (const gone of ['.gift-tag', '.kraft', '.garland-wire']) await expect(page.locator(gone)).toHaveCount(0)
+    // Decor that hangs over the page (not the gift ribbon, which is tied round the strip) stays off the photos and the buttons.
+    if (theme !== 'gift') {
+      for (const d of await boxes(page.locator('.deco'))) {
+        expect(overlap(d, strip)).toBe(false)
+        expect(overlap(d, download)).toBe(false)
+      }
+    }
+  })
+}
+
+test.describe('other frames', () => {
+  const FRAMES = [
+    { name: '2x2', frame: /Santa's List/, shots: 4 },
+    { name: 'landscape news', frame: /Christmas News/, shots: 3 },
+  ]
+  for (const theme of THEMES) {
+    for (const f of FRAMES) {
+      test(`${theme} result fits the ${f.name} frame`, async ({ page }, info) => {
+        test.skip(info.project.name === 'laptop-1366', 'two sizes are enough')
+        await openResult(page, theme, f.frame, f.shots)
+        expect(await noPageScroll(page)).toBe(true)
+        const img = page.getByRole('img', { name: 'Ảnh đã in' })
+        const [w, h, nw, nh] = await img.evaluate((e: HTMLImageElement) => [e.offsetWidth, e.offsetHeight, e.naturalWidth, e.naturalHeight])
+        expect(w / h).toBeCloseTo(nw / nh, 1)
+        const box = (await img.boundingBox())!
+        const vp = page.viewportSize()!
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(vp.width)
+        expect(box.y + box.height).toBeLessThanOrEqual(vp.height)
+      })
+    }
+  }
+})
+
+// Phone with browser toolbars: 390x664.
+test.describe('short phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+  for (const theme of THEMES) {
+    test(`${theme} result shows the primary action at 390x664`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'iphone', 'one phone project is enough')
+      await openResult(page, theme)
+      expect(await noPageScroll(page)).toBe(true)
+      const download = (await page.locator('.scene-actions [data-primary="true"]').boundingBox())!
+      expect(download.y + download.height).toBeLessThanOrEqual(664)
+      await expectCornerClear(page)
+    })
+  }
+})
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+  for (const theme of THEMES) {
+    test(`${theme} runs no animation on capture and result`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+      const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+      await openReview(page, theme)
+      expect(await running()).toBe(0)
+      await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+      await expect(page.getByRole('img', { name: 'Ảnh đã in' })).toBeVisible({ timeout: 15000 })
+      expect(await running()).toBe(0)
+    })
+  }
+})
+
+test('out of season capture, review and result keep the plain layout', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await page.goto('/?season=none')
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+  await expect(page.locator('.field, .corner')).toHaveCount(0)
+  await page.locator('input[type=file]').setInputFiles([0, 1, 2, 3, 4, 5].map(photo)) // more than any frame has slots
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+  await expect(page.getByRole('img', { name: 'Ảnh đã in' })).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('.field, .scene')).toHaveCount(0)
+})
+
+const lum = (c: number[]) => {
+  const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const ratio = (a: number[], b: number[]) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+for (const theme of THEMES) {
+  test(`${theme} header text and inactive steps meet 4.5:1 on the field`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await openCapture(page, theme)
+    const { ink, field } = await page.locator('main.field').evaluate((m) => {
+      const rgb = (hex: string) => hex.trim().match(/[0-9a-f]{2}/gi)!.map((h) => parseInt(h, 16))
+      const cs = getComputedStyle(m)
+      return { ink: rgb(cs.getPropertyValue('--ink')), field: rgb(cs.getPropertyValue('--field')) }
+    })
+    // Inactive steps are the ink at 75% over the field (grain and vignette ignored, as in the start screen test).
+    const inactive = ink.map((v, i) => 0.75 * v + 0.25 * field[i])
+    expect(ratio(ink, field)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(inactive, field)).toBeGreaterThanOrEqual(4.5)
+  })
+}
