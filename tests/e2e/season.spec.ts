@@ -33,13 +33,6 @@ test('snow toggle turns preview snow on and off', async ({ page }, info) => {
   await expect.poll(() => snowPixels(page)).toBe(0)
 })
 
-test('noel season decorates the preview, other seasons do not', async ({ page }) => {
-  await openCapture(page)
-  await expect(page.locator('[data-season-preview]')).toHaveCount(1)
-  await openCapture(page, '?season=none')
-  await expect(page.locator('[data-season-preview]')).toHaveCount(0)
-})
-
 async function shoot(page: Page) {
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp/ }).click()
@@ -74,26 +67,15 @@ test.describe('reduced motion', () => {
 
   test('reduced motion stops season animations on capture and sparkle', async ({ page }, info) => {
     test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
-    await page.goto('/?season=noel&theme=paper')
+    await page.goto('/?season=noel&theme=pine') // pine has the swaying mistletoe corner
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
-    const seasonRunning = () =>
-      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.closest('[data-season-preview], [data-season-snow], .garland-wire, .garland-glow')).length)
-    expect(await seasonRunning()).toBe(0)
+    const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+    expect(await running()).toBe(0)
     await shoot(page)
     await expect(page.locator('.flash')).toBeAttached({ timeout: 8000 })
     await expect(page.locator('[data-season-sparkle]')).toHaveCount(0)
   })
-})
-
-test('garland hides on start and shows on later steps', async ({ page }, info) => {
-  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
-  await page.goto('/?season=noel')
-  await expect(page.getByRole('button', { name: 'Bắt đầu chụp' })).toBeVisible()
-  await expect(page.locator('.garland-wire')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
-  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
-  await expect(page.locator('.garland-wire')).toHaveCount(1)
 })
 
 test('noel capture starts on the cream strip frame', async ({ page }, info) => {

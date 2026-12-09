@@ -1,26 +1,25 @@
-/* Noel start screen: three themes. Sizes are in --u, the comp's px at 1440x800 scaled to the viewport. */
+/* Noel scene (start and result screens). Sizes are in --u, the comp's px at 1440x800 scaled to the viewport.
+   The strip box is --stw x --sth: the comp's 437 tall, shrunk so a wide frame stays inside --cap; all decor is placed from it. */
 .scene {
   --u: min(100vw / 1440, 100dvh / 800);
   --paper: #fbf7f1;
+  --cap: calc(540 * var(--u));
+  --rb: calc(5 * var(--u)); /* ribbon gap below the strip (gift) */
+  --rv: calc(116 * var(--u)); /* ribbon gap right of the strip (gift) */
+  --sth: min(calc(437 * var(--u)), calc(var(--cap) / var(--ar)));
+  --stw: calc(var(--sth) * var(--ar));
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--ink);
 }
+.scene::before { z-index: 1; }
+.scene::after { z-index: 0; }
 .scene :focus-visible { outline-color: var(--ink); }
-.scene[data-theme='gift'] { --bg: #7c1d27; --ink: #f6ead9; --btn: #f6ead9; --btn-ink: #6e1a25; --btn-sh: 0 8px 22px rgb(30 0 5 / 0.3); --grain: 0.22; --vig: 0.32; --lift: 0.07; --sh: 0.4; --tshadow: 0 2px 10px rgb(40 0 8 / 0.25); --bk: 255 214 150; --bk1: 0.12; --bk2: 0.34; --glint: #f6dfae; --glow: rgb(255 220 160 / 0.55); --sx: 62.5vw; --sy: 30.5dvh; --bvx: calc(var(--sx) + 291 * var(--u)); }
-.scene[data-theme='paper'] { --bg: #f7f0e5; --ink: #6e1a25; --btn: #6e1a25; --btn-ink: #fff6ec; --btn-sh: 0 8px 20px rgb(110 26 37 / 0.22); --grain: 0.12; --vig: 0.07; --lift: 0.3; --sh: 0.26; --tshadow: none; --glint: #c09236; --glow: rgb(210 160 70 / 0.35); --sx: 57vw; --sy: calc(50dvh - 320 * var(--u)); }
-.scene[data-theme='pine'] { --bg: #2f4a3a; --ink: #f3e7d3; --btn: #f3e7d3; --btn-ink: #2f4a3a; --btn-sh: 0 8px 22px rgb(0 15 8 / 0.3); --grain: 0.18; --vig: 0.34; --lift: 0.05; --sh: 0.42; --tshadow: 0 2px 10px rgb(0 20 10 / 0.25); --bk: 255 214 150; --bk1: 0.08; --bk2: 0.24; --glint: #f6e3b8; --glow: rgb(255 230 180 / 0.5); --sx: 62.5vw; --sy: calc(50dvh - 218.5 * var(--u)); }
-
-.scene-grain, .scene-light { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
-.scene-grain {
-  opacity: var(--grain);
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.scene-light { background: radial-gradient(ellipse at 40% 42%, rgb(255 255 255 / var(--lift)) 0%, transparent 55%, rgb(0 0 0 / var(--vig)) 100%); }
-.scene-stripes { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 22px, rgb(255 255 255 / 0.055) 22px 44px); }
+.scene-result { --rb: max(calc(60 * var(--u)), 52px); --rv: calc(140 * var(--u)); }
+/* A wide strip slides left, so the ribbon (gift), the mistletoe (pine) and the wreath (paper, pushed down by --ov) stay clear of it. */
+.scene[data-theme='gift'] { --mx: min(calc(62.5vw + 87.4 * var(--u)), calc(100vw - var(--stw) / 2 - 300 * var(--u))); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(30.5dvh + (437 * var(--u) - var(--sth)) / 2); --bvx: calc(var(--sx) + var(--stw) + var(--rv)); }
+.scene[data-theme='paper'] { --cw: calc(var(--stw) + 185 * var(--u)); --sx: calc(57vw + 180 * var(--u) - var(--cw) / 2); --ov: calc(57vw + 180 * var(--u) + var(--stw) / 2 - 104vw + 310 * var(--u)); --sy: calc(50dvh - (var(--sth) + 203 * var(--u)) / 2 + clamp(0px, var(--ov) * 100, 45 * var(--u))); }
+.scene[data-theme='pine'] { --mx: min(calc(62.5vw + 87.4 * var(--u)), calc(100vw - 256 * var(--u) - var(--stw) / 2)); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(50dvh - var(--sth) / 2); }
 
 /* brand */
 .scene-brand { position: absolute; left: 20px; top: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; font: 500 18px var(--font-display); }
@@ -41,7 +40,7 @@
 .strip-wrap { position: absolute; left: var(--sx); top: var(--sy); z-index: 3; overflow: hidden; background: var(--paper); box-shadow: 0 1px 1px rgb(0 0 0 / 0.12), 0 calc(16 * var(--u)) calc(34 * var(--u)) rgb(0 0 0 / var(--sh)); }
 .scene[data-theme='gift'] .strip-wrap { transform: rotate(-3deg); }
 .scene[data-theme='pine'] .strip-wrap { transform: rotate(2.5deg); }
-.strip-art { height: calc(437 * var(--u)); }
+.strip-art { position: relative; height: var(--sth); }
 .strip-ext { height: calc(80 * var(--u)); }
 .strip-wrap::after { content: ''; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.38) 50%, transparent 58%); transform: translateX(-60%); animation: scene-sweep 9s ease-in-out 1.2s infinite; pointer-events: none; }
 @keyframes scene-sweep { 0% { transform: translateX(-60%); } 30%, 100% { transform: translateX(60%); } }
@@ -51,18 +50,20 @@
 /* gift: satin ribbon cross, bow, sprig */
 .band { position: absolute; z-index: 4; background-size: 100% 100%; overflow: hidden; filter: drop-shadow(0 1px 1px rgb(30 0 5 / 0.5)) drop-shadow(0 5px 10px rgb(30 0 5 / 0.3)); }
 .band-v { left: var(--bvx); top: -10px; bottom: -10px; width: calc(50 * var(--u)); }
-.band-h { top: calc(var(--sy) + 442 * var(--u)); left: -10px; right: -10px; height: calc(50 * var(--u)); }
-.band::after { content: ''; position: absolute; inset: 0; mix-blend-mode: soft-light; animation: scene-satin 11s ease-in-out infinite; }
-.band-v::after { background: linear-gradient(180deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%) 0 0 / 100% 300% no-repeat; }
-.band-h::after { background: linear-gradient(90deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%) 0 0 / 300% 100% no-repeat; animation-delay: 2.5s; }
-@keyframes scene-satin { 0% { background-position: 100% 100%; } 45%, 100% { background-position: 0 0; } }
-.deco-bow { left: calc(var(--bvx) + 22 * var(--u)); top: calc(var(--sy) + 412 * var(--u)); width: calc(214 * var(--u)); transform: translateX(-50%) rotate(3deg); z-index: 5; filter: drop-shadow(0 6px 10px rgb(30 0 5 / 0.45)); }
-.deco-sprig { left: calc(var(--bvx) + 71 * var(--u)); top: calc(var(--sy) + 304 * var(--u)); width: calc(170 * var(--u)); transform: rotate(-30deg); z-index: 4; filter: drop-shadow(0 5px 8px rgb(30 0 5 / 0.4)); }
+.band-h { top: calc(var(--sy) + var(--sth) + var(--rb)); left: -10px; right: -10px; height: calc(50 * var(--u)); }
+/* Satin shimmer: a 3x gradient layer slides across (transform only, so it stays on the compositor). */
+.band::after { content: ''; position: absolute; left: 0; top: 0; mix-blend-mode: soft-light; }
+.band-v::after { width: 100%; height: 300%; background: linear-gradient(180deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%); animation: scene-satin-v 11s ease-in-out infinite; }
+.band-h::after { width: 300%; height: 100%; background: linear-gradient(90deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%); animation: scene-satin-h 11s ease-in-out 2.5s infinite; }
+@keyframes scene-satin-v { from { transform: translateY(-66.667%); } 45%, to { transform: translateY(0); } }
+@keyframes scene-satin-h { from { transform: translateX(-66.667%); } 45%, to { transform: translateX(0); } }
+.deco-bow { left: calc(var(--bvx) + 22 * var(--u)); top: calc(var(--sy) + var(--sth) + var(--rb) - 30 * var(--u)); width: calc(214 * var(--u)); transform: translateX(-50%) rotate(3deg); z-index: 5; filter: drop-shadow(0 6px 10px rgb(30 0 5 / 0.45)); }
+.deco-sprig { left: calc(var(--bvx) + 71 * var(--u)); top: calc(var(--sy) + var(--sth) + var(--rb) - 138 * var(--u)); width: calc(170 * var(--u)); transform: rotate(-30deg); z-index: 4; filter: drop-shadow(0 5px 8px rgb(30 0 5 / 0.4)); }
 
 /* paper: perforated card with a print slot */
 .card {
   --c: #f7f0e5; --r: 6px; --t: 17px;
-  position: absolute; left: var(--sx); top: var(--sy); width: calc(360 * var(--u)); height: calc(640 * var(--u)); z-index: 2; transform: rotate(1.2deg);
+  position: absolute; left: var(--sx); top: var(--sy); width: var(--cw); height: calc(var(--sth) + 203 * var(--u)); z-index: 2; transform: rotate(1.2deg);
   background:
     radial-gradient(circle, var(--c) var(--r), transparent calc(var(--r) + 0.5px)) 0 calc(var(--t) / -2) / var(--t) var(--t) repeat-x,
     radial-gradient(circle, var(--c) var(--r), transparent calc(var(--r) + 0.5px)) 0 calc(100% + var(--t) / 2) / var(--t) var(--t) repeat-x,
@@ -71,15 +72,18 @@
     #7c1d27;
   filter: drop-shadow(0 12px 22px rgb(80 30 20 / 0.22));
 }
-.card-slot { position: absolute; left: 50%; top: calc(96 * var(--u)); width: calc(218 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(-109 * var(--u)); border-radius: 3px; background: #4a0f17; box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6); }
-.card-clip { position: absolute; left: 50%; top: calc(99 * var(--u)); width: calc(200 * var(--u)); height: calc(520 * var(--u)); margin-left: calc(-100 * var(--u)); overflow: hidden; }
-.scene[data-theme='paper'] .strip-wrap { left: calc(12 * var(--u)); top: 0; animation: scene-print 3.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.6s both; }
+.card-slot { position: absolute; left: 50%; top: calc(96 * var(--u)); width: calc(var(--stw) + 43 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(var(--stw) / -2 - 21.5 * var(--u)); border-radius: 3px; background: #4a0f17; box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6); }
+.card-clip { position: absolute; left: 50%; top: calc(99 * var(--u)); width: calc(var(--stw) + 25 * var(--u)); height: calc(var(--sth) + 83 * var(--u)); margin-left: calc(var(--stw) / -2 - 12.5 * var(--u)); overflow: hidden; }
+.scene[data-theme='paper'] .strip-wrap { left: calc(12.5 * var(--u)); top: 0; }
+/* The print comes out of the slot once, when the strip is ready. */
 .scene[data-theme='paper'] .strip-wrap::after { animation-delay: 4.6s; }
+.scene[data-theme='paper'] .strip-wrap[data-ready] { animation: scene-print 3.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.6s both; }
+
 @keyframes scene-print { from { transform: translateY(-100%); } to { transform: translateY(0); } }
 .deco-wreath { right: -4vw; top: -8.75dvh; width: calc(310 * var(--u)); transform: rotate(20deg); z-index: 2; filter: drop-shadow(0 10px 14px rgb(80 40 20 / 0.2)); }
 
 /* pine: mistletoe hangs from the top edge */
-.deco-mistletoe { left: 82.6vw; top: -3.25dvh; width: calc(236 * var(--u)); z-index: 4; transform-origin: 50% 0; filter: drop-shadow(0 10px 12px rgb(0 15 8 / 0.45)); animation: scene-sway 7s ease-in-out infinite alternate; }
+.deco-mistletoe { left: min(calc(var(--sx) + var(--stw) + 114 * var(--u)), calc(100vw - 236 * var(--u))); top: -3.25dvh; width: calc(236 * var(--u)); z-index: 4; transform-origin: 50% 0; filter: drop-shadow(0 10px 12px rgb(0 15 8 / 0.45)); animation: scene-sway 7s ease-in-out infinite alternate; }
 @keyframes scene-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
 
 /* ambient: bokeh, glints, snow */
@@ -93,7 +97,26 @@
 .scene[data-theme='paper'] .flake { box-shadow: 0 0 2px rgb(120 70 45 / 0.5), 0 1px 4px rgb(120 70 45 / 0.28); }
 @keyframes scene-fall { from { transform: translate(0, -12px); } to { transform: translate(var(--dx), 104dvh); } }
 
+/* result: the save actions sit on the field like the start button */
+.scene-result .scene-hero { overflow-y: auto; }
+.scene-actions { display: flex; flex-direction: column; gap: 10px; width: min(86vw, 340px); margin-top: 22px; }
+.scene-actions [data-primary='true'] { min-height: 52px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); box-shadow: var(--btn-sh); font: 600 16px var(--font-sans); }
+.scene-actions .tag-button { border-color: var(--ink); color: var(--ink); background: transparent; }
+.scene-actions .tag-button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.scene-actions .text-muted { color: var(--ink); opacity: 0.8; }
+.scene-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; width: min(86vw, 340px); margin-top: 14px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.scene-links .link-button { text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+
+/* result, laptop: the start greeting sits above the date rule (smaller); phones have no room for it */
+.scene-greeting { display: none; }
+
 @media (min-width: 1024px) {
+  .scene-greeting { display: block; }
+  .scene-greeting .scene-title { margin: calc(18 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(81 * var(--u)); }
+  .scene[data-theme='pine'] .scene-greeting .scene-title { margin: calc(16 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(56 * var(--u)); }
+  .scene-greeting .scene-title i { font-size: calc(81 * var(--u)); vertical-align: calc(-4 * var(--u)); }
+  .scene-result .scene-actions { margin-top: calc(14 * var(--u)); }
+  .scene-result .scene-rule + .scene-actions { margin-top: calc(18 * var(--u)); }
   .scene-brand { left: 3vw; top: 3.75dvh; gap: 12px; font-size: max(15px, calc(21 * var(--u))); }
   .scene-brand svg { width: calc(52 * var(--u)); height: calc(52 * var(--u)); min-width: 36px; min-height: 36px; }
   .scene-hero { right: auto; width: 54vw; top: 50%; bottom: auto; padding: 0; justify-content: center; transform: translateY(-50%); }
@@ -107,15 +130,24 @@
 
 /* phones: strip centred in the upper half, lockup below */
 @media (max-width: 1023.98px) {
-  .scene[data-theme='gift'] { --u: calc(41dvh / 437); --sx: calc(50vw - 87.4 * var(--u)); --sy: 9dvh; --cx: calc(var(--sx) + 174.8 * var(--u) + 14px); --cy: calc(var(--sy) + 14px); }
-  .scene[data-theme='paper'] { --u: calc(30dvh / 437); --sx: calc(50vw - 180 * var(--u)); --sy: 7dvh; }
-  .scene[data-theme='pine'] { --u: calc(38dvh / 437); --sx: calc(50vw - 87.4 * var(--u)); --sy: 10dvh; }
+  .scene { --head: 84px; }
+  .scene[data-theme='gift'] { --u: calc(41dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 9dvh; --cx: calc(var(--sx) + var(--stw) + 14px); --cy: calc(var(--sy) + 14px); }
+  .scene[data-theme='paper'] { --u: calc(30dvh / 437); --cap: calc(100vw - 185 * var(--u) - 24px); --sx: calc(50vw - var(--cw) / 2); --sy: 7dvh; }
+  .scene[data-theme='pine'] { --u: calc(38dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 10dvh; --ov: calc(50vw + var(--stw) / 2 - 100vw + min(28vw, 110px)); }
+  /* result: the strip is centred between the header and the lockup; the ribbon and the mistletoe keep clear by placement */
+  .scene-result[data-theme='gift'] { --ov: calc(var(--sx) + var(--stw) - 100vw + 112px); --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 1000, 30px)); --cx: calc(var(--sx) + var(--stw) + 44px); --cy: calc(var(--sy) - 44px); --bdx: calc(-34px + clamp(0px, (0px - var(--ov)) * 1000, 134px)); --bx: calc(var(--sx) + var(--stw) + var(--bdx)); --by: calc(var(--sy) + var(--bdx) - 88px); }
+  .scene-result[data-theme='paper'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth) - 203 * var(--u)) / 2); }
+  .scene-result[data-theme='pine'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 100, 24px)); }
+  .scene-result .scene-hero { justify-content: flex-start; padding-top: 2.5dvh; }
+  .scene-result .scene-actions { margin-top: 12px; }
   .deco-wreath { right: -64px; top: -64px; width: 170px; }
   .deco-mistletoe { left: auto; right: 0; top: -2dvh; width: min(28vw, 110px); }
   /* gift: one short satin ribbon across the strip's top-right corner (centre 14 px right of and below it), bow on it; no sprig */
   .band-v, .strip-ext, .deco-sprig { display: none; }
   .band-h { left: calc(var(--cx) - 65vmax); right: auto; top: calc(var(--cy) - 13px); width: 130vmax; height: 26px; transform: rotate(45deg); background-size: 440px 100%; background-repeat: repeat-x; } /* long enough to leave the screen at both ends; texture keeps its 440 px scale */
   .deco-bow { left: calc(var(--cx) + 34px); top: calc(var(--cy) + 34px); width: 112px; transform: translate(-50%, -24%) rotate(45deg); }
+  /* result: smaller bow, pivoting on its knot, slid along the ribbon off the strip (beside a narrow strip, above a wide one) */
+  .scene-result .deco-bow { left: var(--bx); top: var(--by); width: 80px; transform-origin: 50% 24%; transform: translate(-50%, -24%) rotate(45deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

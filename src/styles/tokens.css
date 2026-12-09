@@ -35,3 +35,20 @@
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-script: 'Great Vibes', cursive;
 }
+
+/* Noel themes: on the cream cards the primary buttons and selected rings take the theme's deep colour. */
+html[data-theme='gift'] {
+  --accent: #6e1a25;
+  --accent-text: #fffaf5;
+  --rose-ring: #6e1a25;
+}
+html[data-theme='paper'] {
+  --accent: #6e1a25;
+  --accent-text: #fffaf5;
+  --rose-ring: #6e1a25;
+}
+html[data-theme='pine'] {
+  --accent: #2f4a3a;
+  --accent-text: #fffaf5;
+  --rose-ring: #2f4a3a;
+}

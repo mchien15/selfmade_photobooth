@@ -9,7 +9,7 @@ const TUCK = 0.04 // how far the strip's foot slips behind the sleeve front
 const sleeveWidth = (aspect: number) => Math.max(140, 65 / aspect)
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const stampText = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
+export const stampText = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
 
 /** The print stands in a kraft sleeve with its foot tucked in. `rise` slides it up out of the sleeve once. */
 export function StripSleeve({ aspect, date, rise, children }: { aspect: number; date: Date; rise: boolean; children: ReactNode }) {

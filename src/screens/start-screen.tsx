@@ -3,7 +3,8 @@ import { type BackdropDef, type CapturedShot, type LoadedFrame, type SeasonPack 
 import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { shotCount, slotAspect } from '../frames/frames'
 import { coverCrop } from '../lib/crop'
-import { StartScene } from '../season/start-scene'
+import { GreetingTitle } from '../season/greeting-title'
+import { Scene } from '../season/scene'
 import type { Theme } from '../season/theme'
 import { createDefaultSettings } from '../session/capture-session'
 import { Sparkle } from '../ui/sparkle'
@@ -62,8 +63,7 @@ function Sheet({ frame, shots }: { frame: LoadedFrame; shots: CapturedShot[] }) 
   return <div ref={host} className="size-full [&>canvas]:size-full" />
 }
 
-function SampleStrip({ packs, noel }: { packs: SeasonPack[]; noel: boolean }) {
-  const { pack, frame } = useMemo(() => pickSample(packs), [packs])
+function SampleStrip({ pack, frame, noel }: { pack: SeasonPack; frame: LoadedFrame; noel: boolean }) {
   const [shots, setShots] = useState<CapturedShot[]>()
   useEffect(() => {
     let cancelled = false
@@ -98,12 +98,30 @@ function SampleStrip({ packs, noel }: { packs: SeasonPack[]; noel: boolean }) {
   )
 }
 
+/** Greeting and button of the Noel start screen; small caps lines bracket the script title. */
+function Greeting({ theme, onStart }: { theme: Theme; onStart: () => void }) {
+  return (
+    <>
+      <GreetingTitle theme={theme} />
+      <p className="scene-rule">&amp; a happy new year</p>
+      <button type="button" onClick={onStart} className="scene-cta">Bắt đầu chụp</button>
+    </>
+  )
+}
+
 export function StartScreen({ packs, theme, onStart }: { packs: SeasonPack[]; theme: Theme | null; onStart: () => void }) {
-  if (theme) return <StartScene theme={theme} strip={<SampleStrip packs={packs} noel />} onStart={onStart} />
+  const { pack, frame } = useMemo(() => pickSample(packs), [packs])
+  if (theme) {
+    return (
+      <Scene theme={theme} aspect={frame.width / frame.height} tail strip={<SampleStrip pack={pack} frame={frame} noel />}>
+        <Greeting theme={theme} onStart={onStart} />
+      </Scene>
+    )
+  }
   return (
     <main className="relative mx-auto grid min-h-dvh max-w-[1120px] content-start items-center gap-6 overflow-hidden px-6 pb-6 pt-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:grid-rows-[4rem_1fr] lg:justify-center lg:gap-x-16 lg:gap-y-0 lg:pt-0">
       <div className="relative flex justify-center rounded-[32px] border border-line bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
-        <SampleStrip packs={packs} noel={false} />
+        <SampleStrip pack={pack} frame={frame} noel={false} />
         <Sparkle className="left-5 top-5 size-5 lg:left-8 lg:top-10 lg:size-6" />
         <Sparkle className="bottom-6 right-6 size-4 lg:bottom-10 lg:right-10 lg:size-5" />
       </div>
