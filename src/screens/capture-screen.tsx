@@ -313,6 +313,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
             <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
             <SeasonDecor place="preview" />
+            <SeasonDecor place="shutter" burst={flashKey} />
             <CountdownOverlay count={count} />
             {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
             {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Đang bật camera...</p>}
@@ -361,7 +362,6 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="size-4 accent-accent" />
             Đèn màn hình
           </label>
-          <SeasonDecor place="shutter" />
         </div>
       </section>
 
