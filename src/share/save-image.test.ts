@@ -41,7 +41,15 @@ it.each([
   ['phone without file share', env('android'), caps({ coarsePointer: true }), 'zip'],
   ['in-app browser without file share', env('ios', 'Zalo'), caps({ coarsePointer: true }), null],
 ] as const)('download-all button picks share or zip: %s', (_name, e, c, expected) => {
-  expect(downloadAllAction(e, c)).toBe(expected)
+  expect(downloadAllAction(e, c, 5)).toBe(expected)
+})
+
+it.each([
+  ['android with 11 files', env('android'), 11, 'zip'],
+  ['android with 10 files', env('android'), 10, 'share'],
+  ['ios with 20 files', env('ios'), 20, 'share'],
+] as const)('share is capped at 10 files outside iOS: %s', (_name, e, count, expected) => {
+  expect(downloadAllAction(e, caps({ coarsePointer: true, canShareFiles: true }), count)).toBe(expected)
 })
 
 it('shares every file in one call inside the tap', () => {

@@ -30,6 +30,9 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   await expect(retake).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
 
+  await retake.click()
+  await page.keyboard.press('Escape') // cancelled: the same two buttons come back
+  await expect(keep).toBeVisible()
   await retake.click() // countdown again for the same slot
   await expect(keep).toBeFocused({ timeout: 8000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible()

@@ -16,12 +16,14 @@ export function saveActions(env: BrowserEnvironment, caps: SaveCaps): SaveAction
   return [...(caps.canShareFiles ? (['share'] as const) : []), ...(env.inAppName ? [] : (['download'] as const))]
 }
 
+const MAX_SHARE_FILES = 10
 export type DownloadAllAction = 'share' | 'zip'
 
 /** The "Tải N ảnh" action. Laptops always get a ZIP; phones share the files to Photos, else get a ZIP. Null: nothing can save (in-app browser without file share). */
-export function downloadAllAction(env: BrowserEnvironment, caps: Pick<SaveCaps, 'coarsePointer' | 'canShareFiles'>): DownloadAllAction | null {
+export function downloadAllAction(env: BrowserEnvironment, caps: Pick<SaveCaps, 'coarsePointer' | 'canShareFiles'>, fileCount: number): DownloadAllAction | null {
   if (!caps.coarsePointer) return 'zip'
-  if (caps.canShareFiles) return 'share'
+  // Chromium rejects share() with more than 10 files even when canShare() says yes.
+  if (caps.canShareFiles && (fileCount <= MAX_SHARE_FILES || env.os === 'ios')) return 'share'
   return env.inAppName ? null : 'zip'
 }
 

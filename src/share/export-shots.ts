@@ -33,9 +33,15 @@ interface ExportContext {
   pipeline: ImagePipeline
 }
 
+/** Own slot aspect when stored, else the current frame's slot. Long edge LONG_EDGE. */
+export function shotExportSize(shot: CapturedShot, frame: FrameDef): Size {
+  const aspect = shot.slotAspect ?? slotAspect(frame, shot.shotIndex)
+  return aspect >= 1 ? { width: LONG_EDGE, height: Math.round(LONG_EDGE / aspect) } : { width: Math.round(LONG_EDGE * aspect), height: LONG_EDGE }
+}
+
 async function exportShot(shot: CapturedShot, { frame, settings, backdrop, pipeline }: ExportContext): Promise<Blob> {
-  const aspect = slotAspect(frame, shot.shotIndex)
-  const size: Size = aspect >= 1 ? { width: LONG_EDGE, height: Math.round(LONG_EDGE / aspect) } : { width: Math.round(LONG_EDGE * aspect), height: LONG_EDGE }
+  const size = shotExportSize(shot, frame)
+  const aspect = size.width / size.height
   const photo = await renderShotPhoto(shot, size, aspect, { settings, pipeline, backdrop })
   if (shot.particles) drawParticleSnapshot(photo.getContext('2d')!, size, shot.particles, 'front')
   try {
@@ -46,9 +52,10 @@ async function exportShot(shot: CapturedShot, { frame, settings, backdrop, pipel
 }
 
 /** One file per photo, kept first then discarded, one at a time to keep memory flat. */
-export async function exportAllShots(kept: CapturedShot[], discarded: DiscardedShot[], context: ExportContext): Promise<{ name: string; blob: Blob }[]> {
+export async function exportAllShots(kept: CapturedShot[], discarded: DiscardedShot[], context: ExportContext, cancelled: () => boolean): Promise<{ name: string; blob: Blob }[]> {
   const files: { name: string; blob: Blob }[] = []
   for (const shot of [...kept, ...discarded]) {
+    if (cancelled()) break
     const bitmap = shot.image instanceof Blob ? await createImageBitmap(shot.image) : null
     try {
       const blob = await exportShot({ ...shot, image: bitmap ?? (shot.image as ImageBitmap) }, context)

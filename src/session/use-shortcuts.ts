@@ -4,7 +4,7 @@ export interface ShortcutHandlers {
   onShoot(): void
   onCancel(): void
   onRetake(): void
-  /** Enter, when no button has focus (a focused button takes Enter itself). */
+  /** Enter, when no control has focus. */
   onKeep(): void
 }
 
@@ -17,7 +17,7 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !TEXT_INPUT_TYPES.has(target.type)
 }
 
-/** Space shoots, Enter keeps the shot just taken, Esc cancels, R retakes. Ignored while typing or with a modifier key held. */
+/** Space shoots, Enter keeps the shot just taken (both only when no control has focus), Esc cancels, R retakes. Ignored while typing or with a modifier key held. */
 export function useShortcuts(handlers: ShortcutHandlers, enabled = true): void {
   const ref = useRef(handlers)
   ref.current = handlers
@@ -26,7 +26,9 @@ export function useShortcuts(handlers: ShortcutHandlers, enabled = true): void {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       const action = { ' ': 'onShoot', Enter: 'onKeep', Escape: 'onCancel', r: 'onRetake', R: 'onRetake' }[e.key] as keyof ShortcutHandlers | undefined
-      if (!action || (e.key === 'Enter' && e.target instanceof HTMLElement && e.target.closest('button, a, summary'))) return
+      // A focused button, link or input takes Space and Enter itself.
+      const onControl = e.target instanceof HTMLElement && !!e.target.closest('button, a, summary, input, select')
+      if (!action || (onControl && (e.key === ' ' || e.key === 'Enter'))) return
       // Space on a focused button would also click it on keyup: cancel both.
       if (e.key === ' ') e.preventDefault()
       if (e.type === 'keydown' && !e.repeat) ref.current[action]()

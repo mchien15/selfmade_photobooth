@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { crc32, zipStore } from './zip'
+import { crc32, dosDateTime, zipStore } from './zip'
 
 const bytes = (s: string) => new TextEncoder().encode(s)
 
@@ -34,4 +34,11 @@ it('writes local headers, a central directory and an end record', async () => {
     cd += 46 + v.getUint16(cd + 28, true)
   }
   expect(cd).toBe(end)
+})
+
+it('writes the given local date and time in DOS format', async () => {
+  expect(dosDateTime(new Date(2026, 11, 9, 17, 31, 6))).toEqual({ date: ((2026 - 1980) << 9) | (12 << 5) | 9, time: (17 << 11) | (31 << 5) | 3 })
+  const v = new DataView(await zipStore([{ name: 'a', data: bytes('x') }], new Date(2026, 11, 9, 17, 31, 6)).arrayBuffer())
+  expect(v.getUint16(10, true)).toBe((17 << 11) | (31 << 5) | 3)
+  expect(v.getUint16(12, true)).toBe(((2026 - 1980) << 9) | (12 << 5) | 9)
 })

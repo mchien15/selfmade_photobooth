@@ -27,13 +27,22 @@ const record = (...fields: [number, number][]) => {
   return new Uint8Array(out.buffer)
 }
 
-export function zipStore(entries: ZipEntry[]): Blob {
+/** DOS date and time (local, 2-second steps) as ZIP stores them. */
+export function dosDateTime(d: Date) {
+  return {
+    date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+    time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+  }
+}
+
+export function zipStore(entries: ZipEntry[], modified = new Date()): Blob {
+  const { date, time } = dosDateTime(modified)
   const parts: Uint8Array[] = []
   const central: Uint8Array[] = []
   let offset = 0
   for (const { name, data } of entries) {
     const nameBytes = new TextEncoder().encode(name)
-    const common: [number, number][] = [[2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, crc32(data)], [4, data.length], [4, data.length], [2, nameBytes.length], [2, 0]] // 0x0800 = UTF-8 names
+    const common: [number, number][] = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc32(data)], [4, data.length], [4, data.length], [2, nameBytes.length], [2, 0]] // 0x0800 = UTF-8 names
     const local = [record([4, 0x04034b50], ...common), nameBytes, data]
     central.push(
       record([4, 0x02014b50], [2, 20], ...common.slice(0, 8), ...([[2, nameBytes.length], [2, 0], [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]] as [number, number][])),

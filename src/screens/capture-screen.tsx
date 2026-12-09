@@ -15,7 +15,7 @@ import { createParticleField, particleSpecsFor } from '../particles/particle-fie
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { SeasonDecor } from '../season/season-decor'
 import { SnowToggle } from '../season/snow-toggle'
-import { captureStepNumber, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
+import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
@@ -214,7 +214,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     setFlashKey((k) => k + 1)
     dispatch({
       type: 'capture',
-      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot() },
+      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
     })
   }
 
@@ -254,7 +254,11 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   useShortcuts({
     onShoot: pending === null ? startCountdown : keep,
     onKeep: keep,
-    onCancel: () => setCount(null),
+    onCancel: () => {
+      if (count === null) return
+      setCount(null)
+      dispatch({ type: 'cancel-retake' })
+    },
     onRetake: () => {
       const target = retakeTarget(session)
       if (target !== null) retake(target)
@@ -265,8 +269,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // All slots filled means a retake: one photo replaces the selected slot.
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
+    const slots = freeSlots(session)
     const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
+      slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
       mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? null) : null,
@@ -296,7 +302,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         </ol>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6">
+      <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
         <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:bg-surface lg:p-5">
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
@@ -445,7 +451,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-3 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+            <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
               <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-line bg-surface px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
                 Chụp lại
               </button>

@@ -8,7 +8,8 @@ import { StartScreen } from './screens/start-screen'
 import { detectBrowserEnvironment } from './camera/browser-environment'
 import { contentPacks } from './content'
 import { activeSeason, orderPacks } from './season/season'
-import { captureSessionReducer, createInitialState } from './session/capture-session'
+import { captureSessionReducer, createInitialState, freeSlots } from './session/capture-session'
+import { slotAspect } from './frames/frames'
 import { bitmapToJpeg } from './share/export-shots'
 
 // 'session' shows capture or review, chosen by session.step.
@@ -29,22 +30,31 @@ export function App() {
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
   // Close bitmaps that left the session (a 12 MP photo is ~48 MB). A replaced photo stays in `discarded` until its JPEG is ready.
   const open = useRef(new Set<ImageBitmap>())
-  const compressing = useRef(new WeakSet<ImageBitmap>())
+  const compressing = useRef(false) // one at a time: each compression needs a full-size canvas, and iOS has little canvas memory
+  const [retries, retry] = useReducer((n: number) => n + 1, 0)
+  const failed = useRef(new WeakSet<ImageBitmap>())
   useEffect(() => {
     const now = new Set<ImageBitmap>()
     session.shots.forEach((s) => s && now.add(s.image))
     session.discarded.forEach((d) => d.image instanceof ImageBitmap && now.add(d.image))
     open.current.forEach((b) => !now.has(b) && b.close())
     open.current = now
-    now.forEach((bitmap) => {
-      if (!session.discarded.some((d) => d.image === bitmap) || compressing.current.has(bitmap)) return
-      compressing.current.add(bitmap)
-      bitmapToJpeg(bitmap).then(
-        (blob) => dispatch({ type: 'compress-discarded', bitmap, blob }),
-        (e) => console.error('compress discarded photo failed', e), // closed by a restart meanwhile, or no memory: the bitmap stays until then
-      )
-    })
-  }, [session.shots, session.discarded])
+    const next = session.discarded.find((d) => d.image instanceof ImageBitmap && !failed.current.has(d.image))?.image as ImageBitmap | undefined
+    if (!next || compressing.current) return
+    compressing.current = true
+    bitmapToJpeg(next).then(
+      (blob) => {
+        compressing.current = false
+        dispatch({ type: 'compress-discarded', bitmap: next, blob }) // the state change picks the next one
+      },
+      (e) => {
+        console.error('compress discarded photo failed', e) // closed by a restart meanwhile, or no memory: the bitmap stays until then
+        failed.current.add(next)
+        compressing.current = false
+        retry() // the photo keeps its bitmap; go on with the next one
+      },
+    )
+  }, [session.shots, session.discarded, retries])
   const restart = () => {
     dispatch({ type: 'restart' })
     setDate(new Date())
@@ -54,7 +64,9 @@ export function App() {
   const addPhotos = (photos: ImageBitmap[]) => {
     const free = session.shots.filter((s) => !s).length
     photos.slice(free).forEach((p) => p.close())
-    dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, shotIndex) => ({ shotIndex, image, mirror: false, mask: null, particles: null })) })
+    const slots = freeSlots(session)
+    const frame = packs.flatMap((p) => p.frames).find((f) => f.id === session.settings.frameId)
+    dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, i) => ({ shotIndex: i, image, mirror: false, mask: null, particles: null, slotAspect: frame && slotAspect(frame, slots[i]) })) })
     setStep('session')
   }
   switch (step) {

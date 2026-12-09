@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BackdropDef, CapturedShot, FrameDef, FrameSlot } from '../contracts'
-import { captureSessionReducer, captureStepNumber, createInitialState, retakeTarget, type CaptureAction, type CaptureSessionState } from './capture-session'
+import { captureSessionReducer, captureStepNumber, createInitialState, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from './capture-session'
 
 const slot = (shotIndex?: number): FrameSlot => ({ x: 0, y: 0, width: 100, height: 80, shotIndex })
 const makeFrame = (id: string, slots: FrameSlot[], suggestedPresetId?: FrameDef['suggestedPresetId']): FrameDef => ({
@@ -180,5 +180,19 @@ describe('keep or retake each shot', () => {
     const blob = new Blob(['x'])
     const done = run(state, { type: 'compress-discarded', bitmap: state.discarded[0].image as ImageBitmap, blob })
     expect(done.discarded[0].image).toBe(blob)
+  })
+
+  it('cancelling a retake brings the keep or retake buttons back', () => {
+    const retaking = run(afterShot, { type: 'retake', index: 0 })
+    expect(retaking.pending).toBeNull()
+    expect(run(retaking, { type: 'cancel-retake' }).pending).toBe(0)
+    // An empty active slot has nothing to decide on.
+    expect(run(afterShot, { type: 'keep' }, { type: 'cancel-retake' }).pending).toBeNull()
+  })
+
+  it('free slots are the empty ones, or the selected one when all are filled', () => {
+    expect(freeSlots(afterShot)).toEqual([1, 2])
+    const full = run(createInitialState(strip3), ...[1, 2, 3].flatMap(() => take()))
+    expect(freeSlots(run(full, { type: 'retake', index: 1 }))).toEqual([1])
   })
 })

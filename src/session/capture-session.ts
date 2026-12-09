@@ -60,6 +60,8 @@ export type CaptureAction =
   | { type: 'retake'; index: number }
   /** Keep the pending shot and move on to the next empty slot, or to review. */
   | { type: 'keep' }
+  /** A countdown was cancelled: if the selected slot still holds its photo, ask keep or retake again. */
+  | { type: 'cancel-retake' }
   | { type: 'compress-discarded'; bitmap: ImageBitmap; blob: Blob }
   | { type: 'set-colorway'; colorwayId: string }
   | { type: 'set-field'; id: string; value: string }
@@ -79,6 +81,10 @@ export function retakeTarget({ shots, activeShotIndex }: CaptureSessionState): n
   const latest = shots.findLastIndex(Boolean)
   return latest >= 0 ? latest : null
 }
+
+/** Slots a batch of uploaded photos will fill, in order: the empty ones, or the selected one when all are filled. */
+export const freeSlots = ({ shots, activeShotIndex }: CaptureSessionState): number[] =>
+  shots.includes(null) ? shots.flatMap((s, i) => (s ? [] : [i])) : [activeShotIndex]
 
 /** Step pill shown while capturing: 1 (Khung) until the first shot starts, then 2 (Chụp). */
 export const captureStepNumber = (shots: (CapturedShot | null)[], counting: boolean): 1 | 2 => (counting || shots.some(Boolean) ? 2 : 1)
@@ -155,6 +161,8 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
       return { ...state, activeShotIndex: action.index, step: 'capture', pending: null }
     case 'keep':
       return state.pending === null ? state : withShots({ ...state, pending: null }, state.shots)
+    case 'cancel-retake':
+      return state.shots[state.activeShotIndex] ? { ...state, pending: state.activeShotIndex } : state
     case 'compress-discarded':
       return { ...state, discarded: state.discarded.map((d) => (d.image === action.bitmap ? { ...d, image: action.blob } : d)) }
     case 'set-colorway':

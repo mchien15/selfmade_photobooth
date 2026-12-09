@@ -255,6 +255,8 @@ export interface CapturedShot {
   mirror: boolean
   mask: PersonMask | null
   particles: ParticleSnapshot | null
+  /** Aspect (width / height) of the slot it was taken for: the single-photo export keeps it when the frame changes. */
+  slotAspect?: number
 }
 
 export interface PlacedSticker {
