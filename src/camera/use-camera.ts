@@ -1,31 +1,49 @@
-// Stub, owned by Phase 02. Minimal: getUserMedia on demand, error mapped to CameraErrorKind.
+// Stub, owned by Phase 02. Minimal: getUserMedia on demand.
 import { useCallback, useState } from 'react'
 import type { CameraErrorKind } from '../contracts'
+import { toCameraErrorKind } from './camera-errors'
 
-export function cameraErrorKind(e: unknown): CameraErrorKind {
-  if (!navigator.mediaDevices?.getUserMedia) return 'no-api'
-  const name = e instanceof DOMException ? e.name : ''
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'not-allowed'
-  if (name === 'NotFoundError') return 'not-found'
-  if (name === 'NotReadableError') return 'not-readable'
-  if (name === 'OverconstrainedError') return 'overconstrained'
-  return 'unknown'
-}
+type Status = 'idle' | 'starting' | 'live' | 'error'
 
-export function useCamera() {
+export function useCamera(): {
+  stream: MediaStream | null
+  status: Status
+  devices: MediaDeviceInfo[]
+  error: CameraErrorKind | null
+  start(): Promise<void>
+  stop(): void
+  switchDevice(deviceId: string): Promise<void>
+} {
   const [stream, setStream] = useState<MediaStream | null>(null)
+  const [status, setStatus] = useState<Status>('idle')
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [error, setError] = useState<CameraErrorKind | null>(null)
-  const start = useCallback(async () => {
+
+  const open = useCallback(async (video: MediaTrackConstraints) => {
     try {
       setError(null)
-      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }))
+      setStatus('starting')
+      setStream(await navigator.mediaDevices.getUserMedia({ video, audio: false }))
+      setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'))
+      setStatus('live')
     } catch (e) {
-      setError(cameraErrorKind(e))
+      setError(toCameraErrorKind(e))
+      setStatus('error')
     }
   }, [])
+
+  const start = useCallback(() => open({ facingMode: 'user' }), [open])
+  const switchDevice = useCallback(
+    async (deviceId: string) => {
+      stream?.getTracks().forEach((t) => t.stop())
+      await open({ deviceId: { exact: deviceId } })
+    },
+    [open, stream],
+  )
   const stop = useCallback(() => {
     stream?.getTracks().forEach((t) => t.stop())
     setStream(null)
+    setStatus('idle')
   }, [stream])
-  return { stream, error, start, stop }
+  return { stream, status, devices, error, start, stop, switchDevice }
 }

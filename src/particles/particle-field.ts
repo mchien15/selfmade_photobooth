@@ -7,7 +7,7 @@ export const SNOW_SPEC: ParticleSpec = {
   layer: 'back',
   colors: ['#ffffff'],
   sizeRange: [0.004, 0.012],
-  speed: 0.08,
+  speedRange: [0.05, 0.12],
   seed: 1,
 }
 
