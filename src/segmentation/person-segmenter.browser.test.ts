@@ -41,11 +41,23 @@ test('returns person mask for video frame', async () => {
   const mask = segmenter.segment(source, 1000)!
   expect(mask.data.length).toBe(mask.width * mask.height)
   expect(mask.width / mask.height).toBeCloseTo(640 / 360, 1)
+  expect(mask.width).toBeLessThanOrEqual(256)
   expect(mask.data.some((v) => v > 128)).toBe(true) // the drawn person
   expect(mask.data.some((v) => v < 128)).toBe(true) // the background
   expect(mask.data).toBeInstanceOf(Uint8Array)
   const next = segmenter.segment(source, 1033)!
   expect(next.data.buffer).not.toBe(mask.data.buffer)
+})
+
+test('downsizes large sources to model width', async () => {
+  segmenter = await createPersonSegmenter()
+  const big = document.createElement('canvas')
+  big.width = 1280
+  big.height = 720
+  big.getContext('2d')!.drawImage(frame(), 0, 0, 1280, 720)
+  const mask = segmenter.segment(big, 10)!
+  expect(mask.width).toBeLessThanOrEqual(256)
+  expect(mask.width / mask.height).toBeCloseTo(16 / 9, 1)
 })
 
 test('accepts equal and backward timestamps', async () => {

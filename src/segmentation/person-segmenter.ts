@@ -17,6 +17,9 @@ const MODELS: Record<SegmenterVariant, string> = {
   square: '/models/selfie_segmenter.tflite',
 }
 
+/** Sources are shrunk to this width before segmenting: the model input is 256 px wide anyway. */
+const MAX_WIDTH = 256
+
 const loading = new Map<SegmenterVariant, Promise<LoadedPersonSegmenter>>()
 
 /** Loads wasm and model from our own origin. Concurrent calls share one segmenter; close() lets the next call reload. */
@@ -53,6 +56,8 @@ async function load(variant: SegmenterVariant): Promise<LoadedPersonSegmenter> {
   const personIndex = Math.max(0, native.getLabels().indexOf('person'))
   let lastTimestamp = -1
   let closed = false
+  const small = document.createElement('canvas')
+  const smallCtx = small.getContext('2d')!
 
   const self: LoadedPersonSegmenter = {
     variant,
@@ -64,7 +69,14 @@ async function load(variant: SegmenterVariant): Promise<LoadedPersonSegmenter> {
       // VIDEO mode throws on equal or backward timestamps (e.g. uploaded photos between video frames).
       lastTimestamp = Math.max(timestampMs, lastTimestamp + 1)
       try {
-        const result = native.segmentForVideo(source, lastTimestamp)
+        const sw = source instanceof HTMLVideoElement ? source.videoWidth : source.width
+        const sh = source instanceof HTMLVideoElement ? source.videoHeight : source.height
+        if (!sw || !sh) return null
+        // Reused canvas, same aspect as the source: a small mask means little garbage per frame.
+        small.width = Math.min(MAX_WIDTH, sw)
+        small.height = Math.max(1, Math.round((small.width * sh) / sw))
+        smallCtx.drawImage(source, 0, 0, small.width, small.height)
+        const result = native.segmentForVideo(small, lastTimestamp)
         try {
           const mask = result.confidenceMasks?.[Math.min(personIndex, result.confidenceMasks.length - 1)]
           if (!mask) return null
@@ -85,6 +97,7 @@ async function load(variant: SegmenterVariant): Promise<LoadedPersonSegmenter> {
       if (closed) return
       closed = true
       loading.delete(variant)
+      small.width = 0
       native.close()
     },
   }
