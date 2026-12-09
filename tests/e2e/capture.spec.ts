@@ -176,4 +176,5 @@ test('Space while a shot is being taken starts no countdown', async ({ page }, i
   await page.keyboard.press('Space')
   await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeVisible({ timeout: 8000 })
   expect(await live.textContent()).toBe('') // no retry: a second countdown would be counting down right now
+  await expect(page.getByText('Ảnh 1/4')).toBeVisible() // a late Space would have kept the shot and moved this to Ảnh 2
 })
