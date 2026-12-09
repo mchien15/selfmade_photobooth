@@ -93,7 +93,7 @@ export function App() {
       case 'result':
         return <ResultScreen packs={packs} session={session} date={date} onBack={() => setStep('session')} onRestart={restart} />
       case 'open-in-browser':
-        return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} />
+        return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} packs={packs} theme={theme} />
     }
   })()
   return (
