@@ -47,7 +47,7 @@ export function App() {
   }
   switch (step) {
     case 'start':
-      return <StartScreen onStart={() => setStep('session')} />
+      return <StartScreen packs={packs} onStart={() => setStep('session')} />
     case 'session':
       return session.step === 'review' ? (
         <ReviewScreen packs={packs} session={session} dispatch={dispatch} date={date} onDone={() => setStep('result')} onRestart={restart} />
