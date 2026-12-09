@@ -1,0 +1,34 @@
+import type { Ctx2D, Size } from '../../contracts'
+import { seededRandom } from '../motifs'
+
+/** Soft round blotches in random spots: cheap "noise" that is the same at every size. */
+export function paintBlotches(
+  ctx: Ctx2D,
+  size: Size,
+  { seed, count, colors, alpha, radius }: { seed: number; count: number; colors: string[]; alpha: number; radius: [number, number] },
+): void {
+  const rnd = seededRandom(seed)
+  ctx.save()
+  ctx.globalAlpha = alpha
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * size.width
+    const y = rnd() * size.height
+    const r = (radius[0] + rnd() * (radius[1] - radius[0])) * size.width
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, colors[i % colors.length])
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  ctx.restore()
+}
+
+/** Fills the whole canvas with a radial gradient: `inner` at (cx, cy) as ratios, `outer` at the far corner. */
+export function fillRadial(ctx: Ctx2D, size: Size, cx: number, cy: number, stops: [number, string][]): void {
+  const x = cx * size.width
+  const y = cy * size.height
+  const g = ctx.createRadialGradient(x, y, 0, x, y, Math.hypot(size.width, size.height) * 0.6)
+  for (const [at, color] of stops) g.addColorStop(at, color)
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size.width, size.height)
+}
