@@ -1,6 +1,8 @@
 import type { FramePainter } from '../../../../contracts'
-import { drawBow, drawStar4, seededRandom } from '../../../motifs'
-import { fillAll, slotMats } from '../draw'
+import { drawStar4, seededRandom } from '../../../motifs'
+import { bowImages, drawSatinBow, fillAll, slotMats } from '../draw'
+
+export const images = bowImages
 
 const painter: FramePainter = {
   paintBackground(ctx, { size, slots, colors }) {
@@ -9,12 +11,10 @@ const painter: FramePainter = {
     for (let i = 0; i < 70; i++) drawStar4(ctx, rnd() * size.width, rnd() * size.height, 6 + rnd() * 10, colors.gold)
     slotMats(ctx, slots, colors.cream, 16)
   },
-  paintOverlay(ctx, { slots, colors }) {
-    const first = slots[0]
-    const last = slots[3]
-    for (const [x, y] of [[first.x, first.y], [last.x + last.width, first.y], [first.x, last.y + last.height], [last.x + last.width, last.y + last.height]]) {
-      drawBow(ctx, x, y, 160, colors.wine)
-    }
+  paintOverlay(ctx, { size, slots, colors, images }) {
+    // in the gap between the two bottom photos, just above the date
+    const bottom = slots[2].y + slots[2].height
+    drawSatinBow(ctx, images?.bow, size.width / 2, bottom + 45, 80, colors.bow)
   },
 }
 

@@ -1,6 +1,8 @@
 import type { FramePainter } from '../../../../contracts'
-import { drawBow, drawPlaid } from '../../../motifs'
-import { slotMats } from '../draw'
+import { drawPlaid } from '../../../motifs'
+import { bowImages, drawSatinBow, slotMats } from '../draw'
+
+export const images = bowImages
 
 const painter: FramePainter = {
   paintBackground(ctx, { size, slots, colors }) {
@@ -12,8 +14,8 @@ const painter: FramePainter = {
     ctx.fill()
     slotMats(ctx, slots, colors.accent, 6)
   },
-  paintOverlay(ctx, { size, colors }) {
-    drawBow(ctx, size.width / 2, 1745, 200, colors.bow)
+  paintOverlay(ctx, { size, colors, images }) {
+    drawSatinBow(ctx, images?.bow, size.width / 2, 1735, 110, colors.bow)
   },
 }
 

@@ -165,3 +165,30 @@ describe('text', () => {
     expect(document.fonts.check('40px "Be Vietnam Pro"', 'Việt')).toBe(true)
   })
 })
+
+describe('painter images', () => {
+  const redPng = () => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 4
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#ff0000'
+    ctx.fillRect(0, 0, 4, 4)
+    return c.toDataURL('image/png')
+  }
+  const withImages = (images: Record<string, string>) =>
+    loadFrame({
+      json: frameJson as FrameDef,
+      images,
+      painter: { paintOverlay: (ctx, info) => { const img = info.images?.dot; if (img) ctx.drawImage(img, 0, 0, 100, 100) } },
+    })!
+
+  it('passes decoded images to the painter', async () => {
+    const canvas = await composeFrame({ frame: withImages({ dot: redPng() }), shots: [], settings, date: new Date(), backdrop: null })
+    expect(px(canvas, 50, 50)).toEqual(hex('#ff0000'))
+  })
+
+  it('draws nothing when an image fails to load', async () => {
+    const canvas = await composeFrame({ frame: withImages({ dot: 'data:image/png;base64,AAAA' }), shots: [], settings, date: new Date(), backdrop: null })
+    expect(px(canvas, 50, 50)).not.toEqual(hex('#ff0000'))
+  })
+})
