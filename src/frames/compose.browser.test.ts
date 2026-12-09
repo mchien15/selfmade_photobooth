@@ -93,6 +93,14 @@ const px = (c: HTMLCanvasElement, x: number, y: number, k = 1) =>
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 
 describe('composeFrame', () => {
+  it('still composes when a font fails to load', async () => {
+    vi.spyOn(document.fonts, 'load').mockRejectedValue(new Error('NetworkError'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const canvas = await composeFrame({ frame, shots: [shot(0, await solid(GREEN))], settings, pipeline, date: new Date(2026, 11, 9), backdrop: null })
+    vi.restoreAllMocks()
+    expect(px(canvas, 200, 150)).toEqual(hex(GREEN))
+  })
+
   it('composes shots into slots in render order', async () => {
     const shots = [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))]
     const input = { frame, shots, settings, pipeline, date: new Date(2026, 11, 9), backdrop: null as null }

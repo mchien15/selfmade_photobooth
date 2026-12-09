@@ -105,7 +105,7 @@ async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: numb
 async function drawText(ctx: Ctx2D, t: FrameText, colors: Record<string, string>, values: Record<string, string>, date: Date) {
   const content = resolveText(t.content, values, date)
   const font = (size: number) => `${t.weight ?? 400} ${size}px "${t.font}"`
-  await document.fonts.load(font(t.size), content)
+  await document.fonts.load(font(t.size), content).catch(() => {}) // failed download: draw with the fallback font
   ctx.save()
   ctx.font = font(t.size)
   const width = ctx.measureText(content).width

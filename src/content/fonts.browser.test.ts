@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { APP_FONT_FAMILIES, loadAppFonts } from './fonts'
 
 const NOEL_FONTS = ['Festive', 'Great Vibes', 'Yeseva One', 'Italianno']
@@ -28,5 +28,16 @@ describe('noel fonts render vietnamese marks', () => {
     expect(ink(`64px "${family}", serif`, 'ỗữặ')).toBe(ink(`64px "${family}", monospace`, 'ỗữặ'))
     // And the font is really applied.
     expect(ink(`64px "${family}", serif`, SAMPLE)).not.toBe(ink('64px serif', SAMPLE))
+  })
+})
+
+describe('loadAppFonts', () => {
+  it('resolves when one font file fails to download', async () => {
+    const real = document.fonts.load.bind(document.fonts)
+    vi.spyOn(document.fonts, 'load').mockImplementation((font, text) =>
+      font.includes('Fraunces') ? Promise.reject(new Error('NetworkError')) : real(font, text))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await expect(loadAppFonts()).resolves.toBeUndefined()
+    vi.restoreAllMocks()
   })
 })
