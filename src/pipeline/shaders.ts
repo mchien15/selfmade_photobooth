@@ -57,6 +57,17 @@ void main() {
   outColor = vec4(c, 1.0);
 }`
 
+/** Holiday glow ("Den lung linh"): bright spots above `threshold`, blurred by `sigma` (ratio of image width), screened in `color`. */
+export const HOLIDAY_GLOW = { threshold: 0.8, sigma: 0.02, color: [1.0, 0.851, 0.627], strength: 0.35 } as const
+
+/** Bright-spot mask at quarter size; the blur pass then spreads it. */
+export const BRIGHT = HEAD + `
+uniform sampler2D uTex;
+void main() {
+  float l = dot(texture(uTex, vUv).rgb, vec3(0.299, 0.587, 0.114));
+  outColor = vec4(vec3(smoothstep(${HOLIDAY_GLOW.threshold}, 1.0, l)), 1.0);
+}`
+
 /** Variance is stored times VAR_SCALE so it fits an 8-bit texture. */
 export const VAR_SCALE = 16
 
@@ -73,6 +84,8 @@ uniform sampler2D uImage;   // rgb = composite, a = person mask
 uniform sampler2D uMean;
 uniform sampler2D uVar;
 uniform sampler2D uLut;     // 256x1 tone curve
+uniform sampler2D uGlowTex; // blurred bright-spot mask
+uniform bool uHolidayGlow;
 uniform bool uFlipY;        // export target is read back top row first
 uniform float uSmooth;      // 0-0.65
 uniform float uEps;
@@ -153,6 +166,11 @@ void main() {
     float lb = luma(blur);
     c = 1.0 - (1.0 - c) * (1.0 - blur * smoothstep(0.75, 1.0, lb) * uGlow);
     c += vec3(1.0, 0.35, 0.15) * smoothstep(0.85, 1.0, lb) * uHalation;
+  }
+
+  if (uHolidayGlow) {
+    vec3 tint = vec3(${HOLIDAY_GLOW.color.map((v) => v.toFixed(3)).join(', ')});
+    c = 1.0 - (1.0 - c) * (1.0 - tint * texture(uGlowTex, uv).r * ${HOLIDAY_GLOW.strength.toFixed(2)});
   }
 
   if (uGrain > 0.0) {

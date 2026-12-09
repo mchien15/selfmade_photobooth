@@ -91,7 +91,7 @@ export interface BrowserEnvironment {
 
 // ---- particles ----
 
-export type ParticleKind = 'snow' | 'bokeh' | 'sparkle'
+export type ParticleKind = 'snow' | 'bokeh' | 'sparkle' | 'crystal'
 
 export interface ParticleSpec {
   kind: ParticleKind
@@ -222,6 +222,8 @@ export interface FramePaintInfo {
   values: Record<string, string>
   /** Real capture date. */
   date: Date
+  /** Decoded images the painter module exports as `images` (name -> URL). A name is missing when it failed to load. */
+  images?: Record<string, CanvasImageSource>
 }
 
 export interface FramePainter {
@@ -233,6 +235,8 @@ export interface LoadedFrame extends FrameDef {
   painter: FramePainter
   /** URL of `background` when the frame is a PNG. */
   backgroundUrl?: string
+  /** URLs from the painter module's `images` export; compose decodes them into FramePaintInfo.images. */
+  imageUrls?: Record<string, string>
 }
 
 export type SeasonId = 'noel'
@@ -255,6 +259,8 @@ export interface CapturedShot {
   mirror: boolean
   mask: PersonMask | null
   particles: ParticleSnapshot | null
+  /** Aspect (width / height) of the slot it was taken for: the single-photo export keeps it when the frame changes. */
+  slotAspect?: number
 }
 
 export interface PlacedSticker {
@@ -284,7 +290,7 @@ export interface SessionSettings {
   stickers: PlacedSticker[]
 }
 
-/** Backdrop id meaning "real room" (no segmentation). Display name "Phòng thật". */
+/** Backdrop id meaning "real room" (no segmentation). Display name "Không đổi phông". */
 export const NO_BACKDROP = 'none'
 export const DEFAULT_COUNTDOWN = 5
 export const DEFAULT_PRESET: PresetId = 'warm-film'

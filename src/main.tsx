@@ -1,4 +1,8 @@
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/playfair-display/index.css'
+import '@fontsource-variable/playfair-display/wght-italic.css'
+import '@fontsource/be-vietnam-pro/latin-500.css'
+import '@fontsource/be-vietnam-pro/vietnamese-500.css'
 import './styles/app.css'
 import { App } from './app'
 import { DebugScreen } from './debug/debug-screen'

@@ -5,25 +5,41 @@ import { CameraPicker } from '../camera/camera-picker'
 import { PhotoUpload } from '../camera/photo-upload'
 import { useCamera } from '../camera/use-camera'
 import { paintBackdrop } from '../backdrops/paint-backdrop'
-import { NO_BACKDROP, type CapturedShot, type PersonMask, type PersonSegmenter, type SeasonPack, type Size } from '../contracts'
-import { shotCount, slotAspect } from '../frames/frames'
+import { type CapturedShot, type PersonMask, type PresetId, type PersonSegmenter, type SeasonPack, type Size } from '../contracts'
+import { paperColor, slotAspect } from '../frames/frames'
 import { coverCrop } from '../lib/crop'
 import { createPipeline } from '../pipeline/create-pipeline'
 import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
-import { SeasonDecor } from '../season/season-decor'
+import { CornerDecor } from '../season/corner-decor'
+import { ShutterSparkle } from '../season/shutter-sparkle'
 import { SnowToggle } from '../season/snow-toggle'
-import { retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
+import { currentTheme } from '../season/theme'
+import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
+import { AppHeader } from '../ui/app-header'
 import { CountdownOverlay } from '../ui/countdown-overlay'
-import { OptionList, type OptionGroup } from '../ui/option-list'
+import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
+import { SIDE_PANEL, STAGE_GRID, STAGE_PANEL } from '../ui/stage-layout'
+import { StripProgress } from '../ui/strip-progress'
+import { backdropOptions, frameOptions, presetOptions } from '../ui/thumbnails'
 import { TipCard } from '../ui/tip-card'
+import { useWideScreen } from '../ui/use-wide-screen'
 
 const PREVIEW_WIDTH = 720
 const COUNTDOWNS = [3, 5, 10] as const
+const TABS = [
+  { id: 'frame', label: 'Khung', title: 'Chọn khung', unit: 'khung' },
+  { id: 'backdrop', label: 'Phông', title: 'Chọn phông', unit: 'phông' },
+  { id: 'color', label: 'Màu ảnh', title: 'Chọn màu ảnh', unit: 'màu' },
+] as const
+type TabId = (typeof TABS)[number]['id']
+
+// Cards: three columns beside the camera on laptops, one scrolling row on phones.
+const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
   const [value, setValue] = useState(() => {
@@ -54,16 +70,21 @@ interface Props {
 }
 
 export function CaptureScreen({ packs, session, dispatch }: Props) {
-  const { settings, shots, activeShotIndex } = session
+  const { settings, shots, activeShotIndex, pending } = session
   const env = useMemo(() => detectBrowserEnvironment(), [])
   const camera = useCamera()
   const [count, setCount] = useState<number | null>(null)
+  // True from the end of the countdown until the shot is stored: no new countdown may start in that gap.
+  const [taking, setTaking] = useState(false)
   const [flashKey, setFlashKey] = useState(0)
   const [screenLight, setScreenLight] = useStoredFlag('screenLight', false)
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
   const [segmenter, setSegmenter] = useState<PersonSegmenter | null>(null)
   const [segmenterFailed, setSegmenterFailed] = useState(false)
   const [smoothingDeferred, setSmoothingDeferred] = useState(false)
+  const [tab, setTab] = useState<TabId>('frame')
+  const [date] = useState(() => new Date())
+  const wide = useWideScreen()
 
   const frames = packs.flatMap((p) => p.frames)
   const frame = frames.find((f) => f.id === settings.frameId)
@@ -82,6 +103,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const backdropCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const segmenterRef = useRef<PersonSegmenter | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
@@ -90,8 +112,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
-  const live = useRef({ settings, aspect, particles, hasBackdrop })
-  live.current = { settings, aspect, particles, hasBackdrop }
+  const frozen = pending === null ? null : shots[pending]
+  const live = useRef({ settings, aspect, particles, hasBackdrop, frozen })
+  live.current = { settings, aspect, particles, hasBackdrop, frozen }
   streamRef.current = camera.stream
 
   // Camera is asked for only here, after the start screen's button was pressed.
@@ -159,7 +182,15 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       size,
       onSmoothingDeferred: () => setSmoothingDeferred(true),
       getInput: () => {
-        const { settings: s, aspect: a, hasBackdrop: withBackdrop } = live.current
+        const { settings: s, aspect: a, hasBackdrop: withBackdrop, frozen: shot } = live.current
+        // After a shot the loop keeps drawing that photo through the same pipeline, so the frozen view is what the strip gets.
+        if (shot) {
+          const size = { width: shot.image.width, height: shot.image.height }
+          return {
+            source: shot.image, sourceSize: size, crop: coverCrop(size, a), mirror: shot.mirror, presetId: s.presetId, smoothing: s.smoothing,
+            personMask: shot.mask, backdrop: backdropCanvasRef.current, glow: s.glow,
+          }
+        }
         const sourceSize = video.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : { width: 1280, height: 720 }
         if (withBackdrop && segmenterRef.current && video.readyState >= 2) {
           maskRef.current = segmenterRef.current.segment(video, performance.now()) ?? maskRef.current
@@ -180,21 +211,26 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   }, [pipeline, particles, size])
 
   async function takeShot() {
-    const video = videoRef.current!
-    if (video.readyState < 2 || !video.videoWidth) return
-    const image = await createImageBitmap(video).catch(() => null)
-    if (!image) return
-    setFlashKey((k) => k + 1)
-    dispatch({
-      type: 'capture',
-      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot() },
-    })
+    try {
+      const video = videoRef.current!
+      if (video.readyState < 2 || !video.videoWidth) return
+      const image = await createImageBitmap(video).catch(() => null)
+      if (!image) return
+      setFlashKey((k) => k + 1)
+      dispatch({
+        type: 'capture',
+        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
+      })
+    } finally {
+      setTaking(false)
+    }
   }
 
   useEffect(() => {
     if (count === null) return
     if (count === 0) {
       setCount(null)
+      setTaking(true)
       void takeShot()
       return
     }
@@ -203,16 +239,35 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeShot reads the latest render on purpose
   }, [count])
 
-  const canShoot = camera.status === 'live' && count === null && !tipOpen
+  const idle = camera.status === 'live' && count === null && !taking && !tipOpen
+  // On phones the decision screen is just the photo, the strip and two buttons.
+  const hideWhenPending = pending === null ? '' : 'max-lg:hidden'
+  const canShoot = idle && pending === null
   const startCountdown = () => canShoot && setCount(settings.countdownSeconds)
   const retake = (index: number) => {
-    if (!canShoot) return
+    if (!idle) return
     dispatch({ type: 'retake', index })
     setCount(settings.countdownSeconds)
   }
+  // Chụp tiếp: keep the photo and start the next countdown, if a slot is left. Xong (no slot left) opens review.
+  const keep = () => {
+    if (pending === null) return
+    dispatch({ type: 'keep' })
+    if (shots.includes(null)) setCount(settings.countdownSeconds)
+  }
+  useEffect(() => {
+    if (pending === null) return
+    keepRef.current?.focus({ preventScroll: true })
+    stageRef.current?.scrollIntoView({ block: 'nearest' }) // the photo and the two buttons are on screen together
+  }, [pending])
   useShortcuts({
-    onShoot: startCountdown,
-    onCancel: () => setCount(null),
+    onShoot: pending === null ? startCountdown : keep,
+    onKeep: keep,
+    onCancel: () => {
+      if (count === null) return
+      setCount(null)
+      dispatch({ type: 'cancel-retake' })
+    },
     onRetake: () => {
       const target = retakeTarget(session)
       if (target !== null) retake(target)
@@ -223,8 +278,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // All slots filled means a retake: one photo replaces the selected slot.
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
+    const slots = freeSlots(session)
     const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
+      slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
       mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? null) : null,
@@ -233,141 +290,180 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     dispatch({ type: 'add-photos', shots: shotsFromPhotos })
   }
 
-  const frameGroups: OptionGroup[] = packs
-    .filter((p) => p.frames.length)
-    .map((p) => ({ label: packs.length > 1 ? p.name : undefined, options: p.frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp` })) }))
-  const backdropGroups: OptionGroup[] = [
-    { options: [{ id: NO_BACKDROP, label: 'Phòng thật' }] },
-    ...(colorOnly ? [] : packs).filter((p) => p.backdrops.length).map((p) => ({ label: p.name, options: p.backdrops.map((b) => ({ id: b.id, label: b.name })) })),
-  ]
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
+  const step = captureStepNumber(shots, count !== null)
+  const activeTab = TABS.find((t) => t.id === tab)!
+  const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
+  const theme = currentTheme()
+  const isNoel = !!frame && packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main className={`flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[20rem_1fr_9rem] ${lit ? 'bg-screen-light' : ''}`}>
-      <aside className="relative order-3 flex flex-col gap-5 border-line p-4 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r">
-        <h1 className="font-display text-2xl">Photobooth</h1>
-        <section aria-labelledby="frame-label" className="flex flex-col gap-2">
-          <h2 id="frame-label" className="font-semibold">Khung</h2>
-          <OptionList
-            label="Khung"
-            groups={frameGroups}
-            value={settings.frameId}
-            onChange={(id) => {
-              const f = frames.find((x) => x.id === id)
-              if (f) dispatch({ type: 'select-frame', frame: f, season: seasonOf((p) => p.frames.includes(f)) })
-            }}
-          />
-        </section>
-        <section aria-labelledby="backdrop-label" className="flex flex-col gap-2">
-          <h2 id="backdrop-label" className="font-semibold">Phông</h2>
-          <OptionList
-            label="Phông"
-            groups={backdropGroups}
-            value={settings.backdropId}
-            onChange={(id) => {
-              const b = backdrops.find((x) => x.id === id) ?? null
-              dispatch({ type: 'select-backdrop', backdrop: b, season: b ? seasonOf((p) => p.backdrops.includes(b)) : undefined })
-            }}
-          />
-          {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
-          {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang dùng Phòng thật.</p>}
-        </section>
-        <section aria-labelledby="color-label" className="flex flex-col gap-2">
-          <h2 id="color-label" className="font-semibold">Màu ảnh</h2>
-          <OptionList
-            label="Màu ảnh"
-            groups={[{ options: colorPresets.map((p) => ({ id: p.id, label: p.name })) }]}
-            value={settings.presetId}
-            onChange={(id) => dispatch({ type: 'select-preset', presetId: colorPresets.find((p) => p.id === id)!.id })}
-          />
-          {colorOnly && <p className="text-sm text-muted">Máy này chỉ hỗ trợ chỉnh màu, chưa có làm mịn da và phông ảo.</p>}
-          {!colorOnly && <label className="flex items-center gap-3 text-sm">
-            Mịn da
-            <input type="range" min={0} max={100} value={settings.smoothing} onChange={(e) => dispatch({ type: 'set-smoothing', smoothing: +e.target.value })} className="min-w-0 flex-1 accent-accent" />
-            <span className="w-7 text-right tabular-nums">{settings.smoothing}</span>
-          </label>}
-          {smoothingDeferred && !colorOnly && <p role="status" className="text-sm text-muted">Làm mịn sau khi chụp</p>}
-        </section>
-        <section className="flex flex-col gap-2 text-sm">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="size-4 accent-accent" />
-            Lật gương
-          </label>
-          <SnowToggle enabled={settings.snowEnabled} onChange={(enabled) => dispatch({ type: 'set-snow', enabled })} />
-          <CameraPicker devices={camera.devices} deviceId={camera.stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null} onChange={(id) => void camera.switchDevice(id)} />
-          <div className="mt-1">
-            <p className="mb-1 text-muted">Hoặc dùng ảnh có sẵn</p>
-            <PhotoUpload onPhotos={(photos) => void addPhotos(photos)} />
-          </div>
-        </section>
-      </aside>
+    // The screen light turns the whole page bright, so the field steps aside while it is on.
+    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : theme ? 'field' : ''}`}>
+      <CornerDecor place="page" />
+      <AppHeader step={step} />
 
-      <section className="order-1 flex min-h-0 min-w-0 flex-col gap-3 p-3 lg:order-none lg:p-4">
-        <div className="preview-box grid min-h-0 flex-1 place-items-center">
-          <div
-            ref={stageRef}
-            style={{ '--aspect': aspect } as CSSProperties}
-            className={`preview-frame relative overflow-hidden rounded-md bg-text ${lit ? 'ring-[length:clamp(8px,2vmin,20px)] ring-screen-light' : ''}`}
-          >
-            <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
-            <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
-            <SeasonDecor place="preview" />
-            <SeasonDecor place="shutter" burst={flashKey} />
-            <CountdownOverlay count={count} />
-            {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
-            {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Đang bật camera...</p>}
-            {cameraError && (
-              <div role="alert" className="absolute inset-0 grid place-items-center bg-surface p-6 text-center">
-                <div className="max-w-sm">
-                  <p>{cameraError.message}</p>
-                  {cameraError.action === 'retry' && (
-                    <button type="button" onClick={() => void camera.start()} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
+      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-start'}`}>
+        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
+          <CornerDecor place="stage" />
+          {wide && frame && (
+            <div className="flex w-[150px] shrink-0 flex-col">
+              <StripProgress frame={frame} shots={shots} settings={settings} backdrop={backdrop} date={date} activeIndex={activeShotIndex} onSelect={retake} />
+            </div>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
+              <div
+                style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
+                className="preview-box grid place-items-center rounded-[20px] p-3 [--preview-max:32dvh] lg:min-h-0 lg:flex-1 lg:p-5"
+              >
+                <div
+                  ref={stageRef}
+                  style={{ '--aspect': aspect } as CSSProperties}
+                  className={`preview-frame relative overflow-hidden rounded-xl bg-text ${lit ? 'ring-[length:clamp(8px,2vmin,20px)] ring-screen-light' : ''}`}
+                >
+                  <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
+                  <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
+                  <ShutterSparkle burst={flashKey} />
+                  <CountdownOverlay count={count} />
+                  {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
+                  {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Bấm Cho phép để bật camera</p>}
+                  {cameraError && (
+                    <div role="alert" className="absolute inset-0 grid place-items-center overflow-y-auto bg-surface p-4 text-center">
+                      <div className="max-w-sm">
+                        <p>{cameraError.message}</p>
+                        {cameraError.action === 'retry' && (
+                          <button type="button" onClick={() => void camera.start()} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
+                        )}
+                        {cameraError.action === 'open-in-browser' && env.escapeUrl && (
+                          <a href={env.escapeUrl} className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Mở bằng trình duyệt</a>
+                        )}
+                        <p className="mt-3 text-sm text-muted">Hoặc chọn ảnh từ máy.</p>
+                      </div>
+                    </div>
                   )}
-                  {cameraError.action === 'open-in-browser' && env.escapeUrl && (
-                    <a href={env.escapeUrl} className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Mở bằng trình duyệt</a>
-                  )}
-                  <p className="mt-3 text-sm text-muted">Bạn vẫn có thể chọn ảnh có sẵn ở bảng bên cạnh.</p>
                 </div>
               </div>
-            )}
-            {tipOpen && <TipCard virtualBackdrop={hasBackdrop} onClose={() => setTipSeen(true)} />}
+              <p className="absolute left-3 top-3 rounded-full bg-bg px-3.5 py-1.5 text-sm font-semibold tabular-nums lg:left-5 lg:top-5 lg:text-base">
+                Ảnh {Math.min(activeShotIndex + 1, shots.length)}/{shots.length}
+              </p>
+              <div role="radiogroup" aria-label="Đếm ngược" className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-bg p-1 text-sm lg:right-5 lg:top-5">
+                <span className="px-2 font-semibold max-sm:hidden">Hẹn giờ</span>
+                {COUNTDOWNS.map((n) => (
+                  <label key={n} className="relative cursor-pointer rounded-full px-2.5 py-1 tabular-nums has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-text">
+                    <input type="radio" name="countdown" aria-label={`${n} giây`} checked={settings.countdownSeconds === n} onChange={() => dispatch({ type: 'set-countdown', seconds: n })} className="input-cover" />
+                    {n}s
+                  </label>
+                ))}
+              </div>
+              {tipOpen && <TipCard os={env.os === 'ios' ? 'ios' : 'macos'} virtualBackdrop={hasBackdrop} onClose={() => setTipSeen(true)} />}
+            </div>
+
+            {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
+
+            <div className={`-m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
+              <label className="pill">
+                <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
+                Lật gương
+              </label>
+              <label className="pill">
+                <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="input-cover" />
+                Đèn màn hình
+              </label>
+              <SnowToggle enabled={settings.snowEnabled} onChange={(enabled) => dispatch({ type: 'set-snow', enabled })} />
+              <CameraPicker devices={camera.devices} deviceId={camera.stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null} onChange={(id) => void camera.switchDevice(id)} />
+              <PhotoUpload onPhotos={(photos) => void addPhotos(photos)} />
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-          <div role="radiogroup" aria-label="Đếm ngược" className="flex items-center gap-1.5 text-sm">
-            {COUNTDOWNS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={settings.countdownSeconds === s}
-                onClick={() => dispatch({ type: 'set-countdown', seconds: s })}
-                className={`h-9 min-w-11 rounded-md border px-2 ${settings.countdownSeconds === s ? 'border-accent bg-accent text-accent-text' : 'border-line bg-surface'}`}
-              >
-                {s} giây
-              </button>
+        </section>
+
+        <aside className={SIDE_PANEL}>
+          <div className="flex items-baseline gap-3 max-lg:sr-only">
+            <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
+            <p className="meta">{counts[tab]} {activeTab.unit}</p>
+          </div>
+          <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
+            {TABS.map((t) => (
+              <label key={t.id} className="relative cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 short:py-2 has-checked:border-rose-ring has-checked:bg-rose has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+                <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
+                {t.label}
+              </label>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={!canShoot}
-            onClick={startCountdown}
-            className="flex items-center gap-3 rounded-full bg-accent py-2 pl-2 pr-6 text-lg font-semibold text-accent-text hover:brightness-110 disabled:opacity-50"
-          >
-            <span aria-hidden="true" className="size-11 rounded-full border-4 border-accent-text" />
-            Chụp <kbd className="hint-fine rounded border border-accent-text px-1.5 text-xs font-normal">Space</kbd>
-          </button>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="size-4 accent-accent" />
-            Đèn màn hình
-          </label>
-        </div>
-      </section>
-
-      <div className="order-2 border-line lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-l">
-        {frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
+          <div className={`flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5 ${hideWhenPending}`}>
+            {tab === 'frame' && (
+              <OptionList
+                label="Khung"
+                options={frameOptions(frames)}
+                className={CARDS}
+                value={settings.frameId}
+                onChange={(id) => {
+                  const f = frames.find((x) => x.id === id)
+                  if (f) dispatch({ type: 'select-frame', frame: f, season: seasonOf((p) => p.frames.includes(f)) })
+                }}
+              />
+            )}
+            {tab === 'backdrop' && (
+              <>
+                <OptionList
+                  label="Phông"
+                  options={backdropOptions(colorOnly ? [] : backdrops)}
+                  className={CARDS}
+                  value={settings.backdropId}
+                  onChange={(id) => {
+                    const b = backdrops.find((x) => x.id === id) ?? null
+                    dispatch({ type: 'select-backdrop', backdrop: b, season: b ? seasonOf((p) => p.backdrops.includes(b)) : undefined })
+                  }}
+                />
+                {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
+                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang chọn Không đổi phông.</p>}
+              </>
+            )}
+            {tab === 'color' && (
+              <>
+                <OptionList label="Màu ảnh" options={presetOptions()} className={CARDS} value={settings.presetId} onChange={(id) => dispatch({ type: 'select-preset', presetId: id as PresetId })} />
+                {colorOnly && <p className="text-sm text-muted">Máy này chỉ chỉnh được màu ảnh.</p>}
+                {!colorOnly && (
+                  <label className="flex items-center gap-3 text-sm">
+                    Mịn da
+                    <input type="range" min={0} max={100} value={settings.smoothing} onChange={(e) => dispatch({ type: 'set-smoothing', smoothing: +e.target.value })} className="min-w-0 flex-1 accent-accent" />
+                    <span className="w-7 text-right tabular-nums">{settings.smoothing}</span>
+                  </label>
+                )}
+                {smoothingDeferred && !colorOnly && <p role="status" className="text-sm text-muted">Làm mịn sau khi chụp</p>}
+                {isNoel && (
+                  <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })} className="pill self-start bg-surface">
+                    Đèn lung linh
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          {pending === null ? (
+            <div className="flex shrink-0 items-center gap-4 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+              <button
+                type="button"
+                disabled={!canShoot}
+                onClick={startCountdown}
+                className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
+              >
+                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
+              </button>
+              <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
+              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-text/30 px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                Chụp lại
+              </button>
+              <button ref={keepRef} type="button" disabled={!idle} onClick={keep} className="h-14 rounded-full bg-accent px-6 text-lg font-semibold text-accent-text disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                {shots.includes(null) ? 'Chụp tiếp' : 'Xong'}
+              </button>
+            </div>
+          )}
+        </aside>
       </div>
     </main>
   )

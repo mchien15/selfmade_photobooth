@@ -4,6 +4,7 @@ import { shotCount, validateFrame } from '../../../frames/frames'
 
 // folder, id, size, slots, shots, preset, colorways, fixed texts (all English)
 const AGREED: [string, string, [number, number], number, number, PresetId, number, string[]][] = [
+  ['00-cream-strip', 'cream-strip', [600, 1500], 3, 3, 'warm-film', 1, ['{field:caption}', '{date}']],
   ['01-holly-jolly', 'holly-jolly', [1200, 1800], 6, 3, 'warm-film', 3, ['HAVE A', 'Holly Jolly', '{date}']],
   ['02-santas-list', 'santas-list', [1200, 1800], 4, 4, 'warm-film', 4, ["SANTA'S LIST", 'NAME: {field:name}', 'NAUGHTY', 'NICE', '{date}']],
   ['03-letter-to-santa', 'letter-to-santa', [1200, 1800], 8, 4, 'warm-film', 2, ['From. Santa Claus', 'MERRY CHRISTMAS']],
@@ -26,7 +27,7 @@ const files = import.meta.glob<{ default: FrameDef }>('./*/frame.json', { eager:
 const load = (folder: string) => files[`./${folder}/frame.json`]?.default
 
 describe('noel frames match the agreed list', () => {
-  it('has all 13 frames', () => {
+  it('has all 14 frames', () => {
     expect(Object.keys(files).sort()).toEqual(AGREED.map(([folder]) => `./${folder}/frame.json`).sort())
   })
 

@@ -19,14 +19,14 @@ function Thumb({ shot, aspect }: { shot: CapturedShot; aspect: number }) {
   return <canvas ref={ref} width={THUMB_WIDTH} height={Math.round(THUMB_WIDTH / aspect)} className="h-full w-full" />
 }
 
-/** The shots of the session: filled ones show the photo; clicking one retakes that slot. */
-export function ShotStrip({ frame, shots, activeIndex, onSelect, row }: { frame: FrameDef; shots: (CapturedShot | null)[]; activeIndex: number; onSelect: (index: number) => void; /** Always a row of small thumbnails, also on laptops. */ row?: boolean }) {
+/** A row of the session's slots: filled ones show the photo; pressing one retakes that slot. */
+export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: FrameDef; shots: (CapturedShot | null)[]; activeIndex: number; onSelect: (index: number) => void }) {
   return (
-    <ol aria-label="Ảnh đã chụp" className={`flex gap-2 overflow-auto p-2 ${row ? '' : 'lg:flex-col lg:p-3'}`}>
+    <ol aria-label="Ảnh đã chụp" className="mx-auto flex w-fit max-w-full gap-2 overflow-x-auto p-1">
       {shots.map((shot, i) => {
         const aspect = slotAspect(frame, i)
         return (
-          <li key={i} className={`w-28 shrink-0 ${row ? '' : 'lg:w-full'}`}>
+          <li key={i} className="shrink-0">
             <button
               type="button"
               data-filled={shot ? 'true' : 'false'}
@@ -34,9 +34,9 @@ export function ShotStrip({ frame, shots, activeIndex, onSelect, row }: { frame:
               aria-current={i === activeIndex}
               onClick={() => onSelect(i)}
               style={{ aspectRatio: aspect }}
-              className={`relative block w-full overflow-hidden rounded-sm bg-surface ${i === activeIndex ? 'outline-3 outline-accent' : 'border border-dashed border-line'}`}
+              className={`relative block h-[52px] overflow-hidden rounded-lg bg-surface ${i === activeIndex ? 'outline-2 outline-rose-ring' : ''}`}
             >
-              {shot ? <Thumb shot={shot} aspect={aspect} /> : <span className="grid h-full place-items-center font-display text-lg text-muted">{i + 1}</span>}
+              {shot ? <Thumb shot={shot} aspect={aspect} /> : <span className="grid h-full place-items-center text-sm font-medium text-muted">{i + 1}</span>}
             </button>
           </li>
         )

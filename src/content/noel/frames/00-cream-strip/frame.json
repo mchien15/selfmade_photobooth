@@ -1,0 +1,52 @@
+{
+  "id": "cream-strip",
+  "name": "Dải kem",
+  "width": 600,
+  "height": 1500,
+  "slots": [
+    { "x": 37, "y": 37, "width": 526, "height": 394 },
+    { "x": 37, "y": 458, "width": 526, "height": 394 },
+    { "x": 37, "y": 879, "width": 526, "height": 394 }
+  ],
+  "texts": [
+    {
+      "content": "{field:caption}",
+      "x": 300,
+      "y": 1365,
+      "font": "Great Vibes",
+      "size": 76,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 500
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1440,
+      "font": "Be Vietnam Pro",
+      "size": 26,
+      "weight": 600,
+      "colorKey": "text",
+      "align": "center",
+      "small": true
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "mai’s corner",
+      "placeholder": "mai’s corner",
+      "maxLength": 24
+    }
+  ],
+  "colorways": [
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": { "paper": "#fbf7f1", "text": "#6e1a25" }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

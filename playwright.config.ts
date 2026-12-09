@@ -8,8 +8,9 @@ const use = {
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  webServer: { command: 'pnpm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
-  use: { baseURL: 'http://localhost:5173' },
+  // Another checkout may own the port; a stale server must fail loudly, not be tested.
+  webServer: { command: 'pnpm run dev', url: 'http://localhost:5173', reuseExistingServer: false },
+  use: { baseURL: 'http://localhost:5173', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'laptop-1440', use: { ...use, viewport: { width: 1440, height: 800 } } },
     { name: 'laptop-1366', use: { ...use, viewport: { width: 1366, height: 650 } } },

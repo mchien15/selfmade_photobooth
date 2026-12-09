@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import type { BackdropDef, CapturedShot, FrameDef, ImagePipeline, ParticleSnapshot, PipelineInput, SessionSettings, Size } from '../contracts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { BackdropDef, CapturedShot, Ctx2D, FrameDef, FrameSlot, ImagePipeline, ParticleSnapshot, PipelineInput, SessionSettings, Size } from '../contracts'
 import { composeFrame, resolveText, resolveValues } from './compose'
 import { loadFrame } from './frames'
 import frameJson from './test-frames/test-strip/frame.json'
@@ -93,6 +93,15 @@ const px = (c: HTMLCanvasElement, x: number, y: number, k = 1) =>
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 
 describe('composeFrame', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('still composes when a font fails to load', async () => {
+    vi.spyOn(document.fonts, 'load').mockRejectedValue(new Error('NetworkError'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const canvas = await composeFrame({ frame, shots: [shot(0, await solid(GREEN))], settings, pipeline, date: new Date(2026, 11, 9), backdrop: null })
+    expect(px(canvas, 200, 150)).toEqual(hex(GREEN))
+  })
+
   it('composes shots into slots in render order', async () => {
     const shots = [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))]
     const input = { frame, shots, settings, pipeline, date: new Date(2026, 11, 9), backdrop: null as null }
@@ -143,6 +152,19 @@ it('leaves the cached backdrop untouched across same-size slots', async () => {
   expect(Array.from(cached.getContext('2d')!.getImageData(225, 100, 1, 1).data).slice(0, 3)).toEqual(hex('#ffff00'))
 })
 
+it('draws emptySlot inside slots without a shot, clipped to the slot', async () => {
+  const emptySlot = (ctx: Ctx2D, slot: FrameSlot) => {
+    ctx.fillStyle = '#ff00ff'
+    ctx.fillRect(slot.x - 50, slot.y - 50, slot.width + 100, slot.height + 100)
+  }
+  const canvas = await composeFrame({ frame, shots: [shot(0, await solid(GREEN))], settings, pipeline, date: new Date(), backdrop: null, emptySlot })
+  expect(px(canvas, 200, 150)).toEqual(hex(GREEN)) // slot with a shot is untouched
+  expect(px(canvas, 200, 400)).toEqual(hex('#ff00ff')) // empty slot
+  expect(px(canvas, 20, 400)).toEqual([255, 255, 255]) // clipped: paper outside the slot
+  const blank = await composeFrame({ frame, shots: [], settings, date: new Date(), backdrop: null, emptySlot }) // thumbnails need no pipeline
+  expect(px(blank, 200, 150)).toEqual(hex('#ff00ff'))
+})
+
 describe('text', () => {
   it('fills fields and date after fonts load', async () => {
     expect(resolveValues(frame, { name: 'Nguyễn Văn An Khang Nhi'.normalize('NFD') })).toEqual({ name: 'Nguyễn Văn' })
@@ -150,5 +172,32 @@ describe('text', () => {
     expect(resolveText('{field:name} {date}', { name: 'An' }, new Date(2026, 0, 5))).toBe('An 05.01.2026')
     await composeFrame({ frame, shots: [shot(0, await solid(GREEN)), shot(1, await solid(BLUE))], settings, pipeline, date: new Date(), backdrop: null })
     expect(document.fonts.check('40px "Be Vietnam Pro"', 'Việt')).toBe(true)
+  })
+})
+
+describe('painter images', () => {
+  const redPng = () => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 4
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#ff0000'
+    ctx.fillRect(0, 0, 4, 4)
+    return c.toDataURL('image/png')
+  }
+  const withImages = (images: Record<string, string>) =>
+    loadFrame({
+      json: frameJson as FrameDef,
+      images,
+      painter: { paintOverlay: (ctx, info) => { const img = info.images?.dot; if (img) ctx.drawImage(img, 0, 0, 100, 100) } },
+    })!
+
+  it('passes decoded images to the painter', async () => {
+    const canvas = await composeFrame({ frame: withImages({ dot: redPng() }), shots: [], settings, date: new Date(), backdrop: null })
+    expect(px(canvas, 50, 50)).toEqual(hex('#ff0000'))
+  })
+
+  it('draws nothing when an image fails to load', async () => {
+    const canvas = await composeFrame({ frame: withImages({ dot: 'data:image/png;base64,AAAA' }), shots: [], settings, date: new Date(), backdrop: null })
+    expect(px(canvas, 50, 50)).not.toEqual(hex('#ff0000'))
   })
 })

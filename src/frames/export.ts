@@ -32,7 +32,7 @@ export function fitOutputSize(frame: Size, requested?: Size): Size {
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export const exportFileName = (d: Date) =>
-  `photobooth-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`
+  `maiscorner-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`
 
 /** JPEG 0.92 (WebP is not supported by Safari). Marks 'export-jpeg' so tests can count exports. */
 export function exportJpeg(canvas: HTMLCanvasElement): Promise<Blob> {

@@ -1,12 +1,17 @@
+import { AppHeader } from '../ui/app-header'
 import { useEffect, useRef, type ActionDispatch, type CSSProperties } from 'react'
-import type { SeasonPack } from '../contracts'
+import type { PresetId, SeasonPack, SessionSettings } from '../contracts'
 import { shotCount } from '../frames/frames'
-import { colorPresets } from '../pipeline/presets'
 import { StickerLayer } from '../stickers/sticker-layer'
+import { StickerTray } from '../stickers/sticker-tray'
 import type { CaptureAction, CaptureSessionState } from '../session/capture-session'
 import { FieldInputs } from '../ui/field-inputs'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
+import { frameOptions, presetOptions } from '../ui/thumbnails'
+import { CornerDecor } from '../season/corner-decor'
+import { currentTheme } from '../season/theme'
+import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
 import { useSheet } from '../ui/use-sheet'
 
 export const REVIEW_PREVIEW_SIZE = 900
@@ -26,7 +31,11 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   const frames = packs.flatMap((p) => p.frames)
   const frame = frames.find((f) => f.id === settings.frameId) ?? frames[0]
   const backdrop = packs.flatMap((p) => p.backdrops).find((b) => b.id === settings.backdropId) ?? null
-  const { sheet, mode, retry } = useSheet({ frame, shots, settings, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
+  // The overlay draws the stickers, so the preview is composed without them; only the final export has them.
+  const previewSettings = useRef<SessionSettings>({ ...settings, stickers: [] })
+  const { stickers: _, ...rest } = settings
+  if (Object.entries(rest).some(([k, v]) => previewSettings.current[k as keyof SessionSettings] !== v)) previewSettings.current = { ...settings, stickers: [] }
+  const { sheet, mode, retry } = useSheet({ frame, shots, settings: previewSettings.current, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -38,19 +47,21 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   }, [sheet])
 
   const sameCount = frames.filter((f) => shotCount(f) === shotCount(frame))
-  const frameGroups = packs
-    .map((p) => ({ label: packs.length > 1 ? p.name : undefined, options: p.frames.filter((f) => sameCount.includes(f)).map((f) => ({ id: f.id, label: f.name })) }))
-    .filter((g) => g.options.length)
+  const theme = currentTheme()
   const isNoel = packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main className="flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[1fr_22rem]">
-      <section className="flex min-h-0 min-w-0 flex-col gap-3 p-3 lg:p-4">
-        <div className="preview-box grid min-h-0 flex-1 place-items-center">
+    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${theme ? 'field' : ''}`}>
+      <CornerDecor place="page" />
+      <AppHeader step={3} />
+      <div className={STAGE_GRID}>
+      <section className={STAGE_PANEL}>
+        <CornerDecor place="stage" />
+        <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
             <canvas ref={canvasRef} aria-label="Ảnh xem trước" className="size-full" hidden={sheet.status !== 'ready'} />
             <StickerLayer sheetSize={{ width: frame.width, height: frame.height }} stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
-            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang in ảnh...</p>}
+            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang ghép ảnh...</p>}
             {sheet.status === 'error' && (
               <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
                 <div>
@@ -63,15 +74,16 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
         </div>
       </section>
 
-      <aside className="flex min-h-0 flex-col border-line lg:border-l">
-        <div className="flex min-h-0 flex-1 flex-col gap-5 p-4 lg:overflow-y-auto">
-          <h1 className="font-display text-2xl">Chỉnh ảnh</h1>
+      <aside className={SIDE_PANEL}>
+        <div className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
+          <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">
-              <h2 id="frame-label" className="font-semibold">Khung</h2>
+              <h2 id="frame-label" className="section-label">Khung</h2>
               <OptionList
                 label="Khung"
-                groups={frameGroups}
+                options={frameOptions(sameCount)}
+                className="grid grid-cols-3"
                 value={frame.id}
                 onChange={(id) => {
                   const f = frames.find((x) => x.id === id)
@@ -82,10 +94,10 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           )}
           {frame.colorways.length > 1 && (
             <section className="flex flex-col gap-2">
-              <h2 className="font-semibold">Bộ màu</h2>
+              <h2 className="section-label">Màu khung</h2>
               <OptionList
-                label="Bộ màu"
-                groups={[{ options: frame.colorways.map((c) => ({ id: c.id, label: c.name })) }]}
+                label="Màu khung"
+                options={frame.colorways.map((c) => ({ id: c.id, label: c.name }))}
                 value={settings.colorwayId}
                 onChange={(colorwayId) => dispatch({ type: 'set-colorway', colorwayId })}
               />
@@ -93,12 +105,13 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           )}
           <FieldInputs fields={frame.fields ?? []} values={settings.fieldValues} onChange={(id, value) => dispatch({ type: 'set-field', id, value })} />
           <section className="flex flex-col gap-2">
-            <h2 className="font-semibold">Màu ảnh</h2>
+            <h2 className="section-label">Màu ảnh</h2>
             <OptionList
               label="Màu ảnh"
-              groups={[{ options: colorPresets.map((p) => ({ id: p.id, label: p.name })) }]}
+              options={presetOptions()}
+              className="grid grid-cols-3"
               value={settings.presetId}
-              onChange={(id) => dispatch({ type: 'select-preset', presetId: colorPresets.find((p) => p.id === id)!.id })}
+              onChange={(id) => dispatch({ type: 'select-preset', presetId: id as PresetId })}
             />
             {mode === 'webgl2' && (
               <label className="flex items-center gap-3 text-sm">
@@ -109,24 +122,26 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             )}
             {isNoel && (
               <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })}
-                className={`self-start rounded-full border px-4 py-1.5 text-sm ${settings.glow ? 'border-accent bg-accent text-accent-text' : 'border-line bg-surface'}`}>
+                className="pill self-start bg-surface">
                 Đèn lung linh
               </button>
             )}
           </section>
+          <StickerTray stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
           <section className="flex flex-col gap-1">
-            <h2 className="font-semibold">Chụp lại một ô</h2>
+            <h2 className="section-label">Chụp lại một ô</h2>
             <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>
-            <div className="-mx-2"><ShotStrip row frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index })} /></div>
+            <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line bg-bg p-4 max-lg:sticky max-lg:bottom-0">
-          <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="rounded-full bg-accent px-6 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
-            Xong, in ảnh
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+          <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="min-h-11 rounded-full bg-accent px-8 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
+            Xong, lưu ảnh
           </button>
-          <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
+          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
         </div>
       </aside>
+      </div>
     </main>
   )
 }

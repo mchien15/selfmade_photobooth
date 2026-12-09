@@ -7,6 +7,7 @@ export interface FrameParts {
   json: FrameDef
   painter?: FramePainter
   backgroundUrl?: string
+  images?: Record<string, string>
 }
 
 const FIELD_REF = /\{field:([^}]+)\}/g
@@ -36,14 +37,14 @@ export function validateFrame(frame: FrameDef): string[] {
 }
 
 /** null = invalid frame; the reasons are logged. */
-export function loadFrame({ json, painter, backgroundUrl }: FrameParts): LoadedFrame | null {
+export function loadFrame({ json, painter, backgroundUrl, images }: FrameParts): LoadedFrame | null {
   if (!json || !Array.isArray(json.slots)) return null
   const errors = validateFrame(json)
   if (errors.length) {
     console.error(`frame rejected:\n${errors.join('\n')}`)
     return null
   }
-  return { ...json, painter: painter ?? {}, backgroundUrl }
+  return { ...json, painter: painter ?? {}, backgroundUrl, imageUrls: images }
 }
 
 export const shotCount = (frame: FrameDef) => new Set(frame.slots.map((s, i) => s.shotIndex ?? i)).size
@@ -52,4 +53,10 @@ export const shotCount = (frame: FrameDef) => new Set(frame.slots.map((s, i) => 
 export function slotAspect(frame: FrameDef, shotIndex: number): number {
   const slot = frame.slots.find((s, i) => (s.shotIndex ?? i) === shotIndex) ?? frame.slots[0]
   return slot.width / slot.height
+}
+
+/** Paper colour of a colorway: the frame's own `paper`, else the nearest background-like key. */
+export function paperColor(frame: FrameDef, colorwayId: string): string {
+  const { colors } = frame.colorways.find((c) => c.id === colorwayId) ?? frame.colorways[0]
+  return colors.paper ?? colors.bg ?? colors.plaidBase ?? '#ffffff'
 }

@@ -1,15 +1,20 @@
-/* "Socola hồng": milky pink, chocolate, gold stars. Values are temporary until the 15/12 review.
-   --accent is the only color the Noel season (Phase 13) overrides, with burgundy #6B1A1E. */
+/* Warm paper kiosk: cream paper ground, cream panels with hairline edges, cocoa ink, a milky-pink tint with a dusty rosewood ring for selected states, gold for sparse stars.
+   --accent is the cocoa used by the one primary button per screen; the Noel season no longer recolours it. */
 :root {
-  --bg: #fce6ec;
-  --surface: #fff5f7;
-  --text: #3b2220;
-  --muted: #6e4e4a;
-  --accent: #6b3a2e;
-  --accent-text: #fff4e6;
-  --line: #9c7870;
+  --bg: #fbf6ee;
+  --surface: #f4ebdf;
+  --text: #3b2a26;
+  --muted: #735f59;
+  --accent: #3b2a26;
+  --accent-text: #fffaf5;
+  --line: #e3d5c5;
+  --rose: #f6e2de;
+  --rose-ring: #b35a6b;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
+  --kraft: #d8b893;
+  --kraft-dark: #c9a27a;
+  --on-kraft: #5a443d;
 }
 
 @theme inline {
@@ -20,9 +25,30 @@
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-line: var(--line);
+  --color-rose: var(--rose);
+  --color-rose-ring: var(--rose-ring);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
-  --font-display: 'Fraunces Variable', serif;
+  --color-kraft: var(--kraft);
+  --color-kraft-dark: var(--kraft-dark);
+  --font-display: 'Playfair Display Variable', 'Times New Roman', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-script: 'Charm', cursive;
+  --font-script: 'Great Vibes', cursive;
+}
+
+/* Noel themes: on the cream cards the primary buttons and selected rings take the theme's deep colour. */
+html[data-theme='gift'] {
+  --accent: #6e1a25;
+  --accent-text: #fffaf5;
+  --rose-ring: #6e1a25;
+}
+html[data-theme='paper'] {
+  --accent: #6e1a25;
+  --accent-text: #fffaf5;
+  --rose-ring: #6e1a25;
+}
+html[data-theme='pine'] {
+  --accent: #2f4a3a;
+  --accent-text: #fffaf5;
+  --rose-ring: #2f4a3a;
 }

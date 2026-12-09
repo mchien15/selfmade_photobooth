@@ -24,4 +24,4 @@ Shared types and the draw order are in `src/contracts.ts`.
 
 ## License
 
-Code: MIT. Assets under `src/content/`: see each frame's `credits` field. Fonts: SIL OFL (Fontsource). Emoji stickers: Fluent Emoji, MIT.
+Code: MIT. Assets under `src/content/`: see each frame's `credits` field. Fonts: SIL OFL (Fontsource). Emoji stickers: Fluent Emoji, MIT. Noel start screen images in `src/season/assets/`: generated with Qwen-Image and Qwen-Image-Lightning (both Apache-2.0), background removed with macOS Vision.

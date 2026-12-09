@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T03:30:00+07:00",
+  "title": "Design System: Photobooth",
+  "extensions": {
+    "colorMeta": {
+      "cocoa-ink": { "role": "primary", "displayName": "Cocoa Ink" },
+      "noel-wine": { "role": "primary", "displayName": "Noel Wine" },
+      "noel-pine": { "role": "primary", "displayName": "Noel Pine" },
+      "milky-rose": { "role": "secondary", "displayName": "Milky Rose" },
+      "rosewood-ring": { "role": "secondary", "displayName": "Rosewood Ring" },
+      "star-gold": { "role": "secondary", "displayName": "Star Gold" },
+      "gift-field": { "role": "tertiary", "displayName": "Gift Field" },
+      "paper-field": { "role": "tertiary", "displayName": "Paper Field" },
+      "paper": { "role": "neutral", "displayName": "Paper" },
+      "paper-surface": { "role": "neutral", "displayName": "Paper Surface" },
+      "card-cream": { "role": "neutral", "displayName": "Card Cream" }
+    },
+    "typographyMeta": {
+      "script-title": { "displayName": "Script title", "purpose": "Noel greeting only." },
+      "display-caps": { "displayName": "Display caps", "purpose": "Pine theme title." },
+      "headline": { "displayName": "Headline", "purpose": "Capture picker title." },
+      "section-label": { "displayName": "Section label", "purpose": "Italic serif over option groups." },
+      "body": { "displayName": "Body", "purpose": "Pills, cards, hints." },
+      "rule-caps": { "displayName": "Rule caps", "purpose": "Greeting rules and result date." },
+      "meta": { "displayName": "Meta", "purpose": "Counts beside headings." }
+    },
+    "shadows": [
+      { "name": "flow-card", "value": "0 18px 44px rgb(20 0 5 / 0.32)", "purpose": "Cream tool cards on dark Noel fields." },
+      { "name": "flow-card-paper", "value": "0 10px 30px rgb(110 26 37 / 0.12)", "purpose": "Tool cards on the paper theme." },
+      { "name": "scene-button-gift", "value": "0 8px 22px rgb(30 0 5 / 0.3)", "purpose": "Scene primary on the gift field (--btn-sh)." },
+      { "name": "strip-sample", "value": "0 8px 24px -8px rgb(59 42 38 / 0.35)", "purpose": "Out-of-season sample strip." }
+    ],
+    "motion": [
+      { "name": "countdown-pop", "value": "0.9s ease-out", "purpose": "Countdown digit scales in from 1.4." },
+      { "name": "flash", "value": "0.35s ease-out", "purpose": "Shutter flash fades out." },
+      { "name": "season-sparkle", "value": "0.6s ease-out, 60ms stagger", "purpose": "Gold stars per shot, Noel only." },
+      { "name": "sleeve-rise", "value": "0.9s cubic-bezier(0.2, 0.7, 0.2, 1)", "purpose": "Out-of-season strip rises from its sleeve once." },
+      { "name": "scene-print", "value": "3.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.6s", "purpose": "Paper theme: print slides out of the slot once." },
+      { "name": "ambient", "value": "sway 7s alternate, sweep 9s, satin 11s, glint 5-8.5s, snow 15-24s linear", "purpose": "Scene and corner ambient loops; all off under reduced motion and paused while the tab is hidden." }
+    ],
+    "breakpoints": [
+      { "name": "lg", "value": "1024px" },
+      { "name": "short", "value": "max-height: 700px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button", "kind": "button", "refersTo": "button-primary",
+      "description": "The one filled action per screen; accent follows the theme.",
+      "html": "<button class=\"ds-btn-primary\">Xong, lưu ảnh</button>",
+      "css": ".ds-btn-primary { background: var(--accent, #3b2a26); color: var(--accent-text, #fffaf5); min-height: 44px; padding: 10px 32px; border: 0; border-radius: 9999px; font: 600 16px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:focus-visible { outline: 3px solid #3b2a26; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary",
+      "description": "Hairline outline pill, no fill.",
+      "html": "<button class=\"ds-btn-tag\">Chụp lại</button>",
+      "css": ".ds-btn-tag { min-height: 44px; padding: 8px 20px; border: 1px solid rgb(59 42 38 / 0.3); border-radius: 9999px; background: transparent; color: #3b2a26; font: 500 16px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; } .ds-btn-tag:hover { background: #f4ebdf; } .ds-btn-tag:focus-visible { outline: 3px solid #3b2a26; outline-offset: 2px; }"
+    },
+    {
+      "name": "Toggle Pill", "kind": "chip", "refersTo": "pill",
+      "description": "Toggle or option pill; selected is milky rose with a ring.",
+      "html": "<button class=\"ds-pill\" aria-pressed=\"false\">Lật gương</button><button class=\"ds-pill\" aria-pressed=\"true\">Đèn màn hình</button>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; margin-right: 8px; border: 1px solid #e3d5c5; border-radius: 9999px; background: #fbf6ee; color: #3b2a26; font: 500 14px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; } .ds-pill[aria-pressed='true'] { background: #f6e2de; border-color: #b35a6b; } .ds-pill:focus-visible { outline: 3px solid #3b2a26; outline-offset: 2px; }"
+    },
+    {
+      "name": "Picker Card", "kind": "card", "refersTo": "picker-card",
+      "description": "Frame, backdrop or colour option with a painted thumbnail.",
+      "html": "<label class=\"ds-pick\"><span class=\"ds-pick-thumb\"><span class=\"ds-pick-badge\">3</span></span><span>Khung</span></label>",
+      "css": ".ds-pick { display: inline-flex; flex-direction: column; gap: 8px; width: 120px; padding: 8px; border-radius: 20px; background: #f4ebdf; box-shadow: 0 0 0 1px #e3d5c5; color: #3b2a26; font: 500 14px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; } .ds-pick:hover, .ds-pick:focus-visible { background: #f6e2de; box-shadow: 0 0 0 1.5px #b35a6b; } .ds-pick-thumb { position: relative; aspect-ratio: 1; border-radius: 12px; background: #fbf6ee; } .ds-pick-badge { position: absolute; right: 6px; bottom: 6px; padding: 0 8px; border-radius: 9999px; background: #f4ebdf; font-size: 12px; font-weight: 600; }"
+    },
+    {
+      "name": "Shutter", "kind": "custom", "refersTo": "shutter",
+      "description": "Ring with an accent disc; scales down when pressed.",
+      "html": "<button class=\"ds-shutter\"><span>Chụp</span></button>",
+      "css": ".ds-shutter { display: grid; place-items: center; width: 112px; height: 112px; padding: 6px; border: 2px solid #3b2a26; border-radius: 50%; background: transparent; cursor: pointer; transition: transform 0.15s; } .ds-shutter:active { transform: scale(0.95); } .ds-shutter:focus-visible { outline: 3px solid #3b2a26; outline-offset: 2px; } .ds-shutter span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--accent, #3b2a26); color: #fffaf5; font: 600 18px 'Be Vietnam Pro', system-ui, sans-serif; }"
+    },
+    {
+      "name": "Scene Call To Action", "kind": "button", "refersTo": "button-scene-gift",
+      "description": "Start and result primary on the Noel field (gift shown).",
+      "html": "<div class=\"ds-field\"><p class=\"ds-rule\">Wishing you a</p><p class=\"ds-script\">Merry Christmas</p><button class=\"ds-scene-cta\">Bắt đầu chụp</button></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; align-items: center; padding: 32px; background: #7c1d27; color: #f6ead9; } .ds-rule { margin: 0; font: 500 12px 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0.38em; text-transform: uppercase; } .ds-script { margin: 12px 0; font: 400 56px/0.9 'Great Vibes', cursive; } .ds-scene-cta { padding: 14px 36px; border: 0; border-radius: 9999px; background: #f6ead9; color: #6e1a25; box-shadow: 0 8px 22px rgb(30 0 5 / 0.3); font: 600 16px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; } .ds-scene-cta:focus-visible { outline: 3px solid #f6ead9; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dressed Shop Window",
+    "overview": "Out of season the booth is a warm paper kiosk: cream ground with a faint fibre grain, cocoa ink, hairline edges, one cocoa primary button per screen, and a milky-rose tint for whatever is selected. In the Noel season (1 Dec to 6 Jan, local time) the same kiosk is dressed like a shop window. Each visit draws one theme at random (gift, paper or pine) and keeps it for every screen. Start and result are a fixed, non-scrolling scene; capture and review put the tools on cream cards that float on the same field, with no snow and no decor inside the camera.",
+    "keyCharacteristics": [
+      "Paper, not glass: grain noise, kraft, satin and wax textures; no blur panels, no gradients on controls.",
+      "One world per visit; the theme never changes mid-session.",
+      "The strip is the hero; decor frames it and never touches a control.",
+      "Every control is a pill or a rounded card; selected state is a tint plus a ring, never a colour swap alone."
+    ],
+    "rules": [
+      { "name": "The Contrast Test Rule", "body": "Every text pair passes 4.5:1 and every ring or graphic 3:1; src/styles/tokens.test.ts enforces it, including each theme accent against the cream card. A new colour pair gets a line in that test.", "section": "colors" },
+      { "name": "The Theme Owns The Accent Rule", "body": "Primary fill, selected ring and field ink are set by html[data-theme] and .field[data-theme]. Components use accent, rose-ring, --btn, --btn-ink and --ink, never a theme hex.", "section": "colors" },
+      { "name": "The Script Is A Greeting Rule", "body": "Great Vibes appears only in the greeting lockup. Controls, labels and Vietnamese copy are always Be Vietnam Pro.", "section": "typography" },
+      { "name": "The No Scroll Rule", "body": "On laptops a flow screen never scrolls the page; the result scene keeps the lockup, the primary action and both links inside the viewport on every frame shape (flow-themes.spec.ts).", "section": "layout" },
+      { "name": "The Flat Controls Rule", "body": "Pills, tabs and picker cards have no shadow; selection is shown by tint and ring.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do read colours from tokens and theme variables (accent, rose-ring, --ink, --btn), so a new screen follows the visit's theme.",
+      "Do keep decor clear of the preview, every button, pill, radio label and range input; the e2e tests check overlap at 1440×800, 1366×650, 390×844 and 390×664.",
+      "Do honour reduced motion: the scene stops all animation and shows static snow and glints, the corner sway, sleeve rise, countdown pop and flash stop, and the shutter sparkle is skipped. Pause ambient motion while the tab is hidden.",
+      "Do keep content aspect ratios exact: the strip in the scene matches the frame's width-to-height ratio."
+    ],
+    "donts": [
+      "Don't put decor, snow or images inside the camera preview; the camera stays clean.",
+      "Don't show snow on capture or review; ambient motion belongs to the start and result scene.",
+      "Don't mix themes on one visit or recolour a control with a raw theme hex.",
+      "Don't use the script face, gold stars or decor on controls.",
+      "Don't add a second filled primary button to a screen."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BackdropDef, CapturedShot, ImagePipeline, LoadedFrame, SessionSettings } from '../contracts'
-import { composeFrame } from '../frames/compose'
+import { composeFrame, type ComposeInput } from '../frames/compose'
 import { exportJpeg } from '../frames/export'
 import { createPipeline } from '../pipeline/create-pipeline'
 
@@ -18,10 +18,12 @@ interface Options {
   delayMs?: number
   /** Also export a JPEG after composing. */
   withBlob?: boolean
+  /** Draws slots that have no shot yet (the capture screen's strip). */
+  emptySlot?: ComposeInput['emptySlot']
 }
 
 /** Composes the sheet whenever the inputs change; only the latest run is kept. A replaced canvas is freed (iOS canvas memory is small). */
-export function useSheet({ frame, shots, settings, backdrop, date, longEdge, delayMs = 0, withBlob }: Options) {
+export function useSheet({ frame, shots, settings, backdrop, date, longEdge, delayMs = 0, withBlob, emptySlot }: Options) {
   const [sheet, setSheet] = useState<Sheet>({ status: 'busy' })
   const [attempt, setAttempt] = useState(0)
   const [mode, setMode] = useState<ImagePipeline['mode']>()
@@ -43,7 +45,7 @@ export function useSheet({ frame, shots, settings, backdrop, date, longEdge, del
       let canvas: HTMLCanvasElement | undefined
       try {
         const size = longEdge ? { width: Math.round((frame.width * longEdge) / Math.max(frame.width, frame.height)), height: 0 } : undefined
-        canvas = await composeFrame({ frame, shots: shots.filter((s) => s !== null), settings, pipeline: pipelineRef.current!, date, backdrop, size })
+        canvas = await composeFrame({ frame, shots: shots.filter((s) => s !== null), settings, pipeline: pipelineRef.current!, date, backdrop, size, emptySlot })
         const blob = withBlob && !cancelled ? await exportJpeg(canvas) : undefined
         if (cancelled) canvas.width = 0
         else setSheet({ status: 'ready', canvas, blob })
@@ -57,7 +59,7 @@ export function useSheet({ frame, shots, settings, backdrop, date, longEdge, del
       cancelled = true
       clearTimeout(timer)
     }
-  }, [frame, shots, settings, backdrop, date, longEdge, delayMs, withBlob, attempt])
+  }, [frame, shots, settings, backdrop, date, longEdge, delayMs, withBlob, emptySlot, attempt])
 
   useEffect(() => () => {
     if (sheet.status === 'ready') sheet.canvas.width = 0

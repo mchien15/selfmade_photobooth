@@ -16,6 +16,17 @@ export function saveActions(env: BrowserEnvironment, caps: SaveCaps): SaveAction
   return [...(caps.canShareFiles ? (['share'] as const) : []), ...(env.inAppName ? [] : (['download'] as const))]
 }
 
+const MAX_SHARE_FILES = 10
+export type DownloadAllAction = 'share' | 'zip'
+
+/** The "Tải N ảnh" action. Laptops always get a ZIP; phones share the files to Photos, else get a ZIP. Null: nothing can save (in-app browser without file share). */
+export function downloadAllAction(env: BrowserEnvironment, caps: Pick<SaveCaps, 'coarsePointer' | 'canShareFiles'>, fileCount: number): DownloadAllAction | null {
+  if (!caps.coarsePointer) return 'zip'
+  // Chromium rejects share() with more than 10 files even when canShare() says yes.
+  if (caps.canShareFiles && (fileCount <= MAX_SHARE_FILES || env.os === 'ios')) return 'share'
+  return env.inAppName ? null : 'zip'
+}
+
 const jpegFile = (blob: Blob, fileName: string) => new File([blob], fileName, { type: 'image/jpeg' })
 
 export function getSaveCaps(blob: Blob, fileName: string): SaveCaps {
@@ -43,10 +54,14 @@ export function copyImage(canvas: HTMLCanvasElement): Promise<void> {
   return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
 }
 
-/** Call straight from the tap handler with a ready blob: Safari rejects `share` after any await. */
-export function shareImage(blob: Blob, fileName: string): Promise<ShareResult> {
-  return navigator.share({ files: [jpegFile(blob, fileName)] }).then(
+export const canShareFiles = (files: File[]) => !!navigator.canShare?.({ files })
+
+/** Call straight from the tap handler with ready files: Safari rejects `share` after any await. */
+export function shareFiles(files: File[]): Promise<ShareResult> {
+  return navigator.share({ files }).then(
     () => 'shared' as const,
     (e: unknown) => (e instanceof DOMException && e.name === 'AbortError' ? ('cancelled' as const) : ('failed' as const)),
   )
 }
+
+export const shareImage = (blob: Blob, fileName: string) => shareFiles([jpegFile(blob, fileName)])

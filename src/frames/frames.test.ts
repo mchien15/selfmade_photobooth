@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { FrameDef } from '../contracts'
 import testFrame from './test-frames/test-strip/frame.json'
 import { contentPacks } from '../content'
-import { loadFrame, shotCount, slotAspect, validateFrame } from './frames'
+import { loadFrame, paperColor, shotCount, slotAspect, validateFrame } from './frames'
 
 const base = testFrame as FrameDef
 const withText = (patch: object): FrameDef => ({ ...base, texts: [{ ...base.texts[0], ...patch }] })
@@ -45,4 +45,19 @@ it('every content frame.json is valid and loads', () => {
   expect(files.length).toBeGreaterThan(0)
   for (const [path, m] of files) expect(validateFrame(m.default), path).toEqual([])
   expect(contentPacks().flatMap((p) => p.frames)).toHaveLength(files.length)
+})
+
+it.each([
+  ['paper colour', { paper: '#111111', bg: '#222222' }, '#111111'],
+  ['bg when no paper', { bg: '#222222', plaidBase: '#333333' }, '#222222'],
+  ['plaid base last', { plaidBase: '#333333' }, '#333333'],
+  ['white when none', {}, '#ffffff'],
+])('paper colour falls back: %s', (_name, colors, expected) => {
+  expect(paperColor({ ...base, colorways: [{ id: 'a', name: 'a', colors }] }, 'a')).toBe(expected)
+})
+
+it('paper colour follows the chosen colorway', () => {
+  const frame = { ...base, colorways: [{ id: 'a', name: 'a', colors: { paper: '#111111' } }, { id: 'b', name: 'b', colors: { paper: '#222222' } }] }
+  expect(paperColor(frame, 'b')).toBe('#222222')
+  expect(paperColor(frame, 'missing')).toBe('#111111')
 })

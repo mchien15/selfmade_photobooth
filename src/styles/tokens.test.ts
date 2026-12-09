@@ -14,15 +14,31 @@ const pairs: [string, string, number][] = [
   ['text', 'screen-light', 4.5],
   ['muted', 'bg', 4.5],
   ['muted', 'surface', 4.5],
+  ['text', 'rose', 4.5],
+  ['muted', 'rose', 4.5],
   ['accent-text', 'accent', 4.5],
-  ['accent', 'bg', 3],
-  ['line', 'bg', 3],
-  ['line', 'surface', 3],
+  ['rose-ring', 'bg', 3],
+  ['rose-ring', 'surface', 3],
+  ['rose-ring', 'rose', 3],
   ['gold', 'bg', 3],
+  ['text', 'kraft', 4.5],
+  ['on-kraft', 'kraft', 4.5],
 ]
 
 describe('theme colors pass contrast check', () => {
   it.each(pairs)('%s on %s is at least %d:1', (fg, bg, min) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(min)
+  })
+})
+
+// Noel themes recolour the accent (primary buttons, selected rings) on the cream cards.
+const CARD = '#fbf7f1'
+describe.each(['gift', 'paper', 'pine'])('%s theme accent', (theme) => {
+  const block = css.match(new RegExp(`html\\[data-theme='${theme}'\\]\\s*{([^}]*)}`))?.[1] ?? expect.unreachable(`missing ${theme} block`)
+  const token = (name: string) => block.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? expect.unreachable(`missing --${name}`)
+  it('button text and the card both contrast with the accent', () => {
+    expect(contrastRatio(token('accent-text'), token('accent'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(token('accent'), CARD)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(token('rose-ring'), CARD)).toBeGreaterThanOrEqual(3)
   })
 })

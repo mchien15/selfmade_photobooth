@@ -15,7 +15,7 @@ test('debug shows segmentation timing', async ({ page }) => {
   await expect(report).toContainText(/delegate: (gpu|cpu)/)
   await expect(report).toContainText(/mask: \d+x\d+/)
   // The MediaPipe wasm itself pings Google's odml log endpoint; production CSP (connect-src 'self') blocks it. Nothing else may leave.
-  const external = requests.filter((u) => !u.startsWith('http://localhost:5173') && !/^(data|blob):/.test(u) && !u.startsWith('https://odml.pa.googleapis.com/'))
+  const external = requests.filter((u) => !u.startsWith(new URL(page.url()).origin) && !/^(data|blob):/.test(u) && !u.startsWith('https://odml.pa.googleapis.com/'))
   expect(external).toEqual([])
 
   await page.getByRole('button', { name: 'Xem mask' }).click()
