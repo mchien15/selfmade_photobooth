@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_FONT_FAMILIES, loadAppFonts } from './fonts'
 
 const NOEL_FONTS = ['Festive', 'Great Vibes', 'Yeseva One', 'Italianno']
@@ -32,12 +32,13 @@ describe('noel fonts render vietnamese marks', () => {
 })
 
 describe('loadAppFonts', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('resolves when one font file fails to download', async () => {
     const real = document.fonts.load.bind(document.fonts)
     vi.spyOn(document.fonts, 'load').mockImplementation((font, text) =>
       font.includes('Fraunces') ? Promise.reject(new Error('NetworkError')) : real(font, text))
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     await expect(loadAppFonts()).resolves.toBeUndefined()
-    vi.restoreAllMocks()
   })
 })

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BackdropDef, CapturedShot, Ctx2D, FrameDef, FrameSlot, ImagePipeline, ParticleSnapshot, PipelineInput, SessionSettings, Size } from '../contracts'
 import { composeFrame, resolveText, resolveValues } from './compose'
 import { loadFrame } from './frames'
@@ -93,11 +93,12 @@ const px = (c: HTMLCanvasElement, x: number, y: number, k = 1) =>
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 
 describe('composeFrame', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('still composes when a font fails to load', async () => {
     vi.spyOn(document.fonts, 'load').mockRejectedValue(new Error('NetworkError'))
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const canvas = await composeFrame({ frame, shots: [shot(0, await solid(GREEN))], settings, pipeline, date: new Date(2026, 11, 9), backdrop: null })
-    vi.restoreAllMocks()
     expect(px(canvas, 200, 150)).toEqual(hex(GREEN))
   })
 
