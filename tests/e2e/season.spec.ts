@@ -61,10 +61,12 @@ test.describe('reduced motion', () => {
     await page.goto('/?season=noel')
     const snow = page.locator('[data-season-snow]')
     const frame = () => snow.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+    const blank = () => snow.evaluate((c: HTMLCanvasElement) => Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }).toDataURL())
+    // The canvas is painted in an effect: wait for it, then check it stays still over a few frames.
+    await expect.poll(async () => (await frame()) !== (await blank())).toBe(true)
     const first = await frame()
-    await page.waitForTimeout(600)
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
     expect(await frame()).toBe(first)
-    expect(first).not.toBe(await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).toDataURL()))
 
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()

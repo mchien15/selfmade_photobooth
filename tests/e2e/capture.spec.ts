@@ -43,27 +43,33 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   const filled = page.locator('[data-filled="true"]')
+  // Exact name: filled strip slots are named "Chụp lại ô N". An empty countdown text is not "ready" (count 0 is still busy); an enabled shutter is.
+  const shutter = page.getByRole('button', { name: /^Chụp( Space)?$/ })
+  const pressWhenReady = async (key: string) => {
+    await expect(shutter).toBeEnabled()
+    await page.keyboard.press(key)
+  }
 
-  await page.keyboard.press('Space')
+  await pressWhenReady('Space')
   await expect(page.locator('[aria-live=assertive]')).toContainText('3')
   await page.keyboard.press('Escape')
   await expect(page.locator('[aria-live=assertive]')).toHaveText('')
   await expect(filled).toHaveCount(0)
 
-  await page.keyboard.press('Space')
+  await pressWhenReady('Space')
   await expect(filled).toHaveCount(1, { timeout: 6000 })
-  await page.keyboard.press('Space')
+  await pressWhenReady('Space')
   await expect(filled).toHaveCount(2, { timeout: 6000 })
 
   // R retakes the latest shot: a countdown starts and the count stays 2.
-  await page.keyboard.press('r')
+  await pressWhenReady('r')
   await expect(page.locator('[aria-live=assertive]')).toContainText('3')
   await expect(page.locator('[aria-live=assertive]')).toHaveText('', { timeout: 6000 })
   await expect(filled).toHaveCount(2)
 
-  await page.keyboard.press('Space')
+  await pressWhenReady('Space')
   await expect(filled).toHaveCount(3, { timeout: 6000 })
-  await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
+  await pressWhenReady('Space') // the default frame (classic-strip) takes 4 shots
   // Last shot ends the capture step; the review stub shows.
   await expect(page.getByRole('button', { name: 'Xong' })).toBeVisible({ timeout: 8000 })
 })
