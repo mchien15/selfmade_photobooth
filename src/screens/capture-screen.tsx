@@ -231,11 +231,13 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
     .map((p) => ({ label: packs.length > 1 ? p.name : undefined, options: p.frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp` })) }))
   const backdropGroups: OptionGroup[] = [
     { options: [{ id: NO_BACKDROP, label: 'Phòng thật' }] },
-    ...packs.filter((p) => p.backdrops.length).map((p) => ({ label: p.name, options: p.backdrops.map((b) => ({ id: b.id, label: b.name })) })),
+    ...(colorOnly ? [] : packs).filter((p) => p.backdrops.length).map((p) => ({ label: p.name, options: p.backdrops.map((b) => ({ id: b.id, label: b.name })) })),
   ]
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
+  // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
+  const colorOnly = pipeline.mode === 'basic'
 
   return (
     <main className={`flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[20rem_1fr_9rem] ${lit ? 'bg-screen-light' : ''}`}>
@@ -275,11 +277,12 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
             value={settings.presetId}
             onChange={(id) => dispatch({ type: 'select-preset', presetId: colorPresets.find((p) => p.id === id)!.id })}
           />
-          <label className="flex items-center gap-3 text-sm">
+          {colorOnly && <p className="text-sm text-muted">Máy này chỉ hỗ trợ chỉnh màu, chưa có làm mịn da và phông ảo.</p>}
+          {!colorOnly && <label className="flex items-center gap-3 text-sm">
             Mịn da
             <input type="range" min={0} max={100} value={settings.smoothing} onChange={(e) => dispatch({ type: 'set-smoothing', smoothing: +e.target.value })} className="min-w-0 flex-1 accent-accent" />
             <span className="w-7 text-right tabular-nums">{settings.smoothing}</span>
-          </label>
+          </label>}
         </section>
         <section className="flex flex-col gap-2 text-sm">
           <label className="flex items-center gap-2">
