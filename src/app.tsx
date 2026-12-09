@@ -19,7 +19,7 @@ function loadPacks() {
 }
 
 export function App() {
-  const [step, setStep] = useState<Step>('start')
+  const [step, setStep] = useState<Step>(() => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start'))
   const [packs] = useState(loadPacks)
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
   switch (step) {
