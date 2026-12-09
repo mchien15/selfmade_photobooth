@@ -5,6 +5,7 @@ import { shotCount } from '../frames/frames'
 import { SeasonDecor } from '../season/season-decor'
 import { createDefaultSettings } from '../session/capture-session'
 import { Sparkle } from '../ui/sparkle'
+import { WaxSeal } from '../ui/wax-seal'
 import { useSheet } from '../ui/use-sheet'
 import { brightBackdrops, pickSample } from './sample-strip'
 
@@ -84,7 +85,7 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
       <SeasonDecor place="start" />
       {inSeason && (
         <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
-          <p className="font-display text-xl font-semibold">mai’s corner</p>
+          <p className="flex items-center gap-2 font-display text-xl font-semibold"><WaxSeal className="size-7 drop-shadow-sm" />mai’s corner</p>
         </header>
       )}
       <div className="relative flex justify-center rounded-[32px] border border-line bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
