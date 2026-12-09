@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
 
 async function openCapture(page: Page) {
-  await page.goto('/')
+  await page.goto('/?season=none') // base frame first, so shot counts do not depend on today's date
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
 }
