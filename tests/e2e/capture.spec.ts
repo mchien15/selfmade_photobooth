@@ -38,6 +38,8 @@ test.describe('asks camera only after start click', () => {
 })
 
 test('captures all shots with keyboard only', async ({ page }, info) => {
+  // Waits for five real 3 s countdowns; ~5 s each on the software-WebGL CI runner, so the default 30 s is too tight.
+  test.slow()
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   await page.getByRole('radio', { name: '3 giây' }).click()
@@ -59,7 +61,7 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   // After each shot the photo freezes and waits: Space = Chụp tiếp (keeps it, starts the next countdown), R = Chụp lại.
   const decision = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   await pressWhenReady('Space')
-  await expect(decision).toBeFocused({ timeout: 6000 })
+  await expect(decision).toBeFocused({ timeout: 8000 })
   await expect(filled).toHaveCount(1)
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // nothing advances on its own
   await page.keyboard.press('Space') // Chụp tiếp
@@ -147,7 +149,7 @@ test('strip fills as shots are taken', async ({ page }, info) => {
   await expect(current).toContainText('Chọn khung')
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
-  await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 6000 })
+  await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 8000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // the shot waits for Chụp tiếp
   await page.getByRole('button', { name: 'Chụp tiếp' }).click()
   await expect(page.getByText('Ảnh 2/4')).toBeVisible()
