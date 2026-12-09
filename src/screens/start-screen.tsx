@@ -3,6 +3,7 @@ import { type BackdropDef, type CapturedShot, type LoadedFrame, type SeasonPack 
 import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { shotCount, slotAspect } from '../frames/frames'
 import { coverCrop } from '../lib/crop'
+import { GreetingTitle } from '../season/greeting-title'
 import { Scene } from '../season/scene'
 import type { Theme } from '../season/theme'
 import { createDefaultSettings } from '../session/capture-session'
@@ -101,20 +102,7 @@ function SampleStrip({ pack, frame, noel }: { pack: SeasonPack; frame: LoadedFra
 function Greeting({ theme, onStart }: { theme: Theme; onStart: () => void }) {
   return (
     <>
-      <p className="scene-rule">Wishing you a</p>
-      <h1 aria-label="Merry Christmas" className="scene-title">
-        {theme === 'pine' ? (
-          <>
-            <span><i>M</i>erry</span>
-            <span><i>C</i>hristmas</span>
-          </>
-        ) : (
-          <>
-            <span>Merry</span>
-            <span>Christmas</span>
-          </>
-        )}
-      </h1>
+      <GreetingTitle theme={theme} />
       <p className="scene-rule">&amp; a happy new year</p>
       <button type="button" onClick={onStart} className="scene-cta">Bắt đầu chụp</button>
     </>

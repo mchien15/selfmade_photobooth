@@ -5,6 +5,7 @@ import type { SeasonPack } from '../contracts'
 import type { CaptureSessionState } from '../session/capture-session'
 import { DownloadAllButton } from '../share/download-all-button'
 import { SaveButtons } from '../share/save-buttons'
+import { GreetingTitle } from '../season/greeting-title'
 import { Scene } from '../season/scene'
 import { currentTheme } from '../season/theme'
 import { GiftTag } from '../ui/gift-tag'
@@ -76,6 +77,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   if (theme) {
     return (
       <Scene theme={theme} aspect={aspect} ready={!!(ready && url)} className="scene-result" strip={<div className="strip-art" style={{ aspectRatio: aspect }}>{printed}</div>}>
+        <div aria-hidden="true" className="scene-greeting"><GreetingTitle theme={theme} /></div>
         <p className="scene-rule">{stampText(date)}</p>
         <h1 className="sr-only">Lưu ảnh</h1>
         <div className="scene-actions">{saveActions}</div>

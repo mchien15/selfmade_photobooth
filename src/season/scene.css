@@ -3,7 +3,9 @@
 .scene {
   --u: min(100vw / 1440, 100dvh / 800);
   --paper: #fbf7f1;
-  --cap: calc(320 * var(--u));
+  --cap: calc(540 * var(--u));
+  --rb: calc(5 * var(--u)); /* ribbon gap below the strip (gift) */
+  --rv: calc(116 * var(--u)); /* ribbon gap right of the strip (gift) */
   --sth: min(calc(437 * var(--u)), calc(var(--cap) / var(--ar)));
   --stw: calc(var(--sth) * var(--ar));
   position: fixed;
@@ -13,9 +15,11 @@
 .scene::before { z-index: 1; }
 .scene::after { z-index: 0; }
 .scene :focus-visible { outline-color: var(--ink); }
-.scene[data-theme='gift'] { --mx: calc(62.5vw + 87.4 * var(--u)); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(30.5dvh + (437 * var(--u) - var(--sth)) / 2); --bvx: calc(var(--sx) + var(--stw) + 116 * var(--u)); }
-.scene[data-theme='paper'] { --cw: calc(var(--stw) + 185 * var(--u)); --sx: calc(57vw + 180 * var(--u) - var(--cw) / 2); --sy: calc(50dvh - (var(--sth) + 203 * var(--u)) / 2); }
-.scene[data-theme='pine'] { --mx: calc(62.5vw + 87.4 * var(--u)); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(50dvh - var(--sth) / 2); }
+.scene-result { --rb: max(calc(60 * var(--u)), 52px); --rv: calc(140 * var(--u)); }
+/* A wide strip slides left, so the ribbon (gift), the mistletoe (pine) and the wreath (paper, pushed down by --ov) stay clear of it. */
+.scene[data-theme='gift'] { --mx: min(calc(62.5vw + 87.4 * var(--u)), calc(100vw - var(--stw) / 2 - 300 * var(--u))); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(30.5dvh + (437 * var(--u) - var(--sth)) / 2); --bvx: calc(var(--sx) + var(--stw) + var(--rv)); }
+.scene[data-theme='paper'] { --cw: calc(var(--stw) + 185 * var(--u)); --sx: calc(57vw + 180 * var(--u) - var(--cw) / 2); --ov: calc(57vw + 180 * var(--u) + var(--stw) / 2 - 104vw + 310 * var(--u)); --sy: calc(50dvh - (var(--sth) + 203 * var(--u)) / 2 + clamp(0px, var(--ov) * 100, 45 * var(--u))); }
+.scene[data-theme='pine'] { --mx: min(calc(62.5vw + 87.4 * var(--u)), calc(100vw - 256 * var(--u) - var(--stw) / 2)); --sx: calc(var(--mx) - var(--stw) / 2); --sy: calc(50dvh - var(--sth) / 2); }
 
 /* brand */
 .scene-brand { position: absolute; left: 20px; top: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; font: 500 18px var(--font-display); }
@@ -46,15 +50,15 @@
 /* gift: satin ribbon cross, bow, sprig */
 .band { position: absolute; z-index: 4; background-size: 100% 100%; overflow: hidden; filter: drop-shadow(0 1px 1px rgb(30 0 5 / 0.5)) drop-shadow(0 5px 10px rgb(30 0 5 / 0.3)); }
 .band-v { left: var(--bvx); top: -10px; bottom: -10px; width: calc(50 * var(--u)); }
-.band-h { top: calc(var(--sy) + var(--sth) + 5 * var(--u)); left: -10px; right: -10px; height: calc(50 * var(--u)); }
+.band-h { top: calc(var(--sy) + var(--sth) + var(--rb)); left: -10px; right: -10px; height: calc(50 * var(--u)); }
 /* Satin shimmer: a 3x gradient layer slides across (transform only, so it stays on the compositor). */
 .band::after { content: ''; position: absolute; left: 0; top: 0; mix-blend-mode: soft-light; }
 .band-v::after { width: 100%; height: 300%; background: linear-gradient(180deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%); animation: scene-satin-v 11s ease-in-out infinite; }
 .band-h::after { width: 300%; height: 100%; background: linear-gradient(90deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%); animation: scene-satin-h 11s ease-in-out 2.5s infinite; }
 @keyframes scene-satin-v { from { transform: translateY(-66.667%); } 45%, to { transform: translateY(0); } }
 @keyframes scene-satin-h { from { transform: translateX(-66.667%); } 45%, to { transform: translateX(0); } }
-.deco-bow { left: calc(var(--bvx) + 22 * var(--u)); top: calc(var(--sy) + var(--sth) - 25 * var(--u)); width: calc(214 * var(--u)); transform: translateX(-50%) rotate(3deg); z-index: 5; filter: drop-shadow(0 6px 10px rgb(30 0 5 / 0.45)); }
-.deco-sprig { left: calc(var(--bvx) + 71 * var(--u)); top: calc(var(--sy) + var(--sth) - 133 * var(--u)); width: calc(170 * var(--u)); transform: rotate(-30deg); z-index: 4; filter: drop-shadow(0 5px 8px rgb(30 0 5 / 0.4)); }
+.deco-bow { left: calc(var(--bvx) + 22 * var(--u)); top: calc(var(--sy) + var(--sth) + var(--rb) - 30 * var(--u)); width: calc(214 * var(--u)); transform: translateX(-50%) rotate(3deg); z-index: 5; filter: drop-shadow(0 6px 10px rgb(30 0 5 / 0.45)); }
+.deco-sprig { left: calc(var(--bvx) + 71 * var(--u)); top: calc(var(--sy) + var(--sth) + var(--rb) - 138 * var(--u)); width: calc(170 * var(--u)); transform: rotate(-30deg); z-index: 4; filter: drop-shadow(0 5px 8px rgb(30 0 5 / 0.4)); }
 
 /* paper: perforated card with a print slot */
 .card {
@@ -103,7 +107,16 @@
 .scene-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; width: min(86vw, 340px); margin-top: 14px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 .scene-links .link-button { text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
 
+/* result, laptop: the start greeting sits above the date rule (smaller); phones have no room for it */
+.scene-greeting { display: none; }
+
 @media (min-width: 1024px) {
+  .scene-greeting { display: block; }
+  .scene-greeting .scene-title { margin: calc(18 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(81 * var(--u)); }
+  .scene[data-theme='pine'] .scene-greeting .scene-title { margin: calc(16 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(56 * var(--u)); }
+  .scene-greeting .scene-title i { font-size: calc(81 * var(--u)); vertical-align: calc(-4 * var(--u)); }
+  .scene-result .scene-actions { margin-top: calc(14 * var(--u)); }
+  .scene-result .scene-rule + .scene-actions { margin-top: calc(18 * var(--u)); }
   .scene-brand { left: 3vw; top: 3.75dvh; gap: 12px; font-size: max(15px, calc(21 * var(--u))); }
   .scene-brand svg { width: calc(52 * var(--u)); height: calc(52 * var(--u)); min-width: 36px; min-height: 36px; }
   .scene-hero { right: auto; width: 54vw; top: 50%; bottom: auto; padding: 0; justify-content: center; transform: translateY(-50%); }
@@ -117,9 +130,14 @@
 
 /* phones: strip centred in the upper half, lockup below */
 @media (max-width: 1023.98px) {
-  .scene[data-theme='gift'] { --u: calc(41dvh / 437); --cap: 62vw; --mx: 50vw; --sy: 9dvh; --cx: calc(var(--sx) + var(--stw) + 14px); --cy: calc(var(--sy) + 14px); }
-  .scene[data-theme='paper'] { --u: calc(30dvh / 437); --cap: calc(100vw - 185 * var(--u) - 40px); --sx: calc(50vw - var(--cw) / 2); --sy: 7dvh; }
-  .scene[data-theme='pine'] { --u: calc(38dvh / 437); --cap: calc(100vw - 2 * min(28vw, 110px) - 16px); --mx: 50vw; --sy: 10dvh; }
+  .scene { --head: 84px; }
+  .scene[data-theme='gift'] { --u: calc(41dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 9dvh; --cx: calc(var(--sx) + var(--stw) + 14px); --cy: calc(var(--sy) + 14px); }
+  .scene[data-theme='paper'] { --u: calc(30dvh / 437); --cap: calc(100vw - 185 * var(--u) - 24px); --sx: calc(50vw - var(--cw) / 2); --sy: 7dvh; }
+  .scene[data-theme='pine'] { --u: calc(38dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 10dvh; --ov: calc(50vw + var(--stw) / 2 - 100vw + min(28vw, 110px)); }
+  /* result: the strip is centred between the header and the lockup; the ribbon and the mistletoe keep clear by placement */
+  .scene-result[data-theme='gift'] { --ov: calc(var(--sx) + var(--stw) - 100vw + 112px); --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 1000, 30px)); --cx: calc(var(--sx) + var(--stw) + 44px); --cy: calc(var(--sy) - 44px); --bdx: calc(-34px + clamp(0px, (0px - var(--ov)) * 1000, 134px)); --bx: calc(var(--sx) + var(--stw) + var(--bdx)); --by: calc(var(--sy) + var(--bdx) - 88px); }
+  .scene-result[data-theme='paper'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth) - 203 * var(--u)) / 2); }
+  .scene-result[data-theme='pine'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 100, 24px)); }
   .scene-result .scene-hero { justify-content: flex-start; padding-top: 2.5dvh; }
   .scene-result .scene-actions { margin-top: 12px; }
   .deco-wreath { right: -64px; top: -64px; width: 170px; }
@@ -128,6 +146,8 @@
   .band-v, .strip-ext, .deco-sprig { display: none; }
   .band-h { left: calc(var(--cx) - 65vmax); right: auto; top: calc(var(--cy) - 13px); width: 130vmax; height: 26px; transform: rotate(45deg); background-size: 440px 100%; background-repeat: repeat-x; } /* long enough to leave the screen at both ends; texture keeps its 440 px scale */
   .deco-bow { left: calc(var(--cx) + 34px); top: calc(var(--cy) + 34px); width: 112px; transform: translate(-50%, -24%) rotate(45deg); }
+  /* result: smaller bow, pivoting on its knot, slid along the ribbon off the strip (beside a narrow strip, above a wide one) */
+  .scene-result .deco-bow { left: var(--bx); top: var(--by); width: 80px; transform-origin: 50% 24%; transform: translate(-50%, -24%) rotate(45deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

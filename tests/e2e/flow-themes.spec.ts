@@ -62,6 +62,8 @@ for (const theme of THEMES) {
   test(`${theme} result puts the guest strip in the scene`, async ({ page }) => {
     await openResult(page, theme)
     expect(await noPageScroll(page)).toBe(true)
+    // The laptop lockup (greeting, date, actions, links) fits without an inner scroll.
+    if ((page.viewportSize()?.width ?? 0) >= 1024) expect(await page.locator('.scene-hero').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true)
     const strip = (await page.getByRole('img', { name: 'Ảnh đã in' }).boundingBox())!
     const vp = page.viewportSize()!
     expect(strip.y).toBeGreaterThanOrEqual(0)
@@ -99,6 +101,7 @@ test.describe('other frames', () => {
         expect(box.x).toBeGreaterThanOrEqual(0)
         expect(box.x + box.width).toBeLessThanOrEqual(vp.width)
         expect(box.y + box.height).toBeLessThanOrEqual(vp.height)
+        if (f.name === 'landscape news') expect(box.width, 'landscape strip is not shrunk for the decor').toBeGreaterThanOrEqual(vp.width >= 1024 ? 480 : theme === 'paper' ? 240 : 300)
       })
     }
   }
@@ -170,3 +173,50 @@ for (const theme of THEMES) {
     expect(ratio(inactive, field)).toBeGreaterThanOrEqual(4.5)
   })
 }
+
+/** Gift ribbons and bow clear of the strip photo box, for every frame shape, on laptop and phone. */
+async function giftClearances(page: Page) {
+  return page.evaluate(() => {
+    const strip = document.querySelector('img[alt="Ảnh đã in"]')!.getBoundingClientRect()
+    const gap = (r: DOMRect) => Math.max(r.left - strip.right, strip.left - r.right, r.top - strip.bottom, strip.top - r.bottom)
+    const el = (sel: string) => document.querySelector<HTMLElement>(sel)!
+    // The bow's four corners after its transform (offsetParent is the full-screen scene).
+    const bowEl = el('.deco-bow')
+    const cs = getComputedStyle(bowEl)
+    const m = new DOMMatrix(cs.transform)
+    const [ox, oy] = cs.transformOrigin.split(' ').map(parseFloat)
+    const corners = [[0, 0], [bowEl.offsetWidth, 0], [bowEl.offsetWidth, bowEl.offsetHeight], [0, bowEl.offsetHeight]].map(([x, y]) => {
+      const p = m.transformPoint({ x: x - ox, y: y - oy })
+      return { x: p.x + ox + bowEl.offsetLeft, y: p.y + oy + bowEl.offsetTop }
+    })
+    // Separating-axis test against the strip box grown by 8 px: true when the bow comes closer than that.
+    const g = 8
+    const rect = [{ x: strip.left - g, y: strip.top - g }, { x: strip.right + g, y: strip.top - g }, { x: strip.right + g, y: strip.bottom + g }, { x: strip.left - g, y: strip.bottom + g }]
+    const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }, ...corners.map((c, i) => { const n = corners[(i + 1) % 4]; return { x: -(n.y - c.y), y: n.x - c.x } })]
+    const proj = (pts: { x: number; y: number }[], a: { x: number; y: number }) => { const v = pts.map((p) => p.x * a.x + p.y * a.y); return [Math.min(...v), Math.max(...v)] }
+    const bowTooClose = axes.every((a) => { const [a0, a1] = proj(corners, a), [b0, b1] = proj(rect, a); return a1 >= b0 && b1 >= a0 })
+    if (innerWidth >= 1024) return { phone: false, ribbonH: gap(el('.band-h').getBoundingClientRect()), ribbonV: gap(el('.band-v').getBoundingClientRect()), bowTooClose }
+    // Phone: one diagonal ribbon; every strip corner must be on the lower-left side, farther than half its width plus 8 px.
+    const b = el('.band-h').getBoundingClientRect()
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2
+    const ribbon = Math.min(...[[strip.left, strip.top], [strip.right, strip.top], [strip.right, strip.bottom], [strip.left, strip.bottom]].map(([x, y]) => -((x - cx) - (y - cy)) / Math.SQRT2 - el('.band-h').offsetHeight / 2))
+    return { phone: true, ribbon, bowTooClose }
+  })
+}
+
+test.describe('gift ribbons clear of the strip', () => {
+  const FRAMES = [{ name: 'cream strip', frame: undefined, shots: 3 }, { name: '2x2', frame: /Santa's List/, shots: 4 }, { name: 'landscape news', frame: /Christmas News/, shots: 3 }]
+  for (const f of FRAMES) {
+    test(`gift result keeps clear of the ${f.name}`, async ({ page }, info) => {
+      test.skip(info.project.name === 'laptop-1366' && f.name !== 'landscape news', 'two sizes are enough')
+      await openResult(page, 'gift', f.frame, f.shots)
+      const c = await giftClearances(page)
+      expect(c.bowTooClose, 'bow within 8px of the strip').toBe(false)
+      if (c.phone) expect(c.ribbon, 'ribbon edge to strip').toBeGreaterThanOrEqual(8)
+      else {
+        expect(c.ribbonH, 'horizontal ribbon to strip').toBeGreaterThanOrEqual(32)
+        expect(c.ribbonV, 'vertical ribbon to strip').toBeGreaterThanOrEqual(32)
+      }
+    })
+  }
+})
