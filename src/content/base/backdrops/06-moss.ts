@@ -9,7 +9,7 @@ const backdrop: BackdropDef = {
     ctx.fillStyle = '#1d3020'
     ctx.fillRect(0, 0, size.width, size.height)
     fillRadial(ctx, size, 0.5, 0.45, [[0, '#5a7a48'], [0.5, '#3b5a35'], [1, '#17261a']])
-    paintBlotches(ctx, size, { seed: 606, count: 60, colors: ['#6f8f58', '#243d27'], alpha: 0.25, radius: [0.04, 0.14] })
+    paintBlotches(ctx, size, { seed: 606, count: 30, colors: ['#6f8f58', '#243d27'], alpha: 0.25, radius: [0.05, 0.12] })
   },
 }
 

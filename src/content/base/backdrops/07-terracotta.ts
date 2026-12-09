@@ -9,7 +9,7 @@ const backdrop: BackdropDef = {
   paint(ctx, size) {
     ctx.fillStyle = '#b85c3c'
     ctx.fillRect(0, 0, size.width, size.height)
-    paintBlotches(ctx, size, { seed: 707, count: 70, colors: ['#cf7650', '#9a4a30'], alpha: 0.3, radius: [0.03, 0.12] })
+    paintBlotches(ctx, size, { seed: 707, count: 40, colors: ['#cf7650', '#9a4a30'], alpha: 0.3, radius: [0.03, 0.12] })
     const rnd = seededRandom(7)
     ctx.fillStyle = 'rgba(70,30,15,0.18)'
     const speck = Math.max(1, size.width / 900)
