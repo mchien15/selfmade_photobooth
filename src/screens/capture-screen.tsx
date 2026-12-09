@@ -21,6 +21,7 @@ import { AppHeader } from '../ui/app-header'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
+import { SIDE_PANEL, STAGE_GRID, STAGE_PANEL } from '../ui/stage-layout'
 import { StripProgress } from '../ui/strip-progress'
 import { backdropOptions, frameOptions, presetOptions } from '../ui/thumbnails'
 import { TipCard } from '../ui/tip-card'
@@ -292,8 +293,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     <main className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : ''}`}>
       <AppHeader step={step} />
 
-      <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
-        <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:border lg:border-line lg:bg-surface lg:p-5">
+      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-start'}`}>
+        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
               <StripProgress frame={frame} shots={shots} settings={settings} backdrop={backdrop} date={date} activeIndex={activeShotIndex} onSelect={retake} />
@@ -366,7 +367,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           </div>
         </section>
 
-        <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-4 short:gap-2.5">
+        <aside className={SIDE_PANEL}>
           <div className="flex items-baseline gap-3 max-lg:sr-only">
             <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
             <p className="meta">{counts[tab]} {activeTab.unit}</p>

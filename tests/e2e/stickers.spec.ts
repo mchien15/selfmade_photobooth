@@ -45,7 +45,7 @@ test('drags scales rotates and deletes with mouse', async ({ page }, info) => {
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
   await page.mouse.move(cx, cy)
   await page.mouse.down()
-  await page.mouse.move(cx + 60, cy + 40, { steps: 5 })
+  await page.mouse.move(cx + 20, cy + 40, { steps: 5 })
   await page.mouse.up()
   await expect.poll(async () => (await placed(page))[0].x).toBeGreaterThan(0.5)
   await expect.poll(async () => (await placed(page))[0].y).toBeGreaterThan(0.5)
