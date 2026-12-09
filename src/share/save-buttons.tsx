@@ -40,7 +40,9 @@ export function SaveButtons({ blob, canvas, env }: { blob: Blob; canvas: HTMLCan
     <div className="flex flex-col items-center gap-2">
       <div className="flex flex-wrap justify-center gap-2">
         {actions.map((a, i) => (
-          <button key={a} type="button" disabled={busy} data-primary={i === 0} onClick={() => run(a)}>
+          <button key={a} type="button" disabled={busy} data-primary={i === 0}
+            className={`min-h-11 rounded-full px-5 py-2 disabled:opacity-50 ${i === 0 ? 'bg-accent text-accent-text' : 'border border-line bg-surface'}`}
+            onClick={() => run(a)}>
             {LABELS[a]}
           </button>
         ))}
