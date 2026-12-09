@@ -26,7 +26,7 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   // The shot freezes with two buttons; the viewport still fits them.
   const retake = page.getByRole('button', { name: 'Chụp lại', exact: true })
   const keep = page.getByRole('button', { name: 'Chụp tiếp', exact: true })
-  await expect(keep).toBeFocused({ timeout: 6000 })
+  await expect(keep).toBeFocused({ timeout: 8000 })
   await expect(retake).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
 

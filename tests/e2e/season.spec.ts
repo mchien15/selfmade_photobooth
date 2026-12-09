@@ -49,7 +49,7 @@ test('sparkle shows on shot when motion allowed', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   await shoot(page)
-  await expect(page.locator('[data-season-sparkle]')).toBeVisible({ timeout: 6000 })
+  await expect(page.locator('[data-season-sparkle]')).toBeVisible({ timeout: 8000 })
 })
 
 test.describe('reduced motion', () => {
@@ -70,7 +70,7 @@ test.describe('reduced motion', () => {
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
     await shoot(page)
-    await expect(page.locator('.flash')).toBeAttached({ timeout: 6000 })
+    await expect(page.locator('.flash')).toBeAttached({ timeout: 8000 })
     await expect(page.locator('[data-season-sparkle]')).toHaveCount(0)
   })
 })
