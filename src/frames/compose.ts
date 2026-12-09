@@ -1,31 +1,125 @@
-// Stub, owned by Phase 05: white sheet plus the captured shots, no frame art, text or stickers.
-import type { CapturedShot, ImagePipeline, SessionSettings, Size } from '../contracts'
+import { NO_BACKDROP, type BackdropDef, type CapturedShot, type Ctx2D, type FrameDef, type FrameSlot, type FrameText, type ImagePipeline, type LoadedFrame, type SessionSettings, type Size } from '../contracts'
+import { paintBackdrop } from '../backdrops/paint-backdrop'
+import { loadAppFonts } from '../content/fonts'
 import { coverCrop } from '../lib/crop'
-import type { LoadedFrame } from './frames'
+import { drawParticleSnapshot } from '../particles/particle-field'
+import { drawStickers } from '../stickers/draw-stickers'
+import { fitOutputSize } from './export'
 
 export interface ComposeInput {
   frame: LoadedFrame
-  colorwayId: string
   shots: CapturedShot[]
+  /** The colorway comes from settings.colorwayId. */
   settings: SessionSettings
   pipeline: ImagePipeline
   date: Date
+  /** Backdrop of settings.backdropId; null or NO_BACKDROP = real room. */
+  backdrop: BackdropDef | null
+  /** Output size (by width); default and maximum come from the frame size and canvas limits. */
   size?: Size
 }
 
-export async function composeFrame({ frame, shots, size }: ComposeInput): Promise<HTMLCanvasElement> {
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Field values as printed: NFC, cut to maxLength (default 40), defaultValue when empty. */
+export function resolveValues(frame: FrameDef, raw: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    (frame.fields ?? []).map((f) => [f.id, (raw[f.id] ?? '').normalize('NFC').trim().slice(0, f.maxLength ?? 40) || f.defaultValue]),
+  )
+}
+
+export const resolveText = (content: string, values: Record<string, string>, date: Date) =>
+  content
+    .replace('{date}', `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`)
+    .replace(/\{field:([^}]+)\}/g, (_, id) => values[id] ?? '')
+
+function clipSlot(ctx: Ctx2D, slot: FrameSlot) {
+  ctx.beginPath()
+  if (slot.shape === 'oval') ctx.ellipse(slot.x + slot.width / 2, slot.y + slot.height / 2, slot.width / 2, slot.height / 2, 0, 0, Math.PI * 2)
+  else ctx.roundRect(slot.x, slot.y, slot.width, slot.height, slot.radius ?? 0)
+  ctx.clip()
+}
+
+async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: number, { settings, pipeline, backdrop }: ComposeInput) {
+  const px: Size = { width: Math.round(slot.width * k), height: Math.round(slot.height * k) }
+  const cached = backdrop && backdrop.id !== NO_BACKDROP ? await paintBackdrop(backdrop, px) : null
+  // paintBackdrop's canvas is cached and shared with the preview: draw on a copy.
+  let layer: HTMLCanvasElement | null = null
+  if (cached) {
+    layer = document.createElement('canvas')
+    layer.width = px.width
+    layer.height = px.height
+    const lctx = layer.getContext('2d')!
+    lctx.drawImage(cached, 0, 0)
+    if (shot.particles) drawParticleSnapshot(lctx, px, shot.particles, 'back')
+  }
+  const source = { width: shot.image.width, height: shot.image.height }
+  const photo = pipeline.exportImage(
+    {
+      source: shot.image, sourceSize: source, crop: coverCrop(source, slot.width / slot.height), mirror: shot.mirror,
+      presetId: settings.presetId, smoothing: settings.smoothing, personMask: shot.mask, backdrop: layer, glow: settings.glow,
+    },
+    px,
+  )
+  ctx.save()
+  clipSlot(ctx, slot)
+  ctx.drawImage(photo, slot.x, slot.y, slot.width, slot.height)
+  if (shot.particles) {
+    ctx.translate(slot.x, slot.y)
+    drawParticleSnapshot(ctx, { width: slot.width, height: slot.height }, shot.particles, 'front')
+  }
+  ctx.restore()
+  if (layer) layer.width = 0 // release the pixels now: iOS has a small canvas memory budget
+}
+
+async function drawText(ctx: Ctx2D, t: FrameText, colors: Record<string, string>, values: Record<string, string>, date: Date) {
+  const content = resolveText(t.content, values, date)
+  const font = (size: number) => `${t.weight ?? 400} ${size}px "${t.font}"`
+  await document.fonts.load(font(t.size), content)
+  ctx.save()
+  ctx.font = font(t.size)
+  const width = ctx.measureText(content).width
+  if (t.maxWidth && width > t.maxWidth) ctx.font = font((t.size * t.maxWidth) / width)
+  ctx.fillStyle = colors[t.colorKey]
+  ctx.textAlign = t.align
+  ctx.textBaseline = 'middle'
+  ctx.translate(t.x, t.y)
+  ctx.rotate(((t.rotation ?? 0) * Math.PI) / 180)
+  ctx.fillText(content, 0, 0)
+  ctx.restore()
+}
+
+/** Draws the sheet in RENDER_ORDER steps 5-9 (steps 1-4 happen per slot). Painters and texts use frame pixels; ctx is scaled to the output. */
+export async function composeFrame(input: ComposeInput): Promise<HTMLCanvasElement> {
+  const { frame, shots, settings, date } = input
+  const out = fitOutputSize(frame, input.size)
   const canvas = document.createElement('canvas')
-  canvas.width = size?.width ?? frame.width
-  canvas.height = size?.height ?? frame.height
+  canvas.width = out.width
+  canvas.height = out.height
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  const k = canvas.width / frame.width
-  frame.slots.forEach((slot, i) => {
+  const k = out.width / frame.width
+  ctx.fillStyle = '#fff' // JPEG turns transparent pixels black
+  ctx.fillRect(0, 0, out.width, out.height)
+  ctx.scale(k, k)
+
+  await loadAppFonts()
+  const colors = (frame.colorways.find((c) => c.id === settings.colorwayId) ?? frame.colorways[0]).colors
+  const values = resolveValues(frame, settings.fieldValues)
+  const info = { size: { width: frame.width, height: frame.height }, slots: frame.slots, colors, values, date }
+
+  if (frame.backgroundUrl) {
+    const img = new Image()
+    img.src = frame.backgroundUrl
+    await img.decode()
+    ctx.drawImage(img, 0, 0, frame.width, frame.height)
+  }
+  frame.painter.paintBackground?.(ctx, info)
+  for (const [i, slot] of frame.slots.entries()) {
     const shot = shots.find((s) => s.shotIndex === (slot.shotIndex ?? i))
-    if (!shot) return
-    const c = coverCrop({ width: shot.image.width, height: shot.image.height }, slot.width / slot.height)
-    ctx.drawImage(shot.image, c.x, c.y, c.width, c.height, slot.x * k, slot.y * k, slot.width * k, slot.height * k)
-  })
+    if (shot) await drawSlot(ctx, slot, shot, k, input)
+  }
+  frame.painter.paintOverlay?.(ctx, info)
+  for (const t of frame.texts) await drawText(ctx, t, colors, values, date)
+  await drawStickers(ctx, { width: frame.width, height: frame.height }, settings.stickers)
   return canvas
 }

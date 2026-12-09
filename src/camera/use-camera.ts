@@ -1,31 +1,120 @@
-// Stub, owned by Phase 02. Minimal: getUserMedia on demand, error mapped to CameraErrorKind.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CameraErrorKind } from '../contracts'
+import { toCameraErrorKind } from './camera-errors'
 
-export function cameraErrorKind(e: unknown): CameraErrorKind {
-  if (!navigator.mediaDevices?.getUserMedia) return 'no-api'
-  const name = e instanceof DOMException ? e.name : ''
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'not-allowed'
-  if (name === 'NotFoundError') return 'not-found'
-  if (name === 'NotReadableError') return 'not-readable'
-  if (name === 'OverconstrainedError') return 'overconstrained'
-  return 'unknown'
+type Status = 'idle' | 'starting' | 'live' | 'error'
+
+/** No aspectRatio, min or exact: they make Safari and some webcams refuse. */
+const IDEAL_SIZE = { width: { ideal: 1920 }, height: { ideal: 1080 } }
+
+/** Stops the old tracks first (WebKit bug 259364), then opens a new stream. Retries with plain `video: true` when the constraints are refused. */
+export async function openStream(previous: MediaStream | null, video: MediaTrackConstraints): Promise<MediaStream> {
+  previous?.getTracks().forEach((t) => t.stop())
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video, audio: false })
+  } catch (e) {
+    if (toCameraErrorKind(e) !== 'overconstrained') throw e
+    return navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+  }
 }
 
-export function useCamera() {
+/** Like openStream, but if `generation` moved on while waiting (stop() or unmount), stops the new tracks and returns null. */
+export async function openCurrent(
+  generation: { current: number },
+  previous: MediaStream | null,
+  video: MediaTrackConstraints,
+): Promise<MediaStream | null> {
+  const id = generation.current
+  const next = await openStream(previous, video)
+  if (id === generation.current) return next
+  next.getTracks().forEach((t) => t.stop())
+  return null
+}
+
+/** `onError` receives the raw error (the /debug page prints its name). */
+export function useCamera(options: { onError?: (error: unknown) => void } = {}): {
+  stream: MediaStream | null
+  status: Status
+  devices: MediaDeviceInfo[]
+  error: CameraErrorKind | null
+  start(): Promise<void>
+  stop(): void
+  switchDevice(deviceId: string): Promise<void>
+} {
   const [stream, setStream] = useState<MediaStream | null>(null)
+  const [status, setStatus] = useState<Status>('idle')
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [error, setError] = useState<CameraErrorKind | null>(null)
-  const start = useCallback(async () => {
+  const current = useRef<MediaStream | null>(null)
+  const starting = useRef(false)
+  const generation = useRef(0)
+  const onError = useRef(options.onError)
+  onError.current = options.onError
+
+  const open = useCallback(async (video: MediaTrackConstraints) => {
+    if (starting.current) return
+    starting.current = true
+    setError(null)
+    setStatus('starting')
     try {
-      setError(null)
-      setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }))
+      const old = current.current
+      current.current = null
+      const next = await openCurrent(generation, old, video)
+      if (!next) return
+      current.current = next
+      setStream(next)
+      setStatus('live')
+      // Labels are only filled in after permission is granted.
+      setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'))
     } catch (e) {
-      setError(cameraErrorKind(e))
+      onError.current?.(e)
+      setStream(null)
+      setError(toCameraErrorKind(e))
+      setStatus('error')
+    } finally {
+      starting.current = false
     }
   }, [])
-  const stop = useCallback(() => {
-    stream?.getTracks().forEach((t) => t.stop())
-    setStream(null)
+
+  // A system-paused or unplugged camera ends or mutes the track: show "turn camera on again".
+  useEffect(() => {
+    const track = stream?.getVideoTracks()[0]
+    if (!track) return
+    const lost = () => {
+      setError('not-readable')
+      setStatus('error')
+    }
+    const back = () => {
+      setError(null)
+      setStatus('live')
+    }
+    track.addEventListener('ended', lost)
+    track.addEventListener('mute', lost)
+    track.addEventListener('unmute', back)
+    return () => {
+      track.removeEventListener('ended', lost)
+      track.removeEventListener('mute', lost)
+      track.removeEventListener('unmute', back)
+    }
   }, [stream])
-  return { stream, error, start, stop }
+
+  // Release the camera when the screen unmounts.
+  useEffect(
+    () => () => {
+      generation.current++
+      current.current?.getTracks().forEach((t) => t.stop())
+    },
+    [],
+  )
+
+  const start = useCallback(() => open({ ...IDEAL_SIZE, facingMode: 'user' }), [open])
+  const switchDevice = useCallback((deviceId: string) => open({ ...IDEAL_SIZE, deviceId: { exact: deviceId } }), [open])
+  const stop = useCallback(() => {
+    generation.current++
+    current.current?.getTracks().forEach((t) => t.stop())
+    current.current = null
+    setStream(null)
+    setStatus('idle')
+  }, [])
+  return { stream, status, devices, error, start, stop, switchDevice }
 }

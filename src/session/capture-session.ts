@@ -1,5 +1,19 @@
-// Stub, owned by Phase 07.
-import { DEFAULT_COUNTDOWN, DEFAULT_PRESET, NO_BACKDROP, type SessionSettings } from '../contracts'
+// Pure state of one capture session: settings, shots taken, which slot is next.
+import {
+  DEFAULT_COUNTDOWN,
+  DEFAULT_PRESET,
+  NO_BACKDROP,
+  type BackdropDef,
+  type CapturedShot,
+  type FrameDef,
+  type PresetId,
+  type SeasonId,
+  type SessionSettings,
+} from '../contracts'
+import { shotCount } from '../frames/frames'
+import { colorPresets } from '../pipeline/presets'
+
+const presetSmoothing = (id: PresetId) => colorPresets.find((p) => p.id === id)!.defaultSmoothing
 
 export function createDefaultSettings(): SessionSettings {
   return {
@@ -7,12 +21,108 @@ export function createDefaultSettings(): SessionSettings {
     colorwayId: '',
     backdropId: NO_BACKDROP,
     presetId: DEFAULT_PRESET,
-    smoothing: 30,
+    smoothing: presetSmoothing(DEFAULT_PRESET),
     mirror: true,
     countdownSeconds: DEFAULT_COUNTDOWN,
     fieldValues: {},
     snowEnabled: false,
     glow: false,
     stickers: [],
+  }
+}
+
+export interface CaptureSessionState {
+  settings: SessionSettings
+  /** One entry per shot the frame needs; null = not taken yet. */
+  shots: (CapturedShot | null)[]
+  activeShotIndex: number
+  step: 'capture' | 'review'
+}
+
+export type CaptureAction =
+  | { type: 'select-frame'; frame: FrameDef; season?: SeasonId }
+  | { type: 'select-backdrop'; backdrop: BackdropDef | null; season?: SeasonId }
+  | { type: 'select-preset'; presetId: PresetId }
+  | { type: 'set-smoothing'; smoothing: number }
+  | { type: 'set-countdown'; seconds: SessionSettings['countdownSeconds'] }
+  | { type: 'set-mirror'; mirror: boolean }
+  | { type: 'set-snow'; enabled: boolean }
+  | { type: 'capture'; shot: CapturedShot }
+  | { type: 'add-photos'; shots: CapturedShot[] }
+  | { type: 'retake'; index: number }
+
+export function createInitialState(frame?: FrameDef): CaptureSessionState {
+  const empty: CaptureSessionState = { settings: createDefaultSettings(), shots: [], activeShotIndex: 0, step: 'capture' }
+  return frame ? captureSessionReducer(empty, { type: 'select-frame', frame }) : empty
+}
+
+/** Slot to retake on R: the selected slot if it holds a shot, else the latest one taken. Null when nothing was taken. */
+export function retakeTarget({ shots, activeShotIndex }: CaptureSessionState): number | null {
+  if (shots[activeShotIndex]) return activeShotIndex
+  const latest = shots.findLastIndex(Boolean)
+  return latest >= 0 ? latest : null
+}
+
+function withShots(state: CaptureSessionState, shots: (CapturedShot | null)[]): CaptureSessionState {
+  const next = shots.indexOf(null)
+  return next < 0 ? { ...state, shots, step: 'review' } : { ...state, shots, activeShotIndex: next, step: 'capture' }
+}
+
+function withPreset(settings: SessionSettings, presetId: PresetId | undefined): SessionSettings {
+  return presetId ? { ...settings, presetId, smoothing: presetSmoothing(presetId) } : settings
+}
+
+export function captureSessionReducer(state: CaptureSessionState, action: CaptureAction): CaptureSessionState {
+  const { settings } = state
+  switch (action.type) {
+    case 'select-frame': {
+      const { frame, season } = action
+      const count = shotCount(frame)
+      const next = {
+        ...withPreset(settings, frame.suggestedPresetId),
+        frameId: frame.id,
+        colorwayId: frame.colorways[0]?.id ?? '',
+        fieldValues: {},
+        snowEnabled: settings.snowEnabled || season === 'noel',
+      }
+      return count === state.shots.length
+        ? { ...state, settings: next }
+        : { ...state, settings: next, shots: Array(count).fill(null), activeShotIndex: 0, step: 'capture' }
+    }
+    case 'select-backdrop': {
+      const { backdrop, season } = action
+      return {
+        ...state,
+        settings: {
+          ...withPreset(settings, backdrop?.suggestedPresetId),
+          backdropId: backdrop?.id ?? NO_BACKDROP,
+          snowEnabled: settings.snowEnabled || season === 'noel',
+        },
+      }
+    }
+    case 'select-preset':
+      return { ...state, settings: withPreset(settings, action.presetId) }
+    case 'set-smoothing':
+      return { ...state, settings: { ...settings, smoothing: action.smoothing } }
+    case 'set-countdown':
+      return { ...state, settings: { ...settings, countdownSeconds: action.seconds } }
+    case 'set-mirror':
+      return { ...state, settings: { ...settings, mirror: action.mirror } }
+    case 'set-snow':
+      return { ...state, settings: { ...settings, snowEnabled: action.enabled } }
+    case 'capture': {
+      const i = state.activeShotIndex
+      if (i >= state.shots.length) return state
+      return withShots(state, state.shots.map((s, k) => (k === i ? { ...action.shot, shotIndex: i } : s)))
+    }
+    case 'add-photos': {
+      const queue = [...action.shots]
+      return withShots(
+        state,
+        state.shots.map((s, k) => s ?? (queue.length ? { ...queue.shift()!, shotIndex: k } : null)),
+      )
+    }
+    case 'retake':
+      return { ...state, activeShotIndex: action.index, step: 'capture' }
   }
 }

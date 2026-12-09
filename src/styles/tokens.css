@@ -1,11 +1,15 @@
-/* Placeholder "Socola hồng" values; Phase 07 owns the real ones. --color-accent is swapped to #6B1A1E by the Noel season (Phase 13). */
+/* "Socola hồng": milky pink, chocolate, gold stars. Values are temporary until the 15/12 review.
+   --accent is the only color the Noel season (Phase 13) overrides, with burgundy #6B1A1E. */
 :root {
-  --bg: #fbeee9;
-  --surface: #fff7f4;
+  --bg: #fce6ec;
+  --surface: #fff5f7;
   --text: #3b2220;
-  --muted: #7a5a56;
-  --accent: #c2577a;
-  --accent-text: #ffffff;
+  --muted: #6e4e4a;
+  --accent: #6b3a2e;
+  --accent-text: #fff4e6;
+  --line: #9c7870;
+  --gold: #a67c1e;
+  --screen-light: #fff4e6;
 }
 
 @theme inline {
@@ -15,6 +19,9 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-line: var(--line);
+  --color-gold: var(--gold);
+  --color-screen-light: var(--screen-light);
   --font-display: 'Fraunces Variable', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-script: 'Charm', cursive;
