@@ -24,8 +24,7 @@
 
 /* brand */
 .scene-brand { position: absolute; left: 20px; top: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; font: 500 18px var(--font-display); }
-.scene-brand svg { width: 38px; height: 38px; }
-.scene[data-theme='gift'] .scene-brand svg, .scene[data-theme='pine'] .scene-brand svg { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4)); }
+.scene-brand svg { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4)); }
 
 /* greeting lockup: small caps lines bracket the script title */
 .scene-hero { position: absolute; left: 0; right: 0; top: 54dvh; bottom: 0; padding-bottom: 4dvh; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
