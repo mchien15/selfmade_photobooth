@@ -5,7 +5,7 @@
  *
  * RENDER_ORDER (every renderer follows it, preview and export alike):
  *
- *   Inside each photo slot (color preset and smoothing apply to steps 1-3):
+ *   Inside each photo slot (color preset applies to steps 1-3; smoothing only to the person):
  *     1. backdrop            (BackdropDef.paint)
  *     2. back particles      (layer 'back': snow, bokeh, sparkle)
  *     3. person              (pipeline blends 1-2 with the person via PersonMask)
@@ -18,8 +18,6 @@
  *     9. stickers            (PlacedSticker)
  *   When the backdrop is NO_BACKDROP (no segmentation): snow is drawn on layer 'front', sparser.
  */
-import type { LoadedFrame } from './frames/frames'
-
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 // ---- camera, pipeline, segmentation ----
@@ -39,8 +37,12 @@ export interface CropRect {
 
 export type PresetId = 'warm-film' | 'rosy-bright' | 'clear' | 'classic-bw'
 
+/**
+ * Soft person mask for the WHOLE source frame (same aspect as PipelineInput.sourceSize): not cropped, not mirrored.
+ * 0-255, 255 = person. Row-major, length width*height.
+ * Owned by the caller: a producer never reuses or mutates the buffer after returning it.
+ */
 export interface PersonMask {
-  /** 0-255, 255 is person. Row-major, length width*height. */
   data: Uint8Array
   width: number
   height: number
@@ -71,6 +73,7 @@ export interface ImagePipeline {
 }
 
 export interface PersonSegmenter {
+  /** Returns a new mask the caller may keep (CapturedShot.mask), or null. */
   segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number): PersonMask | null
   close(): void
 }
@@ -97,8 +100,10 @@ export interface ParticleSpec {
   colors: string[]
   /** Ratio of image width: [min, max]. */
   sizeRange: [number, number]
-  /** Image heights per second; 0 is still. */
-  speed: number
+  /** Image heights per second: [min, max]; [0, 0] = still. */
+  speedRange: [number, number]
+  /** [min, max], default [1, 1]. */
+  opacityRange?: [number, number]
   seed: number
 }
 
@@ -122,6 +127,7 @@ export interface ParticleField {
   /** Speed follows real time, not frame count. */
   step(nowMs: number): void
   draw(ctx: Ctx2D, size: Size, layer: 'back' | 'front'): void
+  /** A copy: later step() calls do not change it. */
   snapshot(): ParticleSnapshot
 }
 
@@ -137,6 +143,7 @@ export interface BackdropDef {
   suggestedPresetId?: PresetId
 }
 
+/** All FrameDef numbers are frame pixels (frame.json units). */
 export interface FrameSlot {
   x: number
   y: number
@@ -144,7 +151,7 @@ export interface FrameSlot {
   height: number
   radius?: number
   shape?: 'rect' | 'oval'
-  /** Which captured shot this slot shows. Default: the slot's own index. A two-strip frame sets it on the second strip. */
+  /** Which shot this slot shows. Default: the slot's own index. Slots sharing a shot must share an aspect. */
   shotIndex?: number
 }
 
@@ -154,21 +161,30 @@ export interface FrameField {
   label: string
   kind: 'text' | 'choice'
   options?: string[]
+  /** Printed when the user leaves the field empty. */
   defaultValue: string
+  /** Faint hint in the empty input; never printed. */
+  placeholder?: string
   maxLength?: number
 }
 
 export interface FrameText {
   /** Fixed text; may contain `{date}` or `{field:<id>}`. */
   content: string
+  /** Frame pixels. `y` is the vertical middle of the line (textBaseline 'middle'). */
   x: number
   y: number
+  /** One of APP_FONT_FAMILIES. */
   font: string
+  /** Frame pixels. */
   size: number
+  /** CSS font-weight; default 400. */
+  weight?: number
   /** Key into FrameColorway.colors. */
   colorKey: string
   align: 'left' | 'center' | 'right'
   maxWidth?: number
+  /** Degrees, clockwise. */
   rotation?: number
   /** Secondary text allowed below the minimum size. */
   small?: boolean
@@ -196,7 +212,10 @@ export interface FrameDef {
 }
 
 export interface FramePaintInfo {
+  /** Always the frame.json size. Compose scales ctx, so painters draw in frame pixels at any output size. */
   size: Size
+  /** The frame's slots, so overlays can follow slot edges. */
+  slots: FrameSlot[]
   /** Colors of the chosen colorway. */
   colors: Record<string, string>
   /** Values of FrameField, by field id. */
@@ -208,6 +227,12 @@ export interface FramePaintInfo {
 export interface FramePainter {
   paintBackground?(ctx: Ctx2D, info: FramePaintInfo): void
   paintOverlay?(ctx: Ctx2D, info: FramePaintInfo): void
+}
+
+export interface LoadedFrame extends FrameDef {
+  painter: FramePainter
+  /** URL of `background` when the frame is a PNG. */
+  backgroundUrl?: string
 }
 
 export type SeasonId = 'noel'
@@ -226,6 +251,8 @@ export interface CapturedShot {
   shotIndex: number
   /** Original image: not mirrored, no color applied. */
   image: ImageBitmap
+  /** Flip when rendering: SessionSettings.mirror at capture time for camera shots, false for uploaded photos. */
+  mirror: boolean
   mask: PersonMask | null
   particles: ParticleSnapshot | null
 }

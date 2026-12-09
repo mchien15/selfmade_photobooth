@@ -23,7 +23,25 @@ describe('content packs', () => {
     expect(packs[1].frames).toEqual([])
   })
 
-  it('real packs: base has sample content, noel starts empty', () => {
+  it('pack with no files has empty lists', () => {
+    const [pack] = buildPacks({ packInfo: { './empty/pack.ts': info('empty') }, backdrops: {}, frameJson: {}, framePaint: {}, frameBackground: {} })
+    expect(pack.backdrops).toEqual([])
+    expect(pack.frames).toEqual([])
+  })
+
+  it('skips modules without default export and invalid frames', () => {
+    const [pack] = buildPacks({
+      packInfo: { './base/pack.ts': info('base') },
+      backdrops: { './base/backdrops/01-a.ts': backdrop('a'), './base/backdrops/02-broken.ts': {} as never },
+      frameJson: { './base/frames/01-bad/frame.json': { default: null } as never },
+      framePaint: {},
+      frameBackground: {},
+    })
+    expect(pack.backdrops.map((b) => b.id)).toEqual(['a'])
+    expect(pack.frames).toEqual([])
+  })
+
+  it('real packs: base has sample content, noel season set', () => {
     const [base, noel] = contentPacks()
     expect(base.backdrops.length).toBeGreaterThan(0)
     expect(base.frames.length).toBeGreaterThan(0)

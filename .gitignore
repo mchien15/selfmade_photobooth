@@ -10,3 +10,6 @@ playwright-report
 plans/
 .claude/
 .DS_Store
+coverage
+blob-report
+**/__screenshots__/
