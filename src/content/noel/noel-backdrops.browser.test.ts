@@ -58,3 +58,14 @@ describe('noel backdrops paint the same every time', () => {
     expect(backdrops.find((b) => b.id === 'tree-lights-bokeh')!.particles!.some((p) => p.kind === 'bokeh')).toBe(true)
   })
 })
+
+describe('gift-wrap layout', () => {
+  it('is the same fractions at any size and keeps motifs apart', async () => {
+    const { giftWrapLayout } = await import('./backdrops/09-gift-wrap-cream')
+    const a = giftWrapLayout()
+    expect(a).toEqual(giftWrapLayout())
+    expect(a.length).toBeGreaterThan(8)
+    for (const p of a) expect(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1).toBe(true)
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y)).toBeGreaterThanOrEqual(0.2)
+  })
+})

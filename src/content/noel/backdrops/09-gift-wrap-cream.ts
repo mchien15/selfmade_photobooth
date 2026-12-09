@@ -11,6 +11,19 @@ const MOTIFS: Motif[] = [
   (c, x, y, s) => drawStar5(c, x, y, s * 0.5, '#C8A050'),
 ]
 
+/** Motif positions and sizes in unit-square fractions, so the layout does not depend on pixel size. */
+export function giftWrapLayout(): { x: number; y: number; size: number }[] {
+  // Poisson-ish scatter: reject points closer than minDist, fixed attempts so it always ends.
+  const rand = seededRandom(909)
+  const minDist = 0.2
+  const placed: { x: number; y: number }[] = []
+  for (let i = 0; i < 400 && placed.length < 30; i++) {
+    const p = { x: rand(), y: rand() }
+    if (placed.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= minDist)) placed.push(p)
+  }
+  return placed.map((p) => ({ ...p, size: 0.06 + rand() * 0.04 }))
+}
+
 const backdrop: BackdropDef = {
   id: 'gift-wrap-cream',
   name: 'Giấy gói quà kem',
@@ -18,15 +31,7 @@ const backdrop: BackdropDef = {
   paint(ctx, { width, height }) {
     ctx.fillStyle = '#E8DCC8'
     ctx.fillRect(0, 0, width, height)
-    // Poisson-ish scatter: reject points closer than minDist, fixed attempts so it always ends.
-    const rand = seededRandom(909)
-    const minDist = width * 0.2
-    const placed: { x: number; y: number }[] = []
-    for (let i = 0; i < 400 && placed.length < 30; i++) {
-      const p = { x: rand() * width, y: rand() * height }
-      if (placed.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= minDist)) placed.push(p)
-    }
-    placed.forEach((p, i) => MOTIFS[i % MOTIFS.length](ctx, p.x, p.y, width * (0.06 + rand() * 0.04)))
+    giftWrapLayout().forEach((p, i) => MOTIFS[i % MOTIFS.length](ctx, p.x * width, p.y * height, width * p.size))
   },
 }
 
