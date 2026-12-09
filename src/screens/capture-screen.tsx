@@ -120,7 +120,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     if (!hasBackdrop || segmenter || segmenterFailed) return
     let cancelled = false
     createPersonSegmenter().then(
-      (s) => (cancelled ? s.close() : ((segmenterRef.current = s), setSegmenter(s))),
+      // Never close here: the instance is shared, a later effect run may hold the same one.
+      (s) => {
+        if (cancelled) return
+        segmenterRef.current = s
+        setSegmenter(s)
+      },
       () => {
         if (cancelled) return
         setSegmenterFailed(true)
