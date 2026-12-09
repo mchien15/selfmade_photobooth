@@ -1,0 +1,84 @@
+{
+  "id": "plaid-strip",
+  "name": "Dải caro",
+  "width": 600,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 80,
+      "y": 80,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 440,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 800,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 1160,
+      "width": 440,
+      "height": 330
+    }
+  ],
+  "texts": [
+    {
+      "content": "Merry & Bright",
+      "x": 300,
+      "y": 1575,
+      "font": "Great Vibes",
+      "size": 90,
+      "colorKey": "accent",
+      "align": "center",
+      "maxWidth": 480
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1650,
+      "font": "Be Vietnam Pro",
+      "size": 40,
+      "colorKey": "ink",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "tartan",
+      "name": "Tartan đỏ rêu",
+      "colors": {
+        "plaidBase": "#7A1E2A",
+        "plaidStripe": "#1F4A35",
+        "step": "60",
+        "stripe": "22",
+        "cream": "#F6EBDD",
+        "accent": "#8A1E2A",
+        "ink": "#3A2A28",
+        "bow": "#B3262E"
+      }
+    },
+    {
+      "id": "gingham",
+      "name": "Gingham hồng",
+      "colors": {
+        "plaidBase": "#FBE4E8",
+        "plaidStripe": "#E87A93",
+        "step": "40",
+        "stripe": "20",
+        "cream": "#FFF8F6",
+        "accent": "#C03A5A",
+        "ink": "#6B2A3A",
+        "bow": "#E8559A"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

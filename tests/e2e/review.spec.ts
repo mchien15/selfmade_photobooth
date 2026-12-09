@@ -19,7 +19,7 @@ async function photos(page: Page, count: number) {
 }
 
 async function openReview(page: Page) {
-  await page.goto('/')
+  await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
@@ -109,7 +109,7 @@ test('review and result fit at three sizes', async ({ page }, info) => {
 })
 
 test('?nowebgl gives basic mode', async ({ page }) => {
-  await page.goto('/?nowebgl')
+  await page.goto('/?nowebgl&season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('radiogroup', { name: 'Màu ảnh' })).toBeVisible()
   await expect(page.getByRole('slider')).toHaveCount(0)
@@ -120,7 +120,7 @@ test('?nowebgl gives basic mode', async ({ page }) => {
 test.describe('in-app browser', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo' })
   test('new set returns to the upload screen', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?season=none')
     await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
     await page.getByRole('button', { name: 'Chụp bộ mới' }).click()
     await expect(page.getByRole('heading', { name: 'Mở bằng trình duyệt' })).toBeVisible()

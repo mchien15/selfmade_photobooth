@@ -1,0 +1,76 @@
+{
+  "id": "pink-noel-grid",
+  "name": "Hồng Noel 2×2",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 80,
+      "y": 270,
+      "width": 480,
+      "height": 640
+    },
+    {
+      "x": 640,
+      "y": 270,
+      "width": 480,
+      "height": 640
+    },
+    {
+      "x": 80,
+      "y": 940,
+      "width": 480,
+      "height": 640
+    },
+    {
+      "x": 640,
+      "y": 940,
+      "width": 480,
+      "height": 640
+    }
+  ],
+  "texts": [
+    {
+      "content": "Merry Little Christmas",
+      "x": 600,
+      "y": 150,
+      "font": "Festive",
+      "size": 110,
+      "colorKey": "wine",
+      "align": "center",
+      "maxWidth": 1040
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1690,
+      "font": "Be Vietnam Pro",
+      "size": 56,
+      "colorKey": "wine",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "pink",
+      "name": "Hồng",
+      "colors": {
+        "paper": "#F2C4C8",
+        "cream": "#FBF2EF",
+        "wine": "#6B1A1E",
+        "gold": "#D4AF37"
+      }
+    },
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#FBF2EF",
+        "cream": "#F2C4C8",
+        "wine": "#6B1A1E",
+        "gold": "#D4AF37"
+      }
+    }
+  ],
+  "suggestedPresetId": "rosy-bright"
+}

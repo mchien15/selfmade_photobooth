@@ -1,0 +1,68 @@
+{
+  "id": "fair-isle-strip",
+  "name": "Áo len Fair Isle",
+  "width": 600,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 80,
+      "y": 340,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 710,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 1080,
+      "width": 440,
+      "height": 330
+    }
+  ],
+  "texts": [
+    {
+      "content": "Merry Christmas",
+      "x": 300,
+      "y": 275,
+      "font": "Great Vibes",
+      "size": 80,
+      "colorKey": "fg",
+      "align": "center",
+      "maxWidth": 500
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1465,
+      "font": "Be Vietnam Pro",
+      "size": 40,
+      "colorKey": "fg",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "wine",
+      "name": "Đỏ rượu kem",
+      "colors": {
+        "bg": "#7A1E2A",
+        "fg": "#F3E6D0",
+        "accent": "#C9A24A"
+      }
+    },
+    {
+      "id": "moss",
+      "name": "Rêu kem",
+      "colors": {
+        "bg": "#2F4A35",
+        "fg": "#F3E6D0",
+        "accent": "#C9A24A"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

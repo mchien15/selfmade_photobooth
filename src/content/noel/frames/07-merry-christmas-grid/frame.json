@@ -1,0 +1,119 @@
+{
+  "id": "merry-christmas-grid",
+  "name": "Merry Christmas 3×3",
+  "width": 1800,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 90,
+      "y": 90,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 650,
+      "y": 90,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 1210,
+      "y": 90,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 90,
+      "y": 650,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 1210,
+      "y": 650,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 90,
+      "y": 1210,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 650,
+      "y": 1210,
+      "width": 500,
+      "height": 500
+    },
+    {
+      "x": 1210,
+      "y": 1210,
+      "width": 500,
+      "height": 500
+    }
+  ],
+  "texts": [
+    {
+      "content": "MERRY",
+      "x": 900,
+      "y": 830,
+      "font": "Yeseva One",
+      "size": 130,
+      "colorKey": "text",
+      "align": "center"
+    },
+    {
+      "content": "CHRISTMAS",
+      "x": 900,
+      "y": 960,
+      "font": "Yeseva One",
+      "size": 100,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 440
+    },
+    {
+      "content": "{date}",
+      "x": 900,
+      "y": 1075,
+      "font": "Be Vietnam Pro",
+      "size": 56,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "moss",
+      "name": "Rêu",
+      "colors": {
+        "paper": "#2F4A35",
+        "center": "#7A1E2A",
+        "text": "#F0E0C0",
+        "sparkle": "#E8C86A"
+      }
+    },
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#7A1E2A",
+        "center": "#2F4A35",
+        "text": "#F0E0C0",
+        "sparkle": "#E8C86A"
+      }
+    },
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#E9DCC0",
+        "center": "#7A1E2A",
+        "text": "#F0E0C0",
+        "sparkle": "#C9A24A"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

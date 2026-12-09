@@ -1,0 +1,91 @@
+{
+  "id": "christmas-eve-ticket",
+  "name": "Vé đêm Giáng sinh",
+  "width": 1800,
+  "height": 900,
+  "slots": [
+    {
+      "x": 100,
+      "y": 290,
+      "width": 360,
+      "height": 480
+    },
+    {
+      "x": 510,
+      "y": 290,
+      "width": 360,
+      "height": 480
+    },
+    {
+      "x": 920,
+      "y": 290,
+      "width": 360,
+      "height": 480
+    }
+  ],
+  "texts": [
+    {
+      "content": "CHRISTMAS EVE",
+      "x": 100,
+      "y": 150,
+      "font": "Yeseva One",
+      "size": 100,
+      "colorKey": "text",
+      "align": "left",
+      "maxWidth": 800
+    },
+    {
+      "content": "{date}",
+      "x": 100,
+      "y": 225,
+      "font": "Be Vietnam Pro",
+      "size": 56,
+      "colorKey": "accent",
+      "align": "left"
+    },
+    {
+      "content": "ADMIT ONE",
+      "x": 1590,
+      "y": 400,
+      "font": "Yeseva One",
+      "size": 90,
+      "colorKey": "text",
+      "align": "center",
+      "rotation": 90,
+      "maxWidth": 600
+    },
+    {
+      "content": "No. 2412",
+      "x": 1590,
+      "y": 845,
+      "font": "Be Vietnam Pro",
+      "size": 38,
+      "colorKey": "text",
+      "align": "center",
+      "small": true
+    }
+  ],
+  "colorways": [
+    {
+      "id": "cocoa",
+      "name": "Socola",
+      "colors": {
+        "paper": "#3B2420",
+        "text": "#F1E4CC",
+        "accent": "#D9B26A",
+        "hole": "#FFFFFF"
+      }
+    },
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#6B1A1E",
+        "text": "#F1E4CC",
+        "accent": "#D9B26A",
+        "hole": "#FFFFFF"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}
