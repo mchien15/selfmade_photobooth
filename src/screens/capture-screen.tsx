@@ -240,7 +240,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   return (
     <main className={`flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[20rem_1fr_9rem] ${lit ? 'bg-screen-light' : ''}`}>
-      <aside className="order-3 flex flex-col gap-5 border-line p-4 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r">
+      <aside className="relative order-3 flex flex-col gap-5 border-line p-4 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r">
         <h1 className="font-display text-2xl">Photobooth</h1>
         <section aria-labelledby="frame-label" className="flex flex-col gap-2">
           <h2 id="frame-label" className="font-semibold">Khung</h2>

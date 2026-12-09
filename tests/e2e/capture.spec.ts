@@ -62,6 +62,8 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await expect(filled).toHaveCount(2)
 
   await page.keyboard.press('Space')
+  await expect(filled).toHaveCount(3, { timeout: 6000 })
+  await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
   // Last shot ends the capture step; the review stub shows.
   await expect(page.getByRole('button', { name: 'Xong' })).toBeVisible({ timeout: 8000 })
 })
