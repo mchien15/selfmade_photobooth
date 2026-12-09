@@ -64,6 +64,7 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
   const [segmenter, setSegmenter] = useState<PersonSegmenter | null>(null)
   const [segmenterFailed, setSegmenterFailed] = useState(false)
+  const [smoothingDeferred, setSmoothingDeferred] = useState(false)
 
   const frames = packs.flatMap((p) => p.frames)
   const frame = frames.find((f) => f.id === settings.frameId)
@@ -152,6 +153,7 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
       overlay: overlayRef.current!,
       particles,
       size,
+      onSmoothingDeferred: () => setSmoothingDeferred(true),
       getInput: () => {
         const { settings: s, aspect: a, hasBackdrop: withBackdrop } = live.current
         const sourceSize = video.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : { width: 1280, height: 720 }
@@ -283,6 +285,7 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
             <input type="range" min={0} max={100} value={settings.smoothing} onChange={(e) => dispatch({ type: 'set-smoothing', smoothing: +e.target.value })} className="min-w-0 flex-1 accent-accent" />
             <span className="w-7 text-right tabular-nums">{settings.smoothing}</span>
           </label>}
+          {smoothingDeferred && !colorOnly && <p role="status" className="text-sm text-muted">Làm mịn sau khi chụp</p>}
         </section>
         <section className="flex flex-col gap-2 text-sm">
           <label className="flex items-center gap-2">
