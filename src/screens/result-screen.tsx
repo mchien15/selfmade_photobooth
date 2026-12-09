@@ -1,4 +1,63 @@
-// Stub, owned by Phase 08.
-export function ResultScreen({ onRestart }: { onRestart: () => void }) {
-  return <button onClick={onRestart}>Chụp bộ mới</button>
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { detectBrowserEnvironment } from '../camera/browser-environment'
+import type { SeasonPack } from '../contracts'
+import type { CaptureSessionState } from '../session/capture-session'
+import { SaveButtons } from '../share/save-buttons'
+import { useSheet } from '../ui/use-sheet'
+
+interface Props {
+  packs: SeasonPack[]
+  session: CaptureSessionState
+  date: Date
+  onBack: () => void
+  onRestart: () => void
+}
+
+/** Composes at full size and exports the JPEG as soon as it opens, so Safari has the file ready at the tap. */
+export function ResultScreen({ packs, session, date, onBack, onRestart }: Props) {
+  const { settings, shots } = session
+  const frames = packs.flatMap((p) => p.frames)
+  const frame = frames.find((f) => f.id === settings.frameId) ?? frames[0]
+  const backdrop = packs.flatMap((p) => p.backdrops).find((b) => b.id === settings.backdropId) ?? null
+  const env = useMemo(() => detectBrowserEnvironment(), [])
+  const { sheet, retry } = useSheet({ frame, shots, settings, backdrop, date, withBlob: true })
+  const [url, setUrl] = useState<string>()
+  const ready = sheet.status === 'ready' && sheet.blob ? sheet : null
+
+  useEffect(() => {
+    if (!ready?.blob) return
+    const u = URL.createObjectURL(ready.blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [ready?.blob])
+
+  return (
+    <main className="flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[1fr_22rem]">
+      <section className="flex min-h-0 min-w-0 flex-col p-3 lg:p-4">
+        <div className="preview-box grid min-h-0 flex-1 place-items-center">
+          <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
+            {/* An <img> so long-press saves it inside in-app browsers. */}
+            {ready && url && <img src={url} alt="Ảnh đã in" className="size-full" />}
+            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang in ảnh...</p>}
+            {sheet.status === 'error' && (
+              <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
+                <div>
+                  <p>Không in được ảnh, thử lại</p>
+                  <button type="button" onClick={retry} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <aside className="flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
+        <h1 className="font-display text-2xl">Ảnh của bạn đây</h1>
+        {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={onBack} className="rounded-full border border-line bg-surface px-5 py-2.5">Quay lại chỉnh</button>
+          <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
+        </div>
+      </aside>
+    </main>
+  )
 }
