@@ -5,6 +5,8 @@ import type { SeasonPack } from '../contracts'
 import type { CaptureSessionState } from '../session/capture-session'
 import { DownloadAllButton } from '../share/download-all-button'
 import { SaveButtons } from '../share/save-buttons'
+import { SeasonDecor } from '../season/season-decor'
+import { StageScene } from '../season/scenery'
 import { Sparkle } from '../ui/sparkle'
 import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
 import { useSheet } from '../ui/use-sheet'
@@ -38,10 +40,13 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
 
   return (
     <main className="flex min-h-dvh flex-col lg:h-dvh">
+      <SeasonDecor place="sleigh" />
       <AppHeader step={4} />
       <div className={`${STAGE_GRID} max-lg:content-start`}>
       <section className={STAGE_PANEL}>
         <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>
+          <SeasonDecor place="stage-snow" />
+          <StageScene done />
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative">
             <div className="relative size-full overflow-hidden rounded-sm bg-surface shadow-md">
               {/* An <img> so long-press saves it inside in-app browsers. */}

@@ -3,8 +3,10 @@ import './noel-theme.css'
 import { drawBow } from '../content/motifs'
 import type { ParticleSpec } from '../contracts'
 import { createParticleField, SNOW_SPEC } from '../particles/particle-field'
+import { StartDoodles } from './scenery'
+import { SleighPass } from './sleigh-pass'
 
-type Place = 'start' | 'preview' | 'shutter'
+type Place = 'start' | 'preview' | 'shutter' | 'sleigh' | 'stage-snow'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -12,7 +14,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const START_SNOW = { ...SNOW_SPEC, kind: 'crystal', count: 24, colors: ['#7794B0'], sizeRange: [0.007, 0.02], opacityRange: [0.55, 1] } satisfies ParticleSpec
 
 /** Light snow behind the start screen. Still when the device asks for less motion. */
-function StartSnow() {
+function StartSnow({ className = '-z-10' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
@@ -34,7 +36,7 @@ function StartSnow() {
     })
     return () => cancelAnimationFrame(raf)
   }, [])
-  return <canvas ref={ref} aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0 -z-10 size-full" />
+  return <canvas ref={ref} aria-hidden="true" data-season-snow className={`pointer-events-none absolute inset-0 size-full ${className}`} />
 }
 
 const BOKEH = [8, 21, 35, 50, 63, 78, 91]
@@ -88,7 +90,16 @@ function ShutterSparkle({ burst }: { burst: number }) {
 /** Season touches. Renders nothing outside the season; `burst` is a counter that bumps at each shot. */
 export function SeasonDecor({ place, burst = 0 }: { place: Place; burst?: number }) {
   if (document.documentElement.dataset.season !== 'noel') return null
-  if (place === 'start') return <StartSnow />
+  if (place === 'start')
+    return (
+      <>
+        <StartSnow />
+        <StartDoodles />
+        <SleighPass />
+      </>
+    )
+  if (place === 'sleigh') return <SleighPass />
+  if (place === 'stage-snow') return <StartSnow className="z-0" />
   if (place === 'preview') return <PreviewDecor />
   return <ShutterSparkle burst={burst} />
 }

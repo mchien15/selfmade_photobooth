@@ -7,6 +7,7 @@ import { ReviewScreen } from './screens/review-screen'
 import { StartScreen } from './screens/start-screen'
 import { detectBrowserEnvironment } from './camera/browser-environment'
 import { contentPacks } from './content'
+import { SeasonLayer } from './season/season-layer'
 import { activeSeason, orderPacks } from './season/season'
 import { captureSessionReducer, createInitialState, freeSlots } from './session/capture-session'
 import { slotAspect } from './frames/frames'
@@ -69,18 +70,26 @@ export function App() {
     dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, i) => ({ shotIndex: i, image, mirror: false, mask: null, particles: null, slotAspect: frame && slotAspect(frame, slots[i]) })) })
     setStep('session')
   }
-  switch (step) {
-    case 'start':
-      return <StartScreen packs={packs} onStart={() => setStep('session')} />
-    case 'session':
-      return session.step === 'review' ? (
-        <ReviewScreen packs={packs} session={session} dispatch={dispatch} date={date} onDone={() => setStep('result')} onRestart={restart} />
-      ) : (
-        <CaptureScreen packs={packs} session={session} dispatch={dispatch} />
-      )
-    case 'result':
-      return <ResultScreen packs={packs} session={session} date={date} onBack={() => setStep('session')} onRestart={restart} />
-    case 'open-in-browser':
-      return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} />
-  }
+  const screen = (() => {
+    switch (step) {
+      case 'start':
+        return <StartScreen packs={packs} onStart={() => setStep('session')} />
+      case 'session':
+        return session.step === 'review' ? (
+          <ReviewScreen packs={packs} session={session} dispatch={dispatch} date={date} onDone={() => setStep('result')} onRestart={restart} />
+        ) : (
+          <CaptureScreen packs={packs} session={session} dispatch={dispatch} />
+        )
+      case 'result':
+        return <ResultScreen packs={packs} session={session} date={date} onBack={() => setStep('session')} onRestart={restart} />
+      case 'open-in-browser':
+        return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} />
+    }
+  })()
+  return (
+    <>
+      <SeasonLayer />
+      {screen}
+    </>
+  )
 }
