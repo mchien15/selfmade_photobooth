@@ -4,7 +4,7 @@ test('start screen fits the viewport with strip, headline and button', async ({ 
   await page.goto('/?season=none')
   const strip = page.getByRole('img', { name: 'Dải ảnh mẫu' })
   const viewport = page.viewportSize()!
-  for (const el of [strip, page.getByRole('heading', { name: 'Photobooth' }), page.getByRole('button', { name: 'Bắt đầu chụp' })]) {
+  for (const el of [strip, page.getByRole('heading', { name: 'mai’s corner' }), page.getByRole('button', { name: 'Bắt đầu chụp' })]) {
     const box = (await el.boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
@@ -26,7 +26,7 @@ test('start screen fits the viewport with strip, headline and button', async ({ 
 test('noel start screen shows the greeting and visible snow', async ({ page }) => {
   await page.goto('/?season=noel')
   await expect(page.getByRole('heading', { name: 'Merry Christmas' })).toBeVisible()
-  await expect(page.getByText('Photobooth', { exact: true })).toBeVisible()
+  await expect(page.getByText('mai’s corner', { exact: true })).toBeVisible()
   const snow = page.locator('[data-season-snow]')
   // Flakes must be dark enough to read on the white ground (the old cream colour was invisible).
   await expect

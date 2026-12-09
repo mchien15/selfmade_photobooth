@@ -5,7 +5,7 @@ test('downloads jpeg with dated file name', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download')
   await page.locator('[data-debug-section="Share"]').getByRole('button', { name: 'Tải ảnh' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/^photobooth-\d{8}-\d{6}\.jpg$/)
+  expect(download.suggestedFilename()).toMatch(/^maiscorner-\d{8}-\d{6}\.jpg$/)
   const path = await download.path()
   const { readFileSync } = await import('node:fs')
   const bytes = readFileSync(path)

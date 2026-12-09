@@ -67,7 +67,7 @@ export async function exportAllShots(kept: CapturedShot[], discarded: DiscardedS
   return files
 }
 
-/** ZIP name matches the strip export: photobooth-YYYYMMDD-HHMMSS.zip */
+/** ZIP name matches the strip export: maiscorner-YYYYMMDD-HHMMSS.zip */
 export const zipFileName = (d: Date) => exportFileName(d).replace(/\.jpg$/, '.zip')
 
 export async function zipShots(files: { name: string; blob: Blob }[]): Promise<Blob> {
