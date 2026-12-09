@@ -84,7 +84,7 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
     <main className={`relative mx-auto grid min-h-dvh max-w-[1120px] content-start items-center gap-6 overflow-hidden px-6 pb-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:grid-rows-[4rem_1fr] lg:justify-center lg:gap-x-16 lg:gap-y-0 ${inSeason ? '' : 'pt-6 lg:pt-0'}`}>
       <SeasonDecor place="start" />
       {inSeason && (
-        <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
+        <header className="flex h-12 items-center lg:h-16 lg:col-span-2 lg:row-start-1">
           <p className="flex items-center gap-2 font-display text-xl font-semibold"><WaxSeal className="size-7 drop-shadow-sm" />mai’s corner</p>
         </header>
       )}
