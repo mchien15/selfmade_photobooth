@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* Laptops with little height (1366x650): tighter chrome so more picker rows show. */
+@custom-variant short (@media (max-height: 700px));
+
 ::selection {
   background: var(--color-text);
   color: var(--color-bg);

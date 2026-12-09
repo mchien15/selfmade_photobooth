@@ -35,8 +35,8 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-// Cards: two columns beside the camera on laptops, one scrolling row on phones.
-const CARDS = 'grid grid-cols-2 gap-3 max-lg:flex max-lg:overflow-x-auto max-lg:pb-2 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
+// Cards: three columns beside the camera on laptops, one scrolling row on phones.
+const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
 const PILL = 'relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg px-4 text-sm has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text'
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
@@ -282,7 +282,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
               <div
                 style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
-                className="preview-box grid place-items-center rounded-[20px] p-3 [--preview-max:34dvh] lg:min-h-0 lg:flex-1 lg:p-5"
+                className="preview-box grid place-items-center rounded-[20px] p-3 [--preview-max:32dvh] lg:min-h-0 lg:flex-1 lg:p-5"
               >
                 <div
                   ref={stageRef}
@@ -340,20 +340,19 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </label>
               <SnowToggle enabled={settings.snowEnabled} onChange={(enabled) => dispatch({ type: 'set-snow', enabled })} />
               <CameraPicker devices={camera.devices} deviceId={camera.stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null} onChange={(id) => void camera.switchDevice(id)} />
-              <span className="shrink-0 pl-2 text-sm text-muted">Hoặc dùng ảnh có sẵn</span>
               <PhotoUpload onPhotos={(photos) => void addPhotos(photos)} />
             </div>
           </div>
         </section>
 
-        <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-4">
-          <div className="max-lg:sr-only">
-            <h2 className="text-3xl font-semibold tracking-tight">{activeTab.title}</h2>
+        <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-4 short:gap-2.5">
+          <div className="flex items-baseline gap-3 max-lg:sr-only">
+            <h2 className="text-3xl font-semibold tracking-tight short:text-2xl">{activeTab.title}</h2>
             <p className="text-sm text-muted">{counts[tab]} {activeTab.unit}</p>
           </div>
           <div role="radiogroup" aria-label="Nhóm lựa chọn" className="flex gap-1.5">
             {TABS.map((t) => (
-              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
                 {t.label}
               </label>
@@ -413,7 +412,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               type="button"
               disabled={!canShoot}
               onClick={startCountdown}
-              className="grid size-24 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28"
+              className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
             >
               <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
             </button>

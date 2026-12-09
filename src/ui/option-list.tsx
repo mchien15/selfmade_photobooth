@@ -37,7 +37,7 @@ function LazyThumb({ load, badge }: { load: () => Promise<string>; badge?: strin
     }
   }, [])
   return (
-    <span ref={box} className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-xl bg-bg">
+    <span ref={box} className="relative grid aspect-[4/5] lg:aspect-square place-items-center overflow-hidden rounded-xl bg-bg">
       {src && <img src={src} alt="" className="max-h-full max-w-full object-contain" />}
       {badge && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-surface px-2 text-xs font-semibold tabular-nums">{badge}</span>}
     </span>
@@ -61,10 +61,10 @@ export function OptionList({ options, value, onChange, label, className = 'flex 
           />
         )
         return o.thumb ? (
-          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 rounded-[20px] bg-surface p-2.5 has-checked:ring-[3px] has-checked:ring-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 rounded-[20px] bg-surface p-2 has-checked:ring-[3px] has-checked:ring-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
             {input}
             <LazyThumb load={o.thumb} badge={o.badge} />
-            <span className="px-1 pb-0.5 text-sm font-medium leading-tight">{o.label}</span>
+            <span className="line-clamp-2 px-1 pb-0.5 text-sm font-medium leading-tight">{o.label}</span>
             <span aria-hidden="true" className="absolute right-3.5 top-3.5 hidden size-5 rounded-full bg-cherry peer-checked:block" />
           </label>
         ) : (

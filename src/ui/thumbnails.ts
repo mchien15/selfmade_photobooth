@@ -11,9 +11,9 @@ import type { Option } from './option-list'
 /** Drawn at about 2x the card width, so cards stay sharp on retina screens. */
 const THUMB_WIDTH = 240
 
-/** Mid grey at half strength: visible on both light and dark paper. */
+/** One solid warm grey for every paper: reads as a blank photo on light and dark frames. */
 export const drawEmptySlot = (ctx: Ctx2D, slot: FrameSlot) => {
-  ctx.fillStyle = 'rgb(140 140 135 / 0.55)'
+  ctx.fillStyle = '#d9d6cf'
   ctx.fillRect(slot.x, slot.y, slot.width, slot.height)
 }
 

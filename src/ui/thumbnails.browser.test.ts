@@ -28,6 +28,14 @@ it('frame thumbnail shows empty slots and is cached', async () => {
   expect(img.at(Math.round((slot.x + slot.width / 2) * k), Math.round((slot.y + slot.height / 2) * k))).not.toEqual(img.at(1, 1))
 })
 
+it.each(['#f3e6d0', '#111111'])('empty slots are one neutral grey on paper %s', async (paper) => {
+  const dark = { ...frame, id: `paper-${paper}`, colorways: [{ id: 'c', name: 'c', colors: { ...frame.colorways[0].colors, paper } }] }
+  const img = await pixels(await frameThumbnail(dark))
+  const k = img.width / frame.width
+  const slot = frame.slots[0]
+  expect(img.at(Math.round((slot.x + slot.width / 2) * k), Math.round((slot.y + slot.height / 2) * k))).toEqual([0xd9, 0xd6, 0xcf])
+})
+
 it('backdrop thumbnail is painted', async () => {
   const red: BackdropDef = { id: 'red', name: 'Red', paint: (ctx, s) => { ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, s.width, s.height) } }
   expect((await pixels(await backdropThumbnail(red))).at(5, 5)).toEqual([255, 0, 0])
