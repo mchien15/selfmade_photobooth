@@ -1,0 +1,101 @@
+{
+  "id": "hero-and-three",
+  "name": "Một to ba nhỏ",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 60,
+      "y": 60,
+      "width": 1080,
+      "height": 810
+    },
+    {
+      "x": 60,
+      "y": 900,
+      "width": 340,
+      "height": 453
+    },
+    {
+      "x": 430,
+      "y": 900,
+      "width": 340,
+      "height": 453
+    },
+    {
+      "x": 800,
+      "y": 900,
+      "width": 340,
+      "height": 453
+    }
+  ],
+  "texts": [
+    {
+      "content": "{field:quote}",
+      "x": 600,
+      "y": 1480,
+      "font": "Italianno",
+      "size": 100,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 1000
+    },
+    {
+      "content": "{field:caption}",
+      "x": 600,
+      "y": 1610,
+      "font": "Fraunces Variable",
+      "size": 52,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 1000
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1690,
+      "font": "Be Vietnam Pro",
+      "size": 40,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    },
+    {
+      "id": "quote",
+      "label": "Câu chữ",
+      "kind": "text",
+      "defaultValue": "good days only",
+      "placeholder": "good days only",
+      "maxLength": 40
+    }
+  ],
+  "colorways": [
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#f3e6d0",
+        "text": "#4a2c2a",
+        "accent": "#c98f6b"
+      }
+    },
+    {
+      "id": "milk-pink",
+      "name": "Hồng sữa",
+      "colors": {
+        "paper": "#f7d5dc",
+        "text": "#6b2f3a",
+        "accent": "#e59ab0"
+      }
+    }
+  ]
+}

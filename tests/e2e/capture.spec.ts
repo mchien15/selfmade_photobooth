@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
 
 async function openCapture(page: Page) {
-  await page.goto('/')
+  await page.goto('/?season=none') // base frame first, so shot counts do not depend on today's date
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
 }
@@ -20,7 +20,7 @@ test.describe('asks camera only after start click', () => {
       navigator.mediaDevices.getUserMedia = (c) => (w.__gum++, original(c))
     })
     const calls = () => page.evaluate(() => (window as unknown as { __gum: number }).__gum)
-    await page.goto('/')
+    await page.goto('/?season=none')
     expect(await calls()).toBe(0)
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect.poll(calls).toBeGreaterThan(0)
@@ -62,6 +62,8 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await expect(filled).toHaveCount(2)
 
   await page.keyboard.press('Space')
+  await expect(filled).toHaveCount(3, { timeout: 6000 })
+  await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
   // Last shot ends the capture step; the review stub shows.
   await expect(page.getByRole('button', { name: 'Xong' })).toBeVisible({ timeout: 8000 })
 })

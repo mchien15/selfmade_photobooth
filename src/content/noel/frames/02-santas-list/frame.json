@@ -1,0 +1,30 @@
+{
+  "id": "santas-list",
+  "name": "Santa's List",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    { "x": 80, "y": 270, "width": 480, "height": 640 },
+    { "x": 640, "y": 270, "width": 480, "height": 640 },
+    { "x": 80, "y": 940, "width": 480, "height": 640 },
+    { "x": 640, "y": 940, "width": 480, "height": 640 }
+  ],
+  "texts": [
+    { "content": "SANTA'S LIST", "x": 80, "y": 140, "font": "Yeseva One", "size": 96, "colorKey": "ink", "align": "left", "maxWidth": 740 },
+    { "content": "NAME: {field:name}", "x": 80, "y": 1655, "font": "Yeseva One", "size": 48, "colorKey": "ink", "align": "left", "maxWidth": 780 },
+    { "content": "NAUGHTY", "x": 140, "y": 1745, "font": "Yeseva One", "size": 40, "colorKey": "ink", "align": "left" },
+    { "content": "NICE", "x": 530, "y": 1745, "font": "Yeseva One", "size": 40, "colorKey": "ink", "align": "left" },
+    { "content": "{date}", "x": 1120, "y": 1745, "font": "Be Vietnam Pro", "size": 40, "colorKey": "ink", "align": "right" }
+  ],
+  "fields": [
+    { "id": "name", "label": "Tên", "kind": "text", "defaultValue": "", "placeholder": "Tên của bạn", "maxLength": 20 },
+    { "id": "list", "label": "Naughty hay Nice?", "kind": "choice", "options": ["NAUGHTY", "NICE"], "defaultValue": "NICE" }
+  ],
+  "colorways": [
+    { "id": "sage", "name": "Xanh xô thơm", "colors": { "paper": "#B8C4A0", "ink": "#2F3A24", "border": "#F4F0E2" } },
+    { "id": "cream", "name": "Kem", "colors": { "paper": "#E8D8C0", "ink": "#5A2A22", "border": "#FBF6EA" } },
+    { "id": "wine", "name": "Đỏ rượu", "colors": { "paper": "#8A1E2A", "ink": "#F3E6D6", "border": "#F3E6D6" } },
+    { "id": "pink", "name": "Hồng", "colors": { "paper": "#E89AA8", "ink": "#6B1A2E", "border": "#FDF1F2" } }
+  ],
+  "suggestedPresetId": "warm-film"
+}

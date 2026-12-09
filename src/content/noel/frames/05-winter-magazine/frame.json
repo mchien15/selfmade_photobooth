@@ -1,0 +1,99 @@
+{
+  "id": "winter-magazine",
+  "name": "Tạp chí mùa đông",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 80,
+      "y": 290,
+      "width": 1040,
+      "height": 1387
+    },
+    {
+      "x": 110,
+      "y": 1190,
+      "width": 330,
+      "height": 440
+    },
+    {
+      "x": 760,
+      "y": 1190,
+      "width": 330,
+      "height": 440
+    }
+  ],
+  "texts": [
+    {
+      "content": "MERRY & BRIGHT",
+      "x": 600,
+      "y": 140,
+      "font": "Yeseva One",
+      "size": 140,
+      "colorKey": "pink",
+      "align": "center",
+      "maxWidth": 1040
+    },
+    {
+      "content": "2026 ISSUE 12",
+      "x": 600,
+      "y": 240,
+      "font": "Be Vietnam Pro",
+      "size": 44,
+      "colorKey": "ink",
+      "align": "center"
+    },
+    {
+      "content": "LIMITED EDITION",
+      "x": 965,
+      "y": 435,
+      "font": "Be Vietnam Pro",
+      "size": 26,
+      "colorKey": "ink",
+      "align": "center",
+      "small": true
+    },
+    {
+      "content": "Winter Wonderland",
+      "x": 100,
+      "y": 1738,
+      "font": "Great Vibes",
+      "size": 90,
+      "colorKey": "pink",
+      "align": "left",
+      "maxWidth": 700
+    },
+    {
+      "content": "{date}",
+      "x": 1100,
+      "y": 1738,
+      "font": "Be Vietnam Pro",
+      "size": 44,
+      "colorKey": "ink",
+      "align": "right"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "ice",
+      "name": "Xanh băng",
+      "colors": {
+        "paper": "#C8E0F0",
+        "pink": "#E8559A",
+        "ink": "#2A3A55",
+        "white": "#FFFFFF"
+      }
+    },
+    {
+      "id": "rose",
+      "name": "Hồng",
+      "colors": {
+        "paper": "#F6D2DE",
+        "pink": "#D63A86",
+        "ink": "#4A2038",
+        "white": "#FFFFFF"
+      }
+    }
+  ],
+  "suggestedPresetId": "clear"
+}

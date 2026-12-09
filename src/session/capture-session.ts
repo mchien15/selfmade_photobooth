@@ -6,6 +6,7 @@ import {
   type BackdropDef,
   type CapturedShot,
   type FrameDef,
+  type PlacedSticker,
   type PresetId,
   type SeasonId,
   type SessionSettings,
@@ -50,6 +51,12 @@ export type CaptureAction =
   | { type: 'capture'; shot: CapturedShot }
   | { type: 'add-photos'; shots: CapturedShot[] }
   | { type: 'retake'; index: number }
+  | { type: 'set-colorway'; colorwayId: string }
+  | { type: 'set-field'; id: string; value: string }
+  | { type: 'set-glow'; glow: boolean }
+  | { type: 'set-stickers'; stickers: PlacedSticker[] }
+  /** New set of shots with the same settings. */
+  | { type: 'restart' }
 
 export function createInitialState(frame?: FrameDef): CaptureSessionState {
   const empty: CaptureSessionState = { settings: createDefaultSettings(), shots: [], activeShotIndex: 0, step: 'capture' }
@@ -117,6 +124,11 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     }
     case 'add-photos': {
       const queue = [...action.shots]
+      // Retaking with every slot filled: the photo replaces the selected slot.
+      if (!state.shots.includes(null)) {
+        const first = queue[0]
+        return first ? withShots(state, state.shots.map((s, k) => (k === state.activeShotIndex ? { ...first, shotIndex: k } : s))) : state
+      }
       return withShots(
         state,
         state.shots.map((s, k) => s ?? (queue.length ? { ...queue.shift()!, shotIndex: k } : null)),
@@ -124,5 +136,15 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     }
     case 'retake':
       return { ...state, activeShotIndex: action.index, step: 'capture' }
+    case 'set-colorway':
+      return { ...state, settings: { ...settings, colorwayId: action.colorwayId } }
+    case 'set-field':
+      return { ...state, settings: { ...settings, fieldValues: { ...settings.fieldValues, [action.id]: action.value } } }
+    case 'set-glow':
+      return { ...state, settings: { ...settings, glow: action.glow } }
+    case 'set-stickers':
+      return { ...state, settings: { ...settings, stickers: action.stickers } }
+    case 'restart':
+      return { ...state, shots: state.shots.map(() => null), activeShotIndex: 0, step: 'capture' }
   }
 }

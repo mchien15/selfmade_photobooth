@@ -120,7 +120,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     if (!hasBackdrop || segmenter || segmenterFailed) return
     let cancelled = false
     createPersonSegmenter().then(
-      (s) => (cancelled ? s.close() : ((segmenterRef.current = s), setSegmenter(s))),
+      // Never close here: the instance is shared, a later effect run may hold the same one.
+      (s) => {
+        if (cancelled) return
+        segmenterRef.current = s
+        setSegmenter(s)
+      },
       () => {
         if (cancelled) return
         setSegmenterFailed(true)
@@ -215,7 +220,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   })
 
   async function addPhotos(photos: ImageBitmap[]) {
-    const free = shots.filter((s) => !s).length
+    // All slots filled means a retake: one photo replaces the selected slot.
+    const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
     const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
@@ -240,7 +246,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   return (
     <main className={`flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[20rem_1fr_9rem] ${lit ? 'bg-screen-light' : ''}`}>
-      <aside className="order-3 flex flex-col gap-5 border-line p-4 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r">
+      <aside className="relative order-3 flex flex-col gap-5 border-line p-4 lg:order-none lg:min-h-0 lg:overflow-y-auto lg:border-r">
         <h1 className="font-display text-2xl">Photobooth</h1>
         <section aria-labelledby="frame-label" className="flex flex-col gap-2">
           <h2 id="frame-label" className="font-semibold">Khung</h2>
@@ -308,6 +314,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
             <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
             <SeasonDecor place="preview" />
+            <SeasonDecor place="shutter" burst={flashKey} />
             <CountdownOverlay count={count} />
             {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
             {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Đang bật camera...</p>}
@@ -356,7 +363,6 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="size-4 accent-accent" />
             Đèn màn hình
           </label>
-          <SeasonDecor place="shutter" />
         </div>
       </section>
 

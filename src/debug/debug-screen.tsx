@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CameraChecks } from './camera-checks'
 import { ContentGallery } from './content-gallery'
+import { ReviewChecks } from './review-checks'
 import { ParticleChecks } from './particle-checks'
 import { PipelineChecks } from './pipeline-checks'
 import { SegmentationChecks } from './segmentation-checks'
@@ -14,6 +15,7 @@ function collectReport(): string {
 
 export function DebugScreen() {
   const [copied, setCopied] = useState('')
+  if (new URLSearchParams(location.search).has('review')) return <ReviewChecks />
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(collectReport())

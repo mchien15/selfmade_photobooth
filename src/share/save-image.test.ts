@@ -1,0 +1,36 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import type { BrowserEnvironment } from '../contracts'
+import { saveActions, shareImage, type SaveCaps } from './save-image'
+
+const env = (os: BrowserEnvironment['os'], inAppName: string | null = null): BrowserEnvironment => ({ os, inAppName, isTouch: false, escapeUrl: null })
+const caps = (c: Partial<SaveCaps>): SaveCaps => ({ coarsePointer: false, canShareFiles: false, canCopyImage: false, ...c })
+
+it.each([
+  ['desktop with everything', env('macos'), caps({ canShareFiles: true, canCopyImage: true }), ['download', 'copy', 'send-to-phone']],
+  ['desktop without canShare', env('windows'), caps({ canCopyImage: true }), ['download', 'copy']],
+  ['desktop without clipboard', env('windows'), caps({ canShareFiles: true }), ['download', 'send-to-phone']],
+  ['ios safari', env('ios'), caps({ coarsePointer: true, canShareFiles: true }), ['share', 'download']],
+  ['android chrome without canShare', env('android'), caps({ coarsePointer: true }), ['download']],
+  ['zalo on ios', env('ios', 'Zalo'), caps({ coarsePointer: true, canShareFiles: true }), ['share']],
+  ['messenger on android', env('android', 'Messenger'), caps({ coarsePointer: true }), []],
+  ['instagram on ios without share', env('ios', 'Instagram'), caps({ coarsePointer: true }), []],
+] as const)('chooses save actions by device and browser: %s', (_name, e, c, expected) => {
+  expect(saveActions(e, c)).toEqual(expected)
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+it.each([
+  ['cancelled', new DOMException('x', 'AbortError'), 'cancelled'],
+  ['refused', new DOMException('x', 'NotAllowedError'), 'failed'],
+] as const)('cancelled share shows no error: %s', async (_n, err, expected) => {
+  vi.stubGlobal('navigator', { share: () => Promise.reject(err) })
+  expect(await shareImage(new Blob(['x'], { type: 'image/jpeg' }), 'a.jpg')).toBe(expected)
+})
+
+it('calls navigator.share synchronously inside the tap', () => {
+  const share = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { share })
+  void shareImage(new Blob(['x'], { type: 'image/jpeg' }), 'a.jpg')
+  expect(share).toHaveBeenCalledTimes(1)
+})

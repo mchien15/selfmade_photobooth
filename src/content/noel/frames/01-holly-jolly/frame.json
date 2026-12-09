@@ -1,0 +1,116 @@
+{
+  "id": "holly-jolly",
+  "name": "Holly Jolly",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 70,
+      "y": 340,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 0
+    },
+    {
+      "x": 70,
+      "y": 755,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 1
+    },
+    {
+      "x": 70,
+      "y": 1170,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 2
+    },
+    {
+      "x": 630,
+      "y": 340,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 0
+    },
+    {
+      "x": 630,
+      "y": 755,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 1
+    },
+    {
+      "x": 630,
+      "y": 1170,
+      "width": 500,
+      "height": 375,
+      "shotIndex": 2
+    }
+  ],
+  "texts": [
+    {
+      "content": "HAVE A",
+      "x": 600,
+      "y": 140,
+      "font": "Yeseva One",
+      "size": 30,
+      "colorKey": "cream",
+      "align": "center",
+      "small": true
+    },
+    {
+      "content": "Holly Jolly",
+      "x": 600,
+      "y": 235,
+      "font": "Great Vibes",
+      "size": 150,
+      "colorKey": "gold",
+      "align": "center"
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1590,
+      "font": "Be Vietnam Pro",
+      "size": 44,
+      "colorKey": "cream",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#6B1A24",
+        "plaidBase": "#8A1E2A",
+        "plaidStripe": "#1F4A35",
+        "gold": "#D4AF37",
+        "cream": "#F3E6D0"
+      }
+    },
+    {
+      "id": "moss",
+      "name": "Xanh rêu",
+      "colors": {
+        "paper": "#24402F",
+        "plaidBase": "#2F5A3F",
+        "plaidStripe": "#8A1E2A",
+        "gold": "#D4AF37",
+        "cream": "#F3E6D0"
+      }
+    },
+    {
+      "id": "pink",
+      "name": "Hồng",
+      "colors": {
+        "paper": "#C45A72",
+        "plaidBase": "#E8A0B0",
+        "plaidStripe": "#6B1A2E",
+        "gold": "#F3D77A",
+        "cream": "#FFF3F0"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

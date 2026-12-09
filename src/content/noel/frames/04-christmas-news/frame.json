@@ -1,0 +1,102 @@
+{
+  "id": "christmas-news",
+  "name": "Christmas News",
+  "width": 1800,
+  "height": 1200,
+  "slots": [
+    {
+      "x": 120,
+      "y": 390,
+      "width": 450,
+      "height": 600
+    },
+    {
+      "x": 675,
+      "y": 390,
+      "width": 450,
+      "height": 600
+    },
+    {
+      "x": 1230,
+      "y": 390,
+      "width": 450,
+      "height": 600
+    }
+  ],
+  "texts": [
+    {
+      "content": "CHRISTMAS NEWS",
+      "x": 900,
+      "y": 105,
+      "font": "Yeseva One",
+      "size": 120,
+      "colorKey": "red",
+      "align": "center",
+      "maxWidth": 1300
+    },
+    {
+      "content": "Special Holiday Edition",
+      "x": 900,
+      "y": 195,
+      "font": "Fraunces Variable",
+      "size": 56,
+      "colorKey": "ink",
+      "align": "center"
+    },
+    {
+      "content": "{field:headline}",
+      "x": 900,
+      "y": 310,
+      "font": "Fraunces Variable",
+      "size": 68,
+      "colorKey": "ink",
+      "align": "center",
+      "weight": 800,
+      "maxWidth": 1560
+    },
+    {
+      "content": "{date}",
+      "x": 900,
+      "y": 1155,
+      "font": "Be Vietnam Pro",
+      "size": 56,
+      "colorKey": "ink",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "headline",
+      "label": "Tiêu đề báo",
+      "kind": "text",
+      "defaultValue": "ALL I WANT FOR CHRISTMAS IS YOU",
+      "placeholder": "ALL I WANT FOR CHRISTMAS IS YOU",
+      "maxLength": 40
+    }
+  ],
+  "colorways": [
+    {
+      "id": "newsprint",
+      "name": "Giấy báo",
+      "colors": {
+        "paper": "#F2EAD8",
+        "red": "#A8202A",
+        "ink": "#1E1B18",
+        "gray": "#B9B0A0",
+        "leaf": "#2F4A33"
+      }
+    },
+    {
+      "id": "ivory",
+      "name": "Giấy ngà",
+      "colors": {
+        "paper": "#FAF6EA",
+        "red": "#8A1E2A",
+        "ink": "#2A2420",
+        "gray": "#CFC7B6",
+        "leaf": "#3F5A3A"
+      }
+    }
+  ],
+  "suggestedPresetId": "classic-bw"
+}
