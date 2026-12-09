@@ -78,7 +78,7 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
   await expect(page.getByRole('button', { name: 'Xong', exact: true })).toBeFocused({ timeout: 8000 })
   await page.keyboard.press('Space') // Xong: no auto-advance, so review opens only now
-  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 })
 
 test('Space shoots after a picker, pill or toggle has focus', async ({ page }, info) => {
@@ -143,11 +143,13 @@ test('frame cards are painted radios that arrow keys move', async ({ page }, inf
 test('strip fills as shots are taken', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
+  const current = page.locator('[aria-current=step]:visible')
+  await expect(current).toContainText('Chọn khung')
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
   await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 6000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // the shot waits for Chụp tiếp
   await page.getByRole('button', { name: 'Chụp tiếp' }).click()
   await expect(page.getByText('Ảnh 2/4')).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: '2 Chụp' })).toHaveAttribute('aria-current', 'step')
+  await expect(current).toContainText('Chụp ảnh')
 })

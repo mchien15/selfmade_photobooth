@@ -31,7 +31,7 @@ test('paints each backdrop once per size', async () => {
 
 test('returns null for no backdrop', async () => {
   expect(await paintBackdrop(null, small)).toBeNull()
-  expect(await paintBackdrop({ id: NO_BACKDROP, name: 'Phòng thật', paint }, small)).toBeNull()
+  expect(await paintBackdrop({ id: NO_BACKDROP, name: 'Không đổi phông', paint }, small)).toBeNull()
   expect(paint).not.toHaveBeenCalled()
 })
 

@@ -61,14 +61,13 @@ export function OptionList({ options, value, onChange, label, className = 'flex 
           />
         )
         return o.thumb ? (
-          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 rounded-[20px] bg-surface p-2 has-checked:ring-[3px] has-checked:ring-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 rounded-[20px] bg-surface p-2 ring-1 ring-line has-checked:bg-rose has-checked:ring-[1.5px] has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
             {input}
             <LazyThumb load={o.thumb} badge={o.badge} />
             <span className="line-clamp-2 px-1 pb-0.5 text-sm font-medium leading-tight">{o.label}</span>
-            <span aria-hidden="true" className="absolute right-3.5 top-3.5 hidden size-5 rounded-full bg-cherry peer-checked:block" />
           </label>
         ) : (
-          <label key={o.id} className="relative cursor-pointer rounded-full bg-surface px-4 py-2 text-sm has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+          <label key={o.id} className="relative cursor-pointer rounded-full border border-line bg-surface px-4 py-2 text-sm has-checked:border-rose-ring has-checked:bg-rose has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
             {input}
             {o.label}
           </label>

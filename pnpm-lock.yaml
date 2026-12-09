@@ -215,7 +215,7 @@ importers:
       '@fontsource-variable/fraunces':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource-variable/lexend':
+      '@fontsource-variable/playfair-display':
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/be-vietnam-pro':
@@ -508,8 +508,8 @@ packages:
   '@fontsource-variable/fraunces@5.3.1':
     resolution: {integrity: sha512-/OitBdfr1lVvUPNyR/AYqc0qhzcA0woIXa+aaVj07oXBr9eTvKa7L9S9tpLTgW/9s6Ye6sZ9f+wSlmLGhGZO3g==}
 
-  '@fontsource-variable/lexend@5.3.1':
-    resolution: {integrity: sha512-kBjVMJ9fHCEq4eItFfuujkrSMOeW/tfCWcbKtjtTG9W1QsVV12r6vRPHmhebJXAPfrJeviZL1AuaZHwoDk09BQ==}
+  '@fontsource-variable/playfair-display@5.3.1':
+    resolution: {integrity: sha512-mdMgIReoDsChVlJ+HMEVLtSV0TdeMA0mCQxmMuBZhPQvJ2Cz92swOUx7L+f7tgZBj+iJF51auwTsAoItvL+ehw==}
 
   '@fontsource/be-vietnam-pro@5.3.1':
     resolution: {integrity: sha512-IRgg84p2LEwImHh9JfPUdBPouFkanusHC5ADv9wabs3jhjwkOmCQuihK1SIksvgTcuP31fttcKV6ghbICE5uvw==}
@@ -1840,7 +1840,7 @@ snapshots:
 
   '@fontsource-variable/fraunces@5.3.1': {}
 
-  '@fontsource-variable/lexend@5.3.1': {}
+  '@fontsource-variable/playfair-display@5.3.1': {}
 
   '@fontsource/be-vietnam-pro@5.3.1': {}
 

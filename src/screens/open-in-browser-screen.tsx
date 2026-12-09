@@ -40,7 +40,7 @@ export function OpenInBrowserScreen({
         <p className="mb-3">Bấm nút "•••" ở góc màn hình, chọn "Mở bằng trình duyệt", hoặc sao chép link rồi dán vào Safari hoặc Chrome.</p>
       )}
       <button onClick={() => void copy()} className="mb-4 rounded border px-4 py-2">
-        {copied ? 'Đã sao chép link' : 'Sao chép link'}
+        {copied ? 'Đã copy link' : 'Copy link'}
       </button>
       {onPhotos && <PhotoUpload onPhotos={onPhotos} />}
     </main>

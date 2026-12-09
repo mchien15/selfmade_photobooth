@@ -116,7 +116,7 @@ export const frameOptions = (frames: LoadedFrame[]): Option[] =>
   frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp`, badge: String(shotCount(f)), thumb: () => frameThumbnail(f) }))
 
 export const backdropOptions = (backdrops: BackdropDef[]): Option[] => [
-  { id: NO_BACKDROP, label: 'Phòng thật', thumb: () => backdropThumbnail(null) },
+  { id: NO_BACKDROP, label: 'Không đổi phông', thumb: () => backdropThumbnail(null) },
   ...backdrops.map((b) => ({ id: b.id, label: b.name, thumb: () => backdropThumbnail(b) })),
 ]
 

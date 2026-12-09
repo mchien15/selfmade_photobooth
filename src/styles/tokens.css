@@ -1,14 +1,15 @@
-/* "Korean booth kiosk": white ground, warm-grey panels, ink, and one cherry for live or selected marks only.
-   --accent is the ink used by primary buttons; the Noel season no longer recolours it. */
+/* Warm paper kiosk: cream paper ground, cream panels with hairline edges, cocoa ink, a milky-pink tint with a dusty rosewood ring for selected states, gold for sparse stars.
+   --accent is the cocoa used by the one primary button per screen; the Noel season no longer recolours it. */
 :root {
-  --bg: #ffffff;
-  --surface: #f2f2ef;
-  --text: #18181b;
-  --muted: #6b6b70;
-  --accent: #18181b;
-  --accent-text: #ffffff;
-  --cherry: #e8365d;
-  --line: #e4e4df;
+  --bg: #fbf6ee;
+  --surface: #f4ebdf;
+  --text: #3b2a26;
+  --muted: #735f59;
+  --accent: #3b2a26;
+  --accent-text: #fffaf5;
+  --line: #e3d5c5;
+  --rose: #f6e2de;
+  --rose-ring: #b35a6b;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
 }
@@ -20,11 +21,12 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
-  --color-cherry: var(--cherry);
   --color-line: var(--line);
+  --color-rose: var(--rose);
+  --color-rose-ring: var(--rose-ring);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
-  --font-display: 'Lexend Variable', system-ui, sans-serif;
-  --font-sans: 'Lexend Variable', system-ui, sans-serif;
+  --font-display: 'Playfair Display Variable', 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-script: 'Charm', cursive;
 }

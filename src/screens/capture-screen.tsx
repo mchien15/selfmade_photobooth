@@ -17,6 +17,7 @@ import { SeasonDecor } from '../season/season-decor'
 import { SnowToggle } from '../season/snow-toggle'
 import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
+import { AppHeader } from '../ui/app-header'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
@@ -27,7 +28,6 @@ import { useWideScreen } from '../ui/use-wide-screen'
 
 const PREVIEW_WIDTH = 720
 const COUNTDOWNS = [3, 5, 10] as const
-const STEPS = ['Khung', 'Chụp', 'Chỉnh', 'Lưu']
 const TABS = [
   { id: 'frame', label: 'Khung', title: 'Chọn khung', unit: 'khung' },
   { id: 'backdrop', label: 'Phông', title: 'Chọn phông', unit: 'phông' },
@@ -37,7 +37,6 @@ type TabId = (typeof TABS)[number]['id']
 
 // Cards: three columns beside the camera on laptops, one scrolling row on phones.
 const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
-const PILL = 'relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg px-4 text-sm has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text'
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
   const [value, setValue] = useState(() => {
@@ -291,19 +290,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   return (
     <main className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : ''}`}>
-      <header className="flex h-14 shrink-0 items-center gap-3 px-4 lg:h-16 lg:gap-6 lg:px-8">
-        <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Photobooth</h1>
-        <ol aria-label="Các bước" className="flex gap-1 rounded-full bg-surface p-1 text-[11px] lg:text-sm">
-          {STEPS.map((name, i) => (
-            <li key={name} aria-current={step === i + 1 ? 'step' : undefined} className={`whitespace-nowrap rounded-full px-2 py-1 lg:px-4 lg:py-1.5 ${step === i + 1 ? 'bg-accent text-accent-text' : 'text-muted'}`}>
-              {i + 1} {name}
-            </li>
-          ))}
-        </ol>
-      </header>
+      <AppHeader step={step} />
 
       <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
-        <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:bg-surface lg:p-5">
+        <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:border lg:border-line lg:bg-surface lg:p-5">
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
               <StripProgress frame={frame} shots={shots} settings={settings} backdrop={backdrop} date={date} activeIndex={activeShotIndex} onSelect={retake} />
@@ -343,13 +333,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   )}
                 </div>
               </div>
-              <p className="absolute left-3 top-3 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-text tabular-nums lg:left-5 lg:top-5 lg:text-base">
+              <p className="absolute left-3 top-3 rounded-full bg-bg px-3.5 py-1.5 text-sm font-semibold tabular-nums lg:left-5 lg:top-5 lg:text-base">
                 Ảnh {Math.min(activeShotIndex + 1, shots.length)}/{shots.length}
               </p>
               <div role="radiogroup" aria-label="Đếm ngược" className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-bg p-1 text-sm lg:right-5 lg:top-5">
                 <span className="px-2 font-semibold max-sm:hidden">Hẹn giờ</span>
                 {COUNTDOWNS.map((n) => (
-                  <label key={n} className="relative cursor-pointer rounded-full px-2.5 py-1 tabular-nums has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-text">
+                  <label key={n} className="relative cursor-pointer rounded-full px-2.5 py-1 tabular-nums has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-text">
                     <input type="radio" name="countdown" aria-label={`${n} giây`} checked={settings.countdownSeconds === n} onChange={() => dispatch({ type: 'set-countdown', seconds: n })} className="input-cover" />
                     {n}s
                   </label>
@@ -360,12 +350,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div className={`flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
-              <label className={PILL}>
+            <div className={`-m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
+              <label className="pill">
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật gương
               </label>
-              <label className={PILL}>
+              <label className="pill">
                 <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="input-cover" />
                 Đèn màn hình
               </label>
@@ -378,12 +368,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-4 short:gap-2.5">
           <div className="flex items-baseline gap-3 max-lg:sr-only">
-            <h2 className="text-3xl font-semibold tracking-tight short:text-2xl">{activeTab.title}</h2>
-            <p className="text-sm text-muted">{counts[tab]} {activeTab.unit}</p>
+            <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
+            <p className="meta">{counts[tab]} {activeTab.unit}</p>
           </div>
           <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
             {TABS.map((t) => (
-              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+              <label key={t.id} className="relative cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 short:py-2 has-checked:border-rose-ring has-checked:bg-rose has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
                 {t.label}
               </label>
@@ -415,7 +405,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   }}
                 />
                 {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
-                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang dùng Phòng thật.</p>}
+                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang chọn Không đổi phông.</p>}
               </>
             )}
             {tab === 'color' && (
@@ -431,7 +421,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                 )}
                 {smoothingDeferred && !colorOnly && <p role="status" className="text-sm text-muted">Làm mịn sau khi chụp</p>}
                 {isNoel && (
-                  <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })} className={`h-10 self-start rounded-full px-4 text-sm ${settings.glow ? 'bg-accent text-accent-text' : 'bg-surface'}`}>
+                  <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })} className="pill self-start bg-surface">
                     Đèn lung linh
                   </button>
                 )}
@@ -452,7 +442,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             </div>
           ) : (
             <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
-              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-line bg-surface px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-text/30 px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
                 Chụp lại
               </button>
               <button ref={keepRef} type="button" disabled={!idle} onClick={keep} className="h-14 rounded-full bg-accent px-6 text-lg font-semibold text-accent-text disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">

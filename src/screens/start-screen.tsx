@@ -4,6 +4,7 @@ import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { shotCount } from '../frames/frames'
 import { SeasonDecor } from '../season/season-decor'
 import { createDefaultSettings } from '../session/capture-session'
+import { Sparkle } from '../ui/sparkle'
 import { useSheet } from '../ui/use-sheet'
 import { brightBackdrops, pickSample } from './sample-strip'
 
@@ -61,13 +62,17 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
     }
   }, [pack, frame])
   return (
-    <div
-      role="img"
-      aria-label="Dải ảnh mẫu"
-      style={{ aspectRatio: frame.width / frame.height }}
-      className="h-[calc(48dvh-2rem)] bg-bg shadow-md lg:h-[min(70dvh,600px)]"
-    >
-      {shots && <Sheet frame={frame} shots={shots} />}
+    <div className="relative rotate-[2.5deg]">
+      <div
+        role="img"
+        aria-label="Dải ảnh mẫu"
+        style={{ aspectRatio: frame.width / frame.height }}
+        className="h-[calc(48dvh-2rem)] bg-bg shadow-[0_8px_24px_-8px_rgb(59_42_38/0.35)] lg:h-[min(70dvh,600px)]"
+      >
+        {shots && <Sheet frame={frame} shots={shots} />}
+      </div>
+      {/* Washi tape holding the print. */}
+      <span aria-hidden="true" className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-6 bg-rose-ring/30 shadow-sm" />
     </div>
   )
 }
@@ -79,14 +84,17 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
       <SeasonDecor place="start" />
       {inSeason && (
         <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
-          <p className="font-display text-2xl">Photobooth</p>
+          <p className="font-display text-xl font-semibold">Photobooth</p>
         </header>
       )}
-      <div className="flex justify-center rounded-[32px] bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
+      <div className="relative flex justify-center rounded-[32px] border border-line bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
         <SampleStrip packs={packs} />
+        <Sparkle className="left-5 top-5 size-5 lg:left-8 lg:top-10 lg:size-6" />
+        <Sparkle className="bottom-6 right-6 size-4 lg:bottom-10 lg:right-10 lg:size-5" />
       </div>
-      <div className="lg:order-1 lg:row-start-2">
-        <h1 className="font-display text-5xl font-bold leading-[1.05] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
+      <div className="relative lg:order-1 lg:row-start-2">
+        <Sparkle className="-top-4 right-0 size-4 max-lg:hidden" />
+        <h1 className="font-display text-5xl font-semibold leading-[1.05] tracking-[-0.01em] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
         <button
           type="button"
           onClick={onStart}
