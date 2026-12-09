@@ -10,7 +10,7 @@ const Check = () => (
 export function AppHeader({ step }: { step: 1 | 2 | 3 | 4 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pb-1 pt-3 lg:h-16 lg:flex-nowrap lg:justify-start lg:px-8 lg:py-0">
-      <p className="font-display text-lg font-medium tracking-tight lg:text-xl">Photobooth</p>
+      <p className="font-display text-lg font-semibold lg:text-xl">Photobooth</p>
       <ol aria-label="Các bước" className="flex items-center gap-2 text-sm max-lg:hidden">
         {STEPS.map((name, i) => {
           const n = i + 1
@@ -26,14 +26,14 @@ export function AppHeader({ step }: { step: 1 | 2 | 3 | 4 }) {
               >
                 {state === 'done' ? <Check /> : n}
               </span>
-              <span className={state === 'current' ? 'font-semibold' : 'text-muted'}>{name}</span>
+              <span className={state === 'current' ? 'font-display text-base font-semibold' : 'text-muted'}>{name}</span>
               {state === 'done' && <span className="sr-only">đã xong</span>}
             </li>
           )
         })}
       </ol>
       <div className="w-full lg:hidden">
-        <p aria-current="step" className="text-[13px] font-medium">Bước {step}/4 · {STEPS[step - 1]}</p>
+        <p aria-current="step" className="text-[13px]">Bước {step}/4 · <span className="font-display text-sm font-semibold">{STEPS[step - 1]}</span></p>
         <div aria-hidden="true" className="mt-1.5 flex gap-1">
           {STEPS.map((name, i) => <span key={name} className={`h-[3px] flex-1 rounded-full ${i < step ? 'bg-rose-ring' : 'bg-line'}`} />)}
         </div>

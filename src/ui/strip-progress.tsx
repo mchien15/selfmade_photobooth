@@ -6,7 +6,7 @@ import { useSheet } from './use-sheet'
 /** Sheet pixels per CSS pixel of column width: sharp on retina screens. */
 const SHEET_WIDTH = 320
 
-/** The real frame drawn with the shots so far. Slots of the current shot are ringed in cherry; the first slot of each shot retakes it. */
+/** The real frame drawn with the shots so far. Slots of the current shot are ringed in rose; the first slot of each shot retakes it. */
 export function StripProgress({ frame, shots, settings, backdrop, date, activeIndex, onSelect }: {
   frame: LoadedFrame
   shots: (CapturedShot | null)[]
@@ -41,7 +41,7 @@ export function StripProgress({ frame, shots, settings, backdrop, date, activeIn
             width: `${(slot.width / frame.width) * 100}%`,
             height: `${(slot.height / frame.height) * 100}%`,
           }
-          const ring = `absolute ${slot.shape === 'oval' ? 'rounded-full' : 'rounded-sm'} ${shotIndex === activeIndex ? 'outline-[3px] outline-offset-1 outline-cherry' : ''}`
+          const ring = `absolute ${slot.shape === 'oval' ? 'rounded-full' : 'rounded-sm'} ${shotIndex === activeIndex ? 'outline-[3px] outline-offset-1 outline-rose-ring' : ''}`
           return first ? (
             <li key={i}>
               <button

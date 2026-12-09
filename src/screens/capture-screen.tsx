@@ -293,7 +293,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       <AppHeader step={step} />
 
       <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
-        <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:bg-surface lg:p-5">
+        <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:border lg:border-line lg:bg-surface lg:p-5">
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
               <StripProgress frame={frame} shots={shots} settings={settings} backdrop={backdrop} date={date} activeIndex={activeShotIndex} onSelect={retake} />
@@ -368,12 +368,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-4 short:gap-2.5">
           <div className="flex items-baseline gap-3 max-lg:sr-only">
-            <h2 className="text-3xl font-semibold tracking-tight short:text-2xl">{activeTab.title}</h2>
-            <p className="text-sm text-muted">{counts[tab]} {activeTab.unit}</p>
+            <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
+            <p className="meta">{counts[tab]} {activeTab.unit}</p>
           </div>
           <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
             {TABS.map((t) => (
-              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+              <label key={t.id} className="relative cursor-pointer rounded-xl border border-line bg-surface px-4 py-2.5 short:py-2 has-checked:border-rose-ring has-checked:bg-rose has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
                 {t.label}
               </label>
@@ -442,7 +442,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             </div>
           ) : (
             <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
-              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-line bg-surface px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-text/30 px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
                 Chụp lại
               </button>
               <button ref={keepRef} type="button" disabled={!idle} onClick={keep} className="h-14 rounded-full bg-accent px-6 text-lg font-semibold text-accent-text disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">

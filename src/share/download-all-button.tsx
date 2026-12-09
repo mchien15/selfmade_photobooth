@@ -44,8 +44,7 @@ export function DownloadAllButton({ kept, discarded, frame, settings, backdrop, 
   const ready = typeof state === 'object' ? state : null
   const count = kept.length + discarded.length
   const action = downloadAllAction(env, { coarsePointer, canShareFiles: !!ready && canShareFiles(ready.files) }, count)
-  const className = 'min-h-11 rounded-full border border-line bg-surface px-5 py-2 disabled:opacity-50'
-  if (state === 'error') return <button type="button" onClick={() => setAttempt((n) => n + 1)} className={className}>Thử lại</button>
+    if (state === 'error') return <button type="button" onClick={() => setAttempt((n) => n + 1)} className="tag-button">Thử lại</button>
   if (!action) return null
   return (
     <button
@@ -56,7 +55,7 @@ export function DownloadAllButton({ kept, discarded, frame, settings, backdrop, 
           ? void shareFiles(ready!.files).then((r) => r === 'failed' && downloadImage(ready!.zip, fileName))
           : downloadImage(ready!.zip, fileName)
       }
-      className={className}
+      className="tag-button"
     >
       Tải {count} ảnh lẻ
     </button>

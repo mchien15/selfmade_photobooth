@@ -5,6 +5,7 @@ import type { SeasonPack } from '../contracts'
 import type { CaptureSessionState } from '../session/capture-session'
 import { DownloadAllButton } from '../share/download-all-button'
 import { SaveButtons } from '../share/save-buttons'
+import { Sparkle } from '../ui/sparkle'
 import { useSheet } from '../ui/use-sheet'
 
 interface Props {
@@ -55,13 +56,15 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
           </div>
         </div>
       </section>
-      <aside className="flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
+      <aside className="relative flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
+        <Sparkle className="right-6 top-4 size-5 max-lg:hidden" />
+        <Sparkle className="right-14 top-12 size-3 max-lg:hidden" />
         <h1 className="sr-only">Lưu ảnh</h1>
         {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
         <DownloadAllButton kept={kept} discarded={discarded} frame={frame} settings={settings} backdrop={backdrop} env={env} />
         <div className="flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={onBack} className="rounded-full border border-line bg-surface px-5 py-2.5">Quay lại chỉnh</button>
-          <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
+          <button type="button" onClick={onBack} className="link-button">Quay lại chỉnh <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
         </div>
       </aside>
       </div>

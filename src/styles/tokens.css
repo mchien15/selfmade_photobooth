@@ -1,16 +1,15 @@
-/* Soft Korean booth kiosk: warm off-white ground, cream panels, cocoa ink, a rose tint for selected states and one cherry for live marks.
+/* Warm paper kiosk: cream paper ground, cream panels with hairline edges, cocoa ink, a milky-pink tint with a dusty rosewood ring for selected states, gold for sparse stars.
    --accent is the cocoa used by the one primary button per screen; the Noel season no longer recolours it. */
 :root {
-  --bg: #fdfaf6;
-  --surface: #f5eee6;
+  --bg: #fbf6ee;
+  --surface: #f4ebdf;
   --text: #3b2a26;
   --muted: #735f59;
   --accent: #3b2a26;
   --accent-text: #fffaf5;
-  --cherry: #e8365d;
-  --line: #eadfd6;
-  --rose: #fbe1e6;
-  --rose-ring: #cf5f78;
+  --line: #e3d5c5;
+  --rose: #f6e2de;
+  --rose-ring: #b35a6b;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
 }
@@ -22,13 +21,12 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
-  --color-cherry: var(--cherry);
   --color-line: var(--line);
   --color-rose: var(--rose);
   --color-rose-ring: var(--rose-ring);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
-  --font-display: 'Lexend Variable', system-ui, sans-serif;
-  --font-sans: 'Lexend Variable', system-ui, sans-serif;
+  --font-display: 'Playfair Display Variable', 'Times New Roman', serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-script: 'Charm', cursive;
 }

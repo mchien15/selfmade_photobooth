@@ -19,8 +19,7 @@ const pairs: [string, string, number][] = [
   ['accent-text', 'accent', 4.5],
   ['rose-ring', 'bg', 3],
   ['rose-ring', 'surface', 3],
-  ['cherry', 'bg', 3],
-  ['cherry', 'surface', 3],
+  ['rose-ring', 'rose', 3],
   ['gold', 'bg', 3],
 ]
 

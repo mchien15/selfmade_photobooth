@@ -73,7 +73,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">
-              <h2 id="frame-label" className="font-semibold">Khung</h2>
+              <h2 id="frame-label" className="section-label">Khung</h2>
               <OptionList
                 label="Khung"
                 options={frameOptions(sameCount)}
@@ -88,7 +88,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           )}
           {frame.colorways.length > 1 && (
             <section className="flex flex-col gap-2">
-              <h2 className="font-semibold">Màu khung</h2>
+              <h2 className="section-label">Màu khung</h2>
               <OptionList
                 label="Màu khung"
                 options={frame.colorways.map((c) => ({ id: c.id, label: c.name }))}
@@ -99,7 +99,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           )}
           <FieldInputs fields={frame.fields ?? []} values={settings.fieldValues} onChange={(id, value) => dispatch({ type: 'set-field', id, value })} />
           <section className="flex flex-col gap-2">
-            <h2 className="font-semibold">Màu ảnh</h2>
+            <h2 className="section-label">Màu ảnh</h2>
             <OptionList
               label="Màu ảnh"
               options={presetOptions()}
@@ -123,7 +123,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           </section>
           <StickerTray stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
           <section className="flex flex-col gap-1">
-            <h2 className="font-semibold">Chụp lại một ô</h2>
+            <h2 className="section-label">Chụp lại một ô</h2>
             <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>
             <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
@@ -132,7 +132,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="rounded-full bg-accent px-6 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
             Xong, lưu ảnh
           </button>
-          <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
+          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
         </div>
       </aside>
       </div>

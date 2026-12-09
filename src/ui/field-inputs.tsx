@@ -8,7 +8,7 @@ export function FieldInputs({ fields, values, onChange }: { fields: FrameField[]
       {fields.map((f) =>
         f.kind === 'choice' ? (
           <div key={f.id} className="flex flex-col gap-2">
-            <h2 className="font-semibold">{f.label}</h2>
+            <h2 className="section-label">{f.label}</h2>
             <OptionList
               label={f.label}
               options={(f.options ?? []).map((o) => ({ id: o, label: o }))}
@@ -18,7 +18,7 @@ export function FieldInputs({ fields, values, onChange }: { fields: FrameField[]
           </div>
         ) : (
           <label key={f.id} className="flex flex-col gap-2">
-            <span className="font-semibold">{f.label}</span>
+            <span className="section-label">{f.label}</span>
             <input
               type="text"
               value={values[f.id] ?? ''}
