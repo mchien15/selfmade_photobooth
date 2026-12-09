@@ -1,0 +1,57 @@
+{
+  "id": "oval-lace-bow",
+  "name": "Ren bầu dục & nơ",
+  "width": 1200,
+  "height": 1600,
+  "slots": [
+    {
+      "x": 240,
+      "y": 290,
+      "width": 720,
+      "height": 960,
+      "shape": "oval"
+    }
+  ],
+  "texts": [
+    {
+      "content": "Merry Christmas",
+      "x": 600,
+      "y": 1445,
+      "font": "Festive",
+      "size": 130,
+      "colorKey": "lace",
+      "align": "center",
+      "maxWidth": 1000
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1540,
+      "font": "Be Vietnam Pro",
+      "size": 48,
+      "colorKey": "lace",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "cocoa",
+      "name": "Socola",
+      "colors": {
+        "paper": "#4A2C22",
+        "lace": "#F3E8D6",
+        "bow": "#E88AA0"
+      }
+    },
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#6B1A1E",
+        "lace": "#EAD7BE",
+        "bow": "#FFF4E6"
+      }
+    }
+  ],
+  "suggestedPresetId": "rosy-bright"
+}
