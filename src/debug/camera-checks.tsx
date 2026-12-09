@@ -86,6 +86,18 @@ export function CameraChecks() {
             </a>
           </li>
         ))}
+        <li>
+          <a
+            className="underline"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault()
+              window.open(buildEscapeUrl(ESCAPE_TRIES[0][1], page()) ?? '', '_blank')
+            }}
+          >
+            x-safari-https via window.open (iOS)
+          </a>
+        </li>
       </ul>
       <div className="mt-2">
         <PhotoUpload onPhotos={(p) => setUploaded(`${p.length} ảnh ${p.map((b) => `${b.width}×${b.height}`).join(', ')}`)} />

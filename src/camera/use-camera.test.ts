@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openStream } from './use-camera'
+import { openCurrent, openStream } from './use-camera'
 
 const fakeStream = (log: string[], name: string) =>
   ({ getTracks: () => [{ stop: () => log.push(`stop ${name}`) }] }) as unknown as MediaStream
@@ -29,5 +29,21 @@ describe('openStream', () => {
     })
     await openStream(null, { facingMode: 'user' })
     expect(calls).toEqual([{ facingMode: 'user' }, true])
+  })
+})
+
+describe('openCurrent', () => {
+  it('stops new tracks when stop() ran during getUserMedia', async () => {
+    const log: string[] = []
+    const gen = { current: 0 }
+    let release: () => void = () => {}
+    vi.stubGlobal('navigator', {
+      mediaDevices: { getUserMedia: () => new Promise((r) => (release = () => r(fakeStream(log, 'late')))) },
+    })
+    const pending = openCurrent(gen, null, { facingMode: 'user' })
+    gen.current++ // stop() or unmount
+    release()
+    expect(await pending).toBeNull()
+    expect(log).toEqual(['stop late'])
   })
 })

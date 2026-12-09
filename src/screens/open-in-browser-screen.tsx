@@ -24,7 +24,16 @@ export function OpenInBrowserScreen({
       <h1 className="mb-2 text-xl font-semibold">Mở bằng trình duyệt</h1>
       <p className="mb-4">Camera không chạy được trong ứng dụng này{app}. Hãy mở trang bằng Safari hoặc Chrome.</p>
       {environment.escapeUrl ? (
-        <a href={environment.escapeUrl} className="mb-3 block rounded bg-accent px-4 py-2 text-accent-text">
+        <a
+          href={environment.escapeUrl}
+          onClick={(e) => {
+            // Facebook and Threads on iOS only follow x-safari-https through window.open.
+            if (environment.escapeUrl?.startsWith('x-safari-')) {
+              e.preventDefault()
+              window.open(environment.escapeUrl, '_blank')
+            }
+          }}
+          className="mb-3 block rounded bg-accent px-4 py-2 text-accent-text">
           Mở bằng {environment.os === 'ios' ? 'Safari' : 'Chrome'}
         </a>
       ) : (

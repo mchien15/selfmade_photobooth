@@ -18,6 +18,19 @@ export async function openStream(previous: MediaStream | null, video: MediaTrack
   }
 }
 
+/** Like openStream, but if `generation` moved on while waiting (stop() or unmount), stops the new tracks and returns null. */
+export async function openCurrent(
+  generation: { current: number },
+  previous: MediaStream | null,
+  video: MediaTrackConstraints,
+): Promise<MediaStream | null> {
+  const id = generation.current
+  const next = await openStream(previous, video)
+  if (id === generation.current) return next
+  next.getTracks().forEach((t) => t.stop())
+  return null
+}
+
 /** `onError` receives the raw error (the /debug page prints its name). */
 export function useCamera(options: { onError?: (error: unknown) => void } = {}): {
   stream: MediaStream | null
@@ -34,6 +47,7 @@ export function useCamera(options: { onError?: (error: unknown) => void } = {}):
   const [error, setError] = useState<CameraErrorKind | null>(null)
   const current = useRef<MediaStream | null>(null)
   const starting = useRef(false)
+  const generation = useRef(0)
   const onError = useRef(options.onError)
   onError.current = options.onError
 
@@ -45,7 +59,8 @@ export function useCamera(options: { onError?: (error: unknown) => void } = {}):
     try {
       const old = current.current
       current.current = null
-      const next = await openStream(old, video)
+      const next = await openCurrent(generation, old, video)
+      if (!next) return
       current.current = next
       setStream(next)
       setStatus('live')
@@ -84,11 +99,18 @@ export function useCamera(options: { onError?: (error: unknown) => void } = {}):
   }, [stream])
 
   // Release the camera when the screen unmounts.
-  useEffect(() => () => current.current?.getTracks().forEach((t) => t.stop()), [])
+  useEffect(
+    () => () => {
+      generation.current++
+      current.current?.getTracks().forEach((t) => t.stop())
+    },
+    [],
+  )
 
   const start = useCallback(() => open({ ...IDEAL_SIZE, facingMode: 'user' }), [open])
   const switchDevice = useCallback((deviceId: string) => open({ ...IDEAL_SIZE, deviceId: { exact: deviceId } }), [open])
   const stop = useCallback(() => {
+    generation.current++
     current.current?.getTracks().forEach((t) => t.stop())
     current.current = null
     setStream(null)
