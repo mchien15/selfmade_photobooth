@@ -29,7 +29,7 @@
 .field[data-theme='pine'] { --field: #2f4a3a; --ink: #f3e7d3; --btn: #f3e7d3; --btn-ink: #2f4a3a; --btn-sh: 0 8px 22px rgb(0 15 8 / 0.3); --grain: 0.18; --vig: 0.34; --lift: 0.05; --sh: 0.42; --tshadow: 0 2px 10px rgb(0 20 10 / 0.25); --bk: 255 214 150; --bk1: 0.08; --bk2: 0.24; --glint: #f6e3b8; --glow: rgb(255 230 180 / 0.5); }
 
 /* Corner decor hangs past the page edge; a phone must not widen its layout for it (clip, not hidden, keeps sticky bars working). */
-main[data-theme] { overflow-x: clip; }
+:where(main[data-theme]) { position: relative; overflow-x: clip; } /* :where keeps .scene's position: fixed in charge */
 
 /* Flow screens (capture, review): the tools sit on cream paper cards, the header on the field. */
 html[data-theme] .stage-panel,

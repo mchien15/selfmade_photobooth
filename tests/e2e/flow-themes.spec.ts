@@ -7,6 +7,26 @@ const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buff
 type Box = { x: number; y: number; width: number; height: number }
 const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 const boxes = async (loc: Locator) => (await Promise.all((await loc.all()).map((l) => l.boundingBox()))).filter((b): b is Box => !!b)
+/** Result is a fixed scene: it never scrolls, so check that the lockup and both links sit fully inside the viewport. */
+async function expectLockupInView(page: Page) {
+  const vp = page.viewportSize()!
+  const inView = (b: Box | null, what: string) => {
+    expect(b, what).not.toBeNull()
+    expect(b!.x, what).toBeGreaterThanOrEqual(0)
+    expect(b!.y, what).toBeGreaterThanOrEqual(0)
+    expect(b!.x + b!.width, what).toBeLessThanOrEqual(vp.width)
+    expect(b!.y + b!.height, what).toBeLessThanOrEqual(vp.height)
+  }
+  inView(await page.locator('.scene-hero').boundingBox(), 'lockup')
+  inView(await page.locator('.scene-actions [data-primary="true"]').boundingBox(), 'primary action')
+  inView(await page.getByRole('button', { name: /Chụp bộ mới/ }).boundingBox(), 'new set link')
+  inView(await page.getByRole('button', { name: /Quay lại chỉnh/ }).boundingBox(), 'back link')
+}
+/** On result the decor is `.deco` (scene), never over a button or a link. */
+async function expectDecorClearOfActions(page: Page) {
+  const actions = await boxes(page.locator('button:visible'))
+  for (const d of await boxes(page.locator('.deco'))) for (const a of actions) expect(overlap(d, a), JSON.stringify({ d, a })).toBe(false)
+}
 const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)
 
 async function openCapture(page: Page, theme: string) {
@@ -61,9 +81,8 @@ for (const theme of THEMES) {
 
   test(`${theme} result puts the guest strip in the scene`, async ({ page }) => {
     await openResult(page, theme)
-    expect(await noPageScroll(page)).toBe(true)
-    // The laptop lockup (greeting, date, actions, links) fits without an inner scroll.
-    if ((page.viewportSize()?.width ?? 0) >= 1024) expect(await page.locator('.scene-hero').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true)
+    await expectLockupInView(page)
+    await expectDecorClearOfActions(page)
     const strip = (await page.getByRole('img', { name: 'Ảnh đã in' }).boundingBox())!
     const vp = page.viewportSize()!
     expect(strip.y).toBeGreaterThanOrEqual(0)
@@ -92,7 +111,7 @@ test.describe('other frames', () => {
       test(`${theme} result fits the ${f.name} frame`, async ({ page }, info) => {
         test.skip(info.project.name === 'laptop-1366', 'two sizes are enough')
         await openResult(page, theme, f.frame, f.shots)
-        expect(await noPageScroll(page)).toBe(true)
+        await expectLockupInView(page)
         const img = page.getByRole('img', { name: 'Ảnh đã in' })
         const [w, h, nw, nh] = await img.evaluate((e: HTMLImageElement) => [e.offsetWidth, e.offsetHeight, e.naturalWidth, e.naturalHeight])
         expect(w / h).toBeCloseTo(nw / nh, 1)
@@ -114,10 +133,8 @@ test.describe('short phone', () => {
     test(`${theme} result shows the primary action at 390x664`, async ({ page }, info) => {
       test.skip(info.project.name !== 'iphone', 'one phone project is enough')
       await openResult(page, theme)
-      expect(await noPageScroll(page)).toBe(true)
-      const download = (await page.locator('.scene-actions [data-primary="true"]').boundingBox())!
-      expect(download.y + download.height).toBeLessThanOrEqual(664)
-      await expectCornerClear(page)
+      await expectLockupInView(page)
+      await expectDecorClearOfActions(page)
     })
   }
 })
@@ -219,4 +236,34 @@ test.describe('gift ribbons clear of the strip', () => {
       }
     })
   }
+})
+
+test.describe('compose failure', () => {
+  for (const theme of THEMES) {
+    test(`${theme} result error text is readable on the strip`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+      // The JPEG export is the last compose step; with no blob the result shows its error state.
+      await page.addInitScript(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null) } })
+      await openReview(page, theme)
+      await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+      const alert = page.getByRole('alert')
+      await expect(alert).toBeVisible({ timeout: 15000 })
+      const { fg, bg } = await alert.evaluate((a) => {
+        const rgb = (s: string) => s.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number)
+        return { fg: rgb(getComputedStyle(a.querySelector('p')!).color), bg: rgb(getComputedStyle(a.closest('.strip-wrap')!).backgroundColor) }
+      })
+      expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+})
+
+test('screen light on a phone does not widen the page while the countdown runs', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'one phone project is enough')
+  await openCapture(page, 'paper')
+  await page.getByRole('radio', { name: '10 giây' }).click()
+  await page.getByText('Đèn màn hình').click()
+  await page.getByRole('button', { name: /^Chụp/ }).click()
+  await expect(page.locator('main.bg-screen-light')).toBeVisible()
+  // innerWidth would grow with a widened layout on mobile, so compare with the real device width.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 })

@@ -67,12 +67,11 @@ test.describe('reduced motion', () => {
 
   test('reduced motion stops season animations on capture and sparkle', async ({ page }, info) => {
     test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
-    await page.goto('/?season=noel&theme=paper')
+    await page.goto('/?season=noel&theme=pine') // pine has the swaying mistletoe corner
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
-    const seasonRunning = () =>
-      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.closest('[data-season-snow]')).length)
-    expect(await seasonRunning()).toBe(0)
+    const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+    expect(await running()).toBe(0)
     await shoot(page)
     await expect(page.locator('.flash')).toBeAttached({ timeout: 8000 })
     await expect(page.locator('[data-season-sparkle]')).toHaveCount(0)

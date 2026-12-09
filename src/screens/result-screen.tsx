@@ -64,7 +64,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
       {ready && url && <img src={url} alt="Ảnh đã in" className="size-full" />}
       {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang ghép ảnh...</p>}
       {sheet.status === 'error' && (
-        <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
+        <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center text-text">
           <div>
             <p>Không in được ảnh, thử lại</p>
             <button type="button" onClick={retry} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
