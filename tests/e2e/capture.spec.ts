@@ -155,3 +155,25 @@ test('strip fills as shots are taken', async ({ page }, info) => {
   await expect(page.getByText('Ảnh 2/4')).toBeVisible()
   await expect(current).toContainText('Chụp ảnh')
 })
+
+test('Space while a shot is being taken starts no countdown', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await page.addInitScript(() => {
+    const original = window.createImageBitmap.bind(window)
+    // A slow capture keeps the "taking" window open long enough to hit it.
+    window.createImageBitmap = (async (...args: unknown[]) => {
+      await new Promise((r) => setTimeout(r, 2500))
+      return (original as (...a: unknown[]) => Promise<ImageBitmap>)(...args)
+    }) as typeof window.createImageBitmap
+  })
+  await openCapture(page)
+  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.getByRole('button', { name: /^Chụp$/ }).click()
+  const live = page.locator('[aria-live=assertive]')
+  await expect(live).toContainText('1')
+  await expect(live).toHaveText('') // count is over, the photo is still being taken
+  await page.locator('body').click({ position: { x: 1, y: 1 } }) // Space on a focused button does not reach the shortcut
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeVisible({ timeout: 8000 })
+  expect(await live.textContent()).toBe('') // no retry: a second countdown would be counting down right now
+})

@@ -74,6 +74,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const env = useMemo(() => detectBrowserEnvironment(), [])
   const camera = useCamera()
   const [count, setCount] = useState<number | null>(null)
+  // True from the end of the countdown until the shot is stored: no new countdown may start in that gap.
+  const [taking, setTaking] = useState(false)
   const [flashKey, setFlashKey] = useState(0)
   const [screenLight, setScreenLight] = useStoredFlag('screenLight', false)
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
@@ -209,21 +211,26 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   }, [pipeline, particles, size])
 
   async function takeShot() {
-    const video = videoRef.current!
-    if (video.readyState < 2 || !video.videoWidth) return
-    const image = await createImageBitmap(video).catch(() => null)
-    if (!image) return
-    setFlashKey((k) => k + 1)
-    dispatch({
-      type: 'capture',
-      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
-    })
+    try {
+      const video = videoRef.current!
+      if (video.readyState < 2 || !video.videoWidth) return
+      const image = await createImageBitmap(video).catch(() => null)
+      if (!image) return
+      setFlashKey((k) => k + 1)
+      dispatch({
+        type: 'capture',
+        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
+      })
+    } finally {
+      setTaking(false)
+    }
   }
 
   useEffect(() => {
     if (count === null) return
     if (count === 0) {
       setCount(null)
+      setTaking(true)
       void takeShot()
       return
     }
@@ -232,7 +239,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeShot reads the latest render on purpose
   }, [count])
 
-  const idle = camera.status === 'live' && count === null && !tipOpen
+  const idle = camera.status === 'live' && count === null && !taking && !tipOpen
   // On phones the decision screen is just the photo, the strip and two buttons.
   const hideWhenPending = pending === null ? '' : 'max-lg:hidden'
   const canShoot = idle && pending === null
