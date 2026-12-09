@@ -64,6 +64,7 @@ async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: numb
   ctx.save()
   clipSlot(ctx, slot)
   ctx.drawImage(photo, slot.x, slot.y, slot.width, slot.height)
+  photo.width = 0 // exportImage's canvas is never reused: free it now
   if (shot.particles) {
     ctx.translate(slot.x, slot.y)
     drawParticleSnapshot(ctx, { width: slot.width, height: slot.height }, shot.particles, 'front')

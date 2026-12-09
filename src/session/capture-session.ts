@@ -124,6 +124,11 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     }
     case 'add-photos': {
       const queue = [...action.shots]
+      // Retaking with every slot filled: the photo replaces the selected slot.
+      if (!state.shots.includes(null)) {
+        const first = queue[0]
+        return first ? withShots(state, state.shots.map((s, k) => (k === state.activeShotIndex ? { ...first, shotIndex: k } : s))) : state
+      }
       return withShots(
         state,
         state.shots.map((s, k) => s ?? (queue.length ? { ...queue.shift()!, shotIndex: k } : null)),

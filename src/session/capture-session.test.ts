@@ -108,3 +108,12 @@ describe('review edits settings and restarts', () => {
     expect(state.settings.glow).toBe(true)
   })
 })
+
+it('an uploaded photo replaces the retaken slot when no slot is free', () => {
+  const full = run(createInitialState(strip3), ...[1, 2, 3].map(() => ({ type: 'capture', shot: shot() }) as const))
+  const photo = { ...shot(9), image: { id: "new" } as unknown as ImageBitmap }
+  const state = run(full, { type: 'retake', index: 1 }, { type: 'add-photos', shots: [photo] })
+  expect(state.step).toBe('review')
+  expect(state.shots[1]!.image).toBe(photo.image)
+  expect(state.shots[0]).toBe(full.shots[0])
+})

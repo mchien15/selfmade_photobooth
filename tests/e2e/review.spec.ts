@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Three small colored PNGs, so the flow runs without waiting for countdowns. */
+/** Small colored PNGs (the first frame needs four), so the flow runs without waiting for countdowns. */
 async function photos(page: Page, count: number) {
   const urls = await page.evaluate((n) => {
     return Array.from({ length: n }, (_, i) => {
@@ -22,7 +22,7 @@ async function openReview(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeVisible()
-  await page.locator('input[type=file]').setInputFiles(await photos(page, 3))
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
   await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
 }
 
@@ -74,7 +74,10 @@ test('retakes one slot from review', async ({ page, isMobile }) => {
   await openReview(page)
   await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
   await expect(page.getByRole('button', { name: 'Chụp lại ô 2' })).toHaveAttribute('aria-current', 'true')
-  await expect(page.locator('[data-filled="true"]')).toHaveCount(3) // the other slots are kept
+  await expect(page.locator('[data-filled="true"]')).toHaveCount(4) // the other slots are kept
+  await page.locator('input[type=file]').setInputFiles((await photos(page, 1)).slice(0, 1)) // upload replaces the retaken slot
+  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
+  await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
   if (isMobile) return // the fake camera does not play on the iPhone project
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
@@ -112,4 +115,14 @@ test('?nowebgl gives basic mode', async ({ page }) => {
   await expect(page.getByRole('slider')).toHaveCount(0)
   await expect(page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio')).toHaveCount(1)
   await expect(page.getByRole('radio', { name: 'Phòng thật' })).toBeVisible()
+})
+
+test.describe('in-app browser', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo' })
+  test('new set returns to the upload screen', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
+    await page.getByRole('button', { name: 'Chụp bộ mới' }).click()
+    await expect(page.getByRole('heading', { name: 'Mở bằng trình duyệt' })).toBeVisible()
+  })
 })

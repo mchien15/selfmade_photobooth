@@ -19,8 +19,10 @@ function loadPacks() {
   return orderPacks(contentPacks(), season)
 }
 
+const startStep = (): Step => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start')
+
 export function App() {
-  const [step, setStep] = useState<Step>(() => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start'))
+  const [step, setStep] = useState<Step>(startStep)
   const [packs] = useState(loadPacks)
   const [date, setDate] = useState(() => new Date())
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
@@ -34,7 +36,7 @@ export function App() {
   const restart = () => {
     dispatch({ type: 'restart' })
     setDate(new Date())
-    setStep('session')
+    setStep(detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'session') // no camera in in-app browsers
   }
   // In-app browsers have no camera: photos picked on the open-in-browser screen go straight into the session.
   const addPhotos = (photos: ImageBitmap[]) => {

@@ -220,7 +220,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   })
 
   async function addPhotos(photos: ImageBitmap[]) {
-    const free = shots.filter((s) => !s).length
+    // All slots filled means a retake: one photo replaces the selected slot.
+    const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
     const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
