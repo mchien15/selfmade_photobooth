@@ -1,0 +1,112 @@
+{
+  "id": "letter-to-santa",
+  "name": "Thư gửi Santa",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 110,
+      "y": 290,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 0
+    },
+    {
+      "x": 110,
+      "y": 656,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 1
+    },
+    {
+      "x": 110,
+      "y": 1022,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 2
+    },
+    {
+      "x": 110,
+      "y": 1388,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 3
+    },
+    {
+      "x": 650,
+      "y": 290,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 0
+    },
+    {
+      "x": 650,
+      "y": 656,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 1
+    },
+    {
+      "x": 650,
+      "y": 1022,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 2
+    },
+    {
+      "x": 650,
+      "y": 1388,
+      "width": 440,
+      "height": 330,
+      "shotIndex": 3
+    }
+  ],
+  "texts": [
+    {
+      "content": "From. Santa Claus",
+      "x": 110,
+      "y": 175,
+      "font": "Great Vibes",
+      "size": 100,
+      "colorKey": "red",
+      "align": "left",
+      "maxWidth": 700
+    },
+    {
+      "content": "MERRY CHRISTMAS",
+      "x": 600,
+      "y": 1004,
+      "font": "Yeseva One",
+      "size": 44,
+      "colorKey": "blue",
+      "align": "center",
+      "rotation": -90,
+      "maxWidth": 1000
+    }
+  ],
+  "colorways": [
+    {
+      "id": "grey",
+      "name": "Kem xám",
+      "colors": {
+        "paper": "#DCD6CC",
+        "red": "#B3262E",
+        "blue": "#2A4F8F",
+        "stamp": "#FBF6EA",
+        "green": "#4C6B45"
+      }
+    },
+    {
+      "id": "pink",
+      "name": "Hồng",
+      "colors": {
+        "paper": "#F2D6D6",
+        "red": "#C03A4A",
+        "blue": "#7A9CC6",
+        "stamp": "#FFF6F3",
+        "green": "#7A9A6A"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}
