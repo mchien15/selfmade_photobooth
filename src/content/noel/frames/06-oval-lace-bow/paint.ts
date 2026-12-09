@@ -36,8 +36,10 @@ const painter: FramePainter = {
     ctx.ellipse(cx, cy, rx - 18, ry - 18, 0, 0, Math.PI * 2)
     ctx.stroke()
   },
-  paintOverlay(ctx, { size, colors, images }) {
-    drawSatinBow(ctx, images?.bow, size.width / 2, 215, 300, colors.bow)
+  paintOverlay(ctx, { size, slots, colors, images }) {
+    // tails end on the lace band, 8px inside the photo at most
+    const w = 240
+    drawSatinBow(ctx, images?.bow, size.width / 2, slots[0].y + 8 - (w * 539) / 960, w, colors.bow)
     for (const [x, y, r] of [[120, 160, 30], [1090, 300, 22], [150, 1250, 26], [1070, 1230, 32]]) drawStar4(ctx, x, y, r, colors.lace)
   },
 }
