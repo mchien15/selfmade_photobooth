@@ -40,7 +40,7 @@
 }
 @keyframes sleigh-fly {
   from { transform: translateX(-130%); }
-  to { transform: translateX(100vw); }
+  to { transform: translateX(calc(100vw + 30%)); }
 }
 @keyframes sleigh-bob {
   from { transform: translateY(-3px); }

@@ -32,7 +32,9 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   const [url, setUrl] = useState<string>()
   const ready = sheet.status === 'ready' && sheet.blob ? sheet : null
 
-  useEffect(() => window.scrollTo(0, 0), []) // the review page may have been scrolled; the result starts at the top
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, []) // the review page may have been scrolled; the result starts at the top
   useEffect(() => {
     if (!ready?.blob) return
     const u = URL.createObjectURL(ready.blob)
