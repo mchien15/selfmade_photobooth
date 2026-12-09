@@ -70,7 +70,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
 
       <aside className="flex min-h-0 flex-col border-line lg:border-l">
         <div className="flex min-h-0 flex-1 flex-col gap-5 p-4 lg:overflow-y-auto">
-          <h1 className="font-display text-2xl">Chỉnh ảnh</h1>
+          <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">
               <h2 id="frame-label" className="font-semibold">Khung</h2>
@@ -116,7 +116,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             )}
             {isNoel && (
               <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })}
-                className={`self-start rounded-full border px-4 py-1.5 text-sm ${settings.glow ? 'border-accent bg-accent text-accent-text' : 'border-line bg-surface'}`}>
+                className="pill self-start bg-surface">
                 Đèn lung linh
               </button>
             )}

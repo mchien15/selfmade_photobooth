@@ -56,7 +56,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
         </div>
       </section>
       <aside className="flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
-        <h1 className="font-display text-2xl">Ảnh của bạn đây</h1>
+        <h1 className="sr-only">Lưu ảnh</h1>
         {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
         <DownloadAllButton kept={kept} discarded={discarded} frame={frame} settings={settings} backdrop={backdrop} env={env} />
         <div className="flex flex-wrap justify-center gap-3">

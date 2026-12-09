@@ -37,7 +37,6 @@ type TabId = (typeof TABS)[number]['id']
 
 // Cards: three columns beside the camera on laptops, one scrolling row on phones.
 const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
-const PILL = 'relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg px-4 text-sm has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text'
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
   const [value, setValue] = useState(() => {
@@ -334,13 +333,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   )}
                 </div>
               </div>
-              <p className="absolute left-3 top-3 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-text tabular-nums lg:left-5 lg:top-5 lg:text-base">
+              <p className="absolute left-3 top-3 rounded-full bg-bg px-3.5 py-1.5 text-sm font-semibold tabular-nums lg:left-5 lg:top-5 lg:text-base">
                 Ảnh {Math.min(activeShotIndex + 1, shots.length)}/{shots.length}
               </p>
               <div role="radiogroup" aria-label="Đếm ngược" className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-bg p-1 text-sm lg:right-5 lg:top-5">
                 <span className="px-2 font-semibold max-sm:hidden">Hẹn giờ</span>
                 {COUNTDOWNS.map((n) => (
-                  <label key={n} className="relative cursor-pointer rounded-full px-2.5 py-1 tabular-nums has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-text">
+                  <label key={n} className="relative cursor-pointer rounded-full px-2.5 py-1 tabular-nums has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-text">
                     <input type="radio" name="countdown" aria-label={`${n} giây`} checked={settings.countdownSeconds === n} onChange={() => dispatch({ type: 'set-countdown', seconds: n })} className="input-cover" />
                     {n}s
                   </label>
@@ -351,12 +350,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div className={`flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
-              <label className={PILL}>
+            <div className={`-m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
+              <label className="pill">
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật gương
               </label>
-              <label className={PILL}>
+              <label className="pill">
                 <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="input-cover" />
                 Đèn màn hình
               </label>
@@ -374,7 +373,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           </div>
           <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
             {TABS.map((t) => (
-              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+              <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
                 {t.label}
               </label>
@@ -422,7 +421,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                 )}
                 {smoothingDeferred && !colorOnly && <p role="status" className="text-sm text-muted">Làm mịn sau khi chụp</p>}
                 {isNoel && (
-                  <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })} className={`h-10 self-start rounded-full px-4 text-sm ${settings.glow ? 'bg-accent text-accent-text' : 'bg-surface'}`}>
+                  <button type="button" aria-pressed={settings.glow} onClick={() => dispatch({ type: 'set-glow', glow: !settings.glow })} className="pill self-start bg-surface">
                     Đèn lung linh
                   </button>
                 )}

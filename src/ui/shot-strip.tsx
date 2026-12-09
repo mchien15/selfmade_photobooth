@@ -26,7 +26,7 @@ export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: Fram
       {shots.map((shot, i) => {
         const aspect = slotAspect(frame, i)
         return (
-          <li key={i} className="w-20 shrink-0">
+          <li key={i} className="shrink-0">
             <button
               type="button"
               data-filled={shot ? 'true' : 'false'}
@@ -34,9 +34,9 @@ export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: Fram
               aria-current={i === activeIndex}
               onClick={() => onSelect(i)}
               style={{ aspectRatio: aspect }}
-              className={`relative block w-full overflow-hidden rounded-xl bg-surface ${i === activeIndex ? 'outline-3 outline-cherry' : ''}`}
+              className={`relative block h-[52px] overflow-hidden rounded-lg bg-surface ${i === activeIndex ? 'outline-2 outline-cherry' : ''}`}
             >
-              {shot ? <Thumb shot={shot} aspect={aspect} /> : <span className="grid h-full place-items-center text-lg font-semibold text-muted">{i + 1}</span>}
+              {shot ? <Thumb shot={shot} aspect={aspect} /> : <span className="grid h-full place-items-center text-sm font-medium text-muted">{i + 1}</span>}
             </button>
           </li>
         )

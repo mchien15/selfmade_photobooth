@@ -79,14 +79,14 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
       <SeasonDecor place="start" />
       {inSeason && (
         <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
-          <p className="font-display text-2xl">Photobooth</p>
+          <p className="font-display text-xl font-medium tracking-tight">Photobooth</p>
         </header>
       )}
       <div className="flex justify-center rounded-[32px] bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
         <SampleStrip packs={packs} />
       </div>
       <div className="lg:order-1 lg:row-start-2">
-        <h1 className="font-display text-5xl font-bold leading-[1.05] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
+        <h1 className="font-display text-5xl font-semibold leading-[1.05] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
         <button
           type="button"
           onClick={onStart}

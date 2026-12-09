@@ -1,14 +1,16 @@
-/* "Korean booth kiosk": white ground, warm-grey panels, ink, and one cherry for live or selected marks only.
-   --accent is the ink used by primary buttons; the Noel season no longer recolours it. */
+/* Soft Korean booth kiosk: warm off-white ground, cream panels, cocoa ink, a rose tint for selected states and one cherry for live marks.
+   --accent is the cocoa used by the one primary button per screen; the Noel season no longer recolours it. */
 :root {
-  --bg: #ffffff;
-  --surface: #f2f2ef;
-  --text: #18181b;
-  --muted: #6b6b70;
-  --accent: #18181b;
-  --accent-text: #ffffff;
+  --bg: #fdfaf6;
+  --surface: #f5eee6;
+  --text: #3b2a26;
+  --muted: #735f59;
+  --accent: #3b2a26;
+  --accent-text: #fffaf5;
   --cherry: #e8365d;
-  --line: #e4e4df;
+  --line: #eadfd6;
+  --rose: #fbe1e6;
+  --rose-ring: #cf5f78;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
 }
@@ -22,6 +24,8 @@
   --color-accent-text: var(--accent-text);
   --color-cherry: var(--cherry);
   --color-line: var(--line);
+  --color-rose: var(--rose);
+  --color-rose-ring: var(--rose-ring);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
   --font-display: 'Lexend Variable', system-ui, sans-serif;

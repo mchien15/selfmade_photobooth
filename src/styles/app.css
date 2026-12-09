@@ -38,6 +38,13 @@ body {
   outline-offset: 2px;
 }
 
+/* Toggle and action pills: light on the cream panel (laptop) and on the page (phone); selected = soft rose tint with a thin ring. */
+@layer components {
+  .pill {
+    @apply relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg px-4 text-sm max-lg:bg-surface has-checked:bg-rose has-checked:ring-1 has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text aria-pressed:bg-rose aria-pressed:ring-1 aria-pressed:ring-rose-ring;
+  }
+}
+
 /* Preview box: on laptops the preview is as large as fits the height; on phones it is full width, capped by height. */
 .preview-frame,
 .strip-frame {
@@ -68,7 +75,7 @@ body {
 
 .countdown-number {
   animation: countdown-pop 0.9s ease-out;
-  text-shadow: 0 2px 24px rgb(24 24 27 / 0.35);
+  text-shadow: 0 2px 24px rgb(59 42 38 / 0.35);
 }
 .flash {
   animation: flash 0.35s ease-out forwards;
