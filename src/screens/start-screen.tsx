@@ -65,7 +65,7 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
       role="img"
       aria-label="Dải ảnh mẫu"
       style={{ aspectRatio: frame.width / frame.height }}
-      className="h-[34dvh] bg-bg shadow-md lg:h-[min(70dvh,600px)]"
+      className="h-[calc(48dvh-2rem)] bg-bg shadow-md lg:h-[min(70dvh,600px)]"
     >
       {shots && <Sheet frame={frame} shots={shots} />}
     </div>
@@ -75,17 +75,17 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
 export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: () => void }) {
   const inSeason = document.documentElement.dataset.season === 'noel'
   return (
-    <main className={`relative mx-auto grid min-h-dvh max-w-[1120px] items-center gap-6 overflow-hidden px-6 py-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:justify-center lg:gap-16 ${inSeason ? 'pt-20' : ''}`}>
+    <main className={`relative mx-auto grid min-h-dvh max-w-[1120px] content-start items-center gap-6 overflow-hidden px-6 pb-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:grid-rows-[4rem_1fr] lg:justify-center lg:gap-x-16 lg:gap-y-0 ${inSeason ? '' : 'pt-6 lg:pt-0'}`}>
       <SeasonDecor place="start" />
       {inSeason && (
-        <header className="absolute inset-x-0 top-0 flex h-16 items-center px-6">
+        <header className="flex h-16 items-center lg:col-span-2 lg:row-start-1">
           <p className="font-display text-2xl">Photobooth</p>
         </header>
       )}
-      <div className="flex justify-center rounded-[32px] bg-surface p-4 lg:order-2 lg:p-8">
+      <div className="flex justify-center rounded-[32px] bg-surface p-4 lg:order-2 lg:row-start-2 lg:p-8">
         <SampleStrip packs={packs} />
       </div>
-      <div className="lg:order-1">
+      <div className="lg:order-1 lg:row-start-2">
         <h1 className="font-display text-5xl font-bold leading-[1.05] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
         <button
           type="button"
