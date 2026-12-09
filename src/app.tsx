@@ -98,7 +98,7 @@ export function App() {
   })()
   return (
     <>
-      <SeasonLayer garland={step !== 'start'} />
+      <SeasonLayer />
       {screen}
     </>
   )

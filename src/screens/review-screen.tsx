@@ -9,8 +9,8 @@ import { FieldInputs } from '../ui/field-inputs'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
 import { frameOptions, presetOptions } from '../ui/thumbnails'
-import { SeasonDecor } from '../season/season-decor'
-import { StageScene } from '../season/scenery'
+import { CornerDecor } from '../season/corner-decor'
+import { currentTheme } from '../season/theme'
 import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
 import { useSheet } from '../ui/use-sheet'
 
@@ -47,16 +47,17 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   }, [sheet])
 
   const sameCount = frames.filter((f) => shotCount(f) === shotCount(frame))
+  const theme = currentTheme()
   const isNoel = packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main className="flex min-h-dvh flex-col lg:h-dvh">
-      <SeasonDecor place="sleigh" />
+    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${theme ? 'field' : ''}`}>
+      <CornerDecor place="page" />
       <AppHeader step={3} />
       <div className={STAGE_GRID}>
       <section className={STAGE_PANEL}>
+        <CornerDecor place="stage" />
         <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>
-          <StageScene />
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
             <canvas ref={canvasRef} aria-label="Ảnh xem trước" className="size-full" hidden={sheet.status !== 'ready'} />
             <StickerLayer sheetSize={{ width: frame.width, height: frame.height }} stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />

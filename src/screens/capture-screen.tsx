@@ -13,8 +13,10 @@ import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
-import { SeasonDecor } from '../season/season-decor'
+import { CornerDecor } from '../season/corner-decor'
+import { ShutterSparkle } from '../season/shutter-sparkle'
 import { SnowToggle } from '../season/snow-toggle'
+import { currentTheme } from '../season/theme'
 import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
 import { AppHeader } from '../ui/app-header'
@@ -287,14 +289,18 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const step = captureStepNumber(shots, count !== null)
   const activeTab = TABS.find((t) => t.id === tab)!
   const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
+  const theme = currentTheme()
   const isNoel = !!frame && packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : ''}`}>
+    // The screen light turns the whole page bright, so the field steps aside while it is on.
+    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : theme ? 'field' : ''}`}>
+      <CornerDecor place="page" />
       <AppHeader step={step} />
 
       <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-start'}`}>
         <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
+          <CornerDecor place="stage" />
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
               <StripProgress frame={frame} shots={shots} settings={settings} backdrop={backdrop} date={date} activeIndex={activeShotIndex} onSelect={retake} />
@@ -313,8 +319,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                 >
                   <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
                   <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
-                  <SeasonDecor place="preview" />
-                  <SeasonDecor place="shutter" burst={flashKey} />
+                  <ShutterSparkle burst={flashKey} />
                   <CountdownOverlay count={count} />
                   {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
                   {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Bấm Cho phép để bật camera</p>}
