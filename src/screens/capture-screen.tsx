@@ -15,7 +15,7 @@ import { createParticleField, particleSpecsFor } from '../particles/particle-fie
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { SeasonDecor } from '../season/season-decor'
 import { SnowToggle } from '../season/snow-toggle'
-import { captureStepNumber, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
+import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
@@ -68,7 +68,7 @@ interface Props {
 }
 
 export function CaptureScreen({ packs, session, dispatch }: Props) {
-  const { settings, shots, activeShotIndex } = session
+  const { settings, shots, activeShotIndex, pending } = session
   const env = useMemo(() => detectBrowserEnvironment(), [])
   const camera = useCamera()
   const [count, setCount] = useState<number | null>(null)
@@ -99,6 +99,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const backdropCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const segmenterRef = useRef<PersonSegmenter | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
@@ -107,8 +108,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
-  const live = useRef({ settings, aspect, particles, hasBackdrop })
-  live.current = { settings, aspect, particles, hasBackdrop }
+  const frozen = pending === null ? null : shots[pending]
+  const live = useRef({ settings, aspect, particles, hasBackdrop, frozen })
+  live.current = { settings, aspect, particles, hasBackdrop, frozen }
   streamRef.current = camera.stream
 
   // Camera is asked for only here, after the start screen's button was pressed.
@@ -176,7 +178,15 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       size,
       onSmoothingDeferred: () => setSmoothingDeferred(true),
       getInput: () => {
-        const { settings: s, aspect: a, hasBackdrop: withBackdrop } = live.current
+        const { settings: s, aspect: a, hasBackdrop: withBackdrop, frozen: shot } = live.current
+        // After a shot the loop keeps drawing that photo through the same pipeline, so the frozen view is what the strip gets.
+        if (shot) {
+          const size = { width: shot.image.width, height: shot.image.height }
+          return {
+            source: shot.image, sourceSize: size, crop: coverCrop(size, a), mirror: shot.mirror, presetId: s.presetId, smoothing: s.smoothing,
+            personMask: shot.mask, backdrop: backdropCanvasRef.current, glow: s.glow,
+          }
+        }
         const sourceSize = video.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : { width: 1280, height: 720 }
         if (withBackdrop && segmenterRef.current && video.readyState >= 2) {
           maskRef.current = segmenterRef.current.segment(video, performance.now()) ?? maskRef.current
@@ -204,7 +214,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     setFlashKey((k) => k + 1)
     dispatch({
       type: 'capture',
-      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot() },
+      shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
     })
   }
 
@@ -220,16 +230,35 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeShot reads the latest render on purpose
   }, [count])
 
-  const canShoot = camera.status === 'live' && count === null && !tipOpen
+  const idle = camera.status === 'live' && count === null && !tipOpen
+  // On phones the decision screen is just the photo, the strip and two buttons.
+  const hideWhenPending = pending === null ? '' : 'max-lg:hidden'
+  const canShoot = idle && pending === null
   const startCountdown = () => canShoot && setCount(settings.countdownSeconds)
   const retake = (index: number) => {
-    if (!canShoot) return
+    if (!idle) return
     dispatch({ type: 'retake', index })
     setCount(settings.countdownSeconds)
   }
+  // Chụp tiếp: keep the photo and start the next countdown, if a slot is left. Xong (no slot left) opens review.
+  const keep = () => {
+    if (pending === null) return
+    dispatch({ type: 'keep' })
+    if (shots.includes(null)) setCount(settings.countdownSeconds)
+  }
+  useEffect(() => {
+    if (pending === null) return
+    keepRef.current?.focus({ preventScroll: true })
+    stageRef.current?.scrollIntoView({ block: 'nearest' }) // the photo and the two buttons are on screen together
+  }, [pending])
   useShortcuts({
-    onShoot: startCountdown,
-    onCancel: () => setCount(null),
+    onShoot: pending === null ? startCountdown : keep,
+    onKeep: keep,
+    onCancel: () => {
+      if (count === null) return
+      setCount(null)
+      dispatch({ type: 'cancel-retake' })
+    },
     onRetake: () => {
       const target = retakeTarget(session)
       if (target !== null) retake(target)
@@ -240,8 +269,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // All slots filled means a retake: one photo replaces the selected slot.
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
+    const slots = freeSlots(session)
     const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
+      slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
       mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? null) : null,
@@ -271,7 +302,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         </ol>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6">
+      <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
         <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:bg-surface lg:p-5">
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
@@ -329,7 +360,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div className="flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible">
+            <div className={`flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
               <label className={PILL}>
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật gương
@@ -350,7 +381,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <h2 className="text-3xl font-semibold tracking-tight short:text-2xl">{activeTab.title}</h2>
             <p className="text-sm text-muted">{counts[tab]} {activeTab.unit}</p>
           </div>
-          <div role="radiogroup" aria-label="Nhóm lựa chọn" className="flex gap-1.5">
+          <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
             {TABS.map((t) => (
               <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
@@ -358,7 +389,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </label>
             ))}
           </div>
-          <div className="flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
+          <div className={`flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5 ${hideWhenPending}`}>
             {tab === 'frame' && (
               <OptionList
                 label="Khung"
@@ -407,17 +438,28 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-4 max-lg:justify-center">
-            <button
-              type="button"
-              disabled={!canShoot}
-              onClick={startCountdown}
-              className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
-            >
-              <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
-            </button>
-            <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
-          </div>
+          {pending === null ? (
+            <div className="flex shrink-0 items-center gap-4 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+              <button
+                type="button"
+                disabled={!canShoot}
+                onClick={startCountdown}
+                className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
+              >
+                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
+              </button>
+              <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
+              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-line bg-surface px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                Chụp lại
+              </button>
+              <button ref={keepRef} type="button" disabled={!idle} onClick={keep} className="h-14 rounded-full bg-accent px-6 text-lg font-semibold text-accent-text disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                {shots.includes(null) ? 'Chụp tiếp' : 'Xong'}
+              </button>
+            </div>
+          )}
         </aside>
       </div>
     </main>

@@ -60,6 +60,10 @@ FORM: Korean booth kiosk. In round 0 it was ranked 1 of 7 grounded candidates (p
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
+## Keep or retake (phase 19)
+
+After each camera shot the camera area freezes on that photo, drawn through the same pipeline as the strip. Two pills take the shutter's place: "Chụp lại" (light secondary) and "Chụp tiếp" (dark primary, focused; "Xong" on the last slot). Nothing advances on its own. Space/Enter = Chụp tiếp, R = Chụp lại. The buttons carry no helper text. On phones the row sticks to the bottom of the screen. Replaced photos are kept as JPEGs; the result screen's "Tải N ảnh đã chụp" saves every photo, kept and replaced.
+
 ## Unresolved
 - Whether the frame pick becomes its own step before shooting. For now step pill 1 is highlighted until the first shot starts.
 - Start, review and result screens follow in later phases, in this world.

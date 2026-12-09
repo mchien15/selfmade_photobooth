@@ -43,8 +43,8 @@ function clipSlot(ctx: Ctx2D, slot: FrameSlot) {
   ctx.clip()
 }
 
-async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: number, { settings, pipeline, backdrop }: ComposeInput) {
-  const px: Size = { width: Math.round(slot.width * k), height: Math.round(slot.height * k) }
+/** One shot with the session look (colour, backdrop, back particles) at `px`; the caller frees the canvas. Shared by the strip and the single-photo export. */
+export async function renderShotPhoto(shot: CapturedShot, px: Size, aspect: number, { settings, pipeline, backdrop }: Pick<ComposeInput, 'settings' | 'pipeline' | 'backdrop'>): Promise<HTMLCanvasElement> {
   const cached = backdrop && backdrop.id !== NO_BACKDROP ? await paintBackdrop(backdrop, px) : null
   // paintBackdrop's canvas is cached and shared with the preview: draw on a copy.
   let layer: HTMLCanvasElement | null = null
@@ -59,11 +59,18 @@ async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: numb
   const source = { width: shot.image.width, height: shot.image.height }
   const photo = pipeline!.exportImage(
     {
-      source: shot.image, sourceSize: source, crop: coverCrop(source, slot.width / slot.height), mirror: shot.mirror,
+      source: shot.image, sourceSize: source, crop: coverCrop(source, aspect), mirror: shot.mirror,
       presetId: settings.presetId, smoothing: settings.smoothing, personMask: shot.mask, backdrop: layer, glow: settings.glow,
     },
     px,
   )
+  if (layer) layer.width = 0 // release the pixels now: iOS has a small canvas memory budget
+  return photo
+}
+
+async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: number, input: ComposeInput) {
+  const px: Size = { width: Math.round(slot.width * k), height: Math.round(slot.height * k) }
+  const photo = await renderShotPhoto(shot, px, slot.width / slot.height, input)
   ctx.save()
   clipSlot(ctx, slot)
   ctx.drawImage(photo, slot.x, slot.y, slot.width, slot.height)
@@ -73,7 +80,6 @@ async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: numb
     drawParticleSnapshot(ctx, { width: slot.width, height: slot.height }, shot.particles, 'front')
   }
   ctx.restore()
-  if (layer) layer.width = 0 // release the pixels now: iOS has a small canvas memory budget
 }
 
 async function drawText(ctx: Ctx2D, t: FrameText, colors: Record<string, string>, values: Record<string, string>, date: Date) {

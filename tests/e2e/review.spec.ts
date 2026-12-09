@@ -75,13 +75,15 @@ test('retakes one slot from review', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
   await expect(page.getByRole('button', { name: 'Chụp lại ô 2' })).toHaveAttribute('aria-current', 'true')
   await expect(page.locator('[data-filled="true"]')).toHaveCount(4) // the other slots are kept
+  await expect(page.getByRole('button', { name: 'Chụp lại', exact: true })).toBeVisible() // the old photo waits for a decision
   await page.locator('input[type=file]').setInputFiles((await photos(page, 1)).slice(0, 1)) // upload replaces the retaken slot
   await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
   await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
   if (isMobile) return // the fake camera does not play on the iPhone project
   await page.getByRole('radio', { name: '3 giây' }).click()
-  await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
-  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible({ timeout: 8000 })
+  await page.getByRole('button', { name: 'Chụp lại', exact: true }).click()
+  await page.getByRole('button', { name: 'Xong', exact: true }).click({ timeout: 8000 }) // the shot freezes until confirmed
+  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
 })
 
 test('result exports jpeg once on enter', async ({ page }) => {
