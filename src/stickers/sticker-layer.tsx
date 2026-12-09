@@ -11,6 +11,8 @@ export interface StickerLayerProps {
 
 const MIN_SCALE = 0.05
 const MAX_SCALE = 1
+/** Handle and x button are 44 px (finger size) squares just outside the box, so they never cover the sticker. Center = HANDLE_GAP past the corner. */
+const HANDLE_GAP = 24
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 
 interface ItemProps {
@@ -49,14 +51,18 @@ function Item({ sticker: s, def, selected, layer, onSelect, onPatch, onRemove, o
     pointers.current.delete(id)
     rebase()
   }
-  // Mouse has no two-finger pinch (fingers pinch, so the handle is hidden on touch screens): dragging the corner handle scales and rotates around the center.
+  // Dragging the corner handle scales and rotates around the center (the only way with a mouse, and easier than a pinch on a small sticker).
   const handleMove = (e: React.PointerEvent) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
     const r = layer()
     const vx = e.clientX - (r.left + s.x * r.width)
     const vy = e.clientY - (r.top + s.y * r.height)
-    const width = (2 * Math.hypot(vx, vy)) / Math.hypot(1, 1 / def.aspect)
-    onPatch({ scale: clamp(width / r.width, MIN_SCALE, MAX_SCALE), rotation: Math.atan2(vy, vx) - Math.atan2(1 / def.aspect, 1) })
+    // The handle's center sits (HANDLE_GAP, HANDLE_GAP) px past the box corner, in the sticker's own frame:
+    // |v|^2 = (w/2 + g)^2 + (w/(2*aspect) + g)^2, solved for the width w.
+    const k = 1 / def.aspect
+    const [qa, qb, qc] = [(1 + k * k) / 4, HANDLE_GAP * (1 + k), 2 * HANDLE_GAP ** 2 - (vx * vx + vy * vy)]
+    const width = Math.max(0, (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa))
+    onPatch({ scale: clamp(width / r.width, MIN_SCALE, MAX_SCALE), rotation: Math.atan2(vy, vx) - Math.atan2((width * k) / 2 + HANDLE_GAP, width / 2 + HANDLE_GAP) })
   }
   return (
     <div
@@ -80,8 +86,19 @@ function Item({ sticker: s, def, selected, layer, onSelect, onPatch, onRemove, o
       </div>
       {selected && (
         <>
-          <button type="button" aria-label="Xoá sticker" onClick={onRemove} className="absolute -left-3 -top-3 grid size-7 place-items-center rounded-full bg-accent text-accent-text shadow">×</button>
-          <div onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={handleMove} role="slider" aria-label="Kéo để phóng to, xoay" aria-valuenow={Math.round(s.scale * 100)} className="absolute -bottom-3 -right-3 hidden size-7 cursor-nwse-resize pointer-fine:block touch-none rounded-full border-2 border-white bg-accent shadow" />
+          <button type="button" aria-label="Xoá sticker" onClick={onRemove} className="absolute -left-[46px] -top-[46px] grid size-11 place-items-center">
+            <span className="grid size-7 place-items-center rounded-full bg-accent text-accent-text shadow">×</span>
+          </button>
+          <div
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={handleMove}
+            role="slider"
+            aria-label="Kéo để phóng to, xoay"
+            aria-valuenow={Math.round(s.scale * 100)}
+            className="absolute -bottom-[46px] -right-[46px] grid size-11 cursor-nwse-resize touch-none place-items-center"
+          >
+            <span className="size-7 rounded-full border-2 border-white bg-accent shadow" />
+          </div>
         </>
       )}
     </div>

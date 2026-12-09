@@ -7,7 +7,7 @@ export interface StickerDef {
   id: string
   name: string
   group: string
-  /** Width / height of the sticker box. */
+  /** Width / height of the sticker box. The art must stay inside it (see the catalog test). */
   aspect: number
   /** Fluent emoji file under public/stickers/fluent. */
   src?: string
@@ -20,9 +20,9 @@ const emoji = (file: string, name: string): StickerDef => ({ id: `fluent-${file}
 const text = (id: string, content: string, font: string, color: string, aspect: number, name: string): StickerDef => ({ id, name, group: 'Chữ', aspect, text: { content, font, color } })
 
 export const stickerCatalog: StickerDef[] = [
-  { id: 'santa-hat', name: 'Mũ Noel', group: 'Đạo cụ', aspect: 1.5, draw: (ctx, w) => drawSantaHat(ctx, 0, 0.26 * (w / 1.1), w / 1.1) },
-  { id: 'antlers', name: 'Sừng tuần lộc', group: 'Đạo cụ', aspect: 2.2, draw: (ctx, w) => drawAntlers(ctx, 0, 0.19 * (w / 0.85), w / 0.85) },
-  { id: 'red-bow', name: 'Nơ đỏ', group: 'Đạo cụ', aspect: 1, draw: (ctx, w) => drawBow(ctx, 0, 0, w, '#B3262E') },
+  { id: 'santa-hat', name: 'Mũ Noel', group: 'Đạo cụ', aspect: 1.5, draw: (ctx, w) => drawSantaHat(ctx, (-0.06 * w) / 1.2, (0.26 * w) / 1.2, w / 1.2) },
+  { id: 'antlers', name: 'Sừng tuần lộc', group: 'Đạo cụ', aspect: 2, draw: (ctx, w) => drawAntlers(ctx, 0, 0.19 * (w / 0.85), w / 0.85) },
+  { id: 'red-bow', name: 'Nơ đỏ', group: 'Đạo cụ', aspect: 1, draw: (ctx, w) => drawBow(ctx, 0, -0.125 * w, w, '#B3262E') },
   emoji('christmas-tree', 'Cây thông'),
   emoji('santa', 'Ông già Noel'),
   emoji('snowflake', 'Bông tuyết'),
@@ -33,11 +33,11 @@ export const stickerCatalog: StickerDef[] = [
   emoji('glowing-star', 'Ngôi sao'),
   emoji('bell', 'Chuông'),
   { id: 'star-gold', name: 'Sao vàng', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawStar5(ctx, 0, 0, w / 2) },
-  { id: 'holly', name: 'Cành holly', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawHolly(ctx, 0, 0, w * 0.8) },
-  { id: 'snowflake-motif', name: 'Hoa tuyết', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawSnowflake(ctx, 0, 0, w / 2, '#9FB4C7') },
+  { id: 'holly', name: 'Cành holly', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawHolly(ctx, -0.27 * w, 0.05 * w, w * 0.8) },
+  { id: 'snowflake-motif', name: 'Hoa tuyết', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawSnowflake(ctx, 0, 0, w * 0.46, '#9FB4C7') },
   { id: 'bell-gold', name: 'Chuông vàng', group: 'Hoạ tiết', aspect: 1, draw: (ctx, w) => drawBell(ctx, 0, 0, w) },
-  text('merry-wine', 'Merry Christmas', '"Great Vibes"', '#6B1A1E', 4.5, 'Merry Christmas đỏ rượu'),
-  text('merry-cream', 'Merry Christmas', '"Great Vibes"', '#FFF8F0', 4.5, 'Merry Christmas kem'),
+  text('merry-wine', 'Merry Christmas', '"Great Vibes"', '#6B1A1E', 3.6, 'Merry Christmas đỏ rượu'),
+  text('merry-cream', 'Merry Christmas', '"Great Vibes"', '#FFF8F0', 3.6, 'Merry Christmas kem'),
   text('date-wine', '24.12', '"Yeseva One"', '#6B1A1E', 2.8, '24.12 đỏ rượu'),
   text('date-cream', '24.12', '"Yeseva One"', '#FFF8F0', 2.8, '24.12 kem'),
 ]
@@ -62,10 +62,10 @@ export async function paintSticker(ctx: Ctx2D, def: StickerDef, w: number): Prom
   if (def.src) ctx.drawImage(await loadImage(def.src), -w / 2, -w / def.aspect / 2, w, w / def.aspect)
   else if (def.draw) def.draw(ctx, w)
   else if (def.text) {
-    ctx.font = `${w / def.aspect}px ${def.text.font}`
+    ctx.font = `${(w / def.aspect) * 0.7}px ${def.text.font}`
     ctx.fillStyle = def.text.color
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(def.text.content, 0, 0, w)
+    ctx.fillText(def.text.content, 0, 0, w * 0.94)
   }
 }

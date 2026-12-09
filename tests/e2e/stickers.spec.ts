@@ -82,14 +82,35 @@ test('pinch scales and rotates on touch', async ({ page }, info) => {
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
   const cdp = await page.context().newCDPSession(page)
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) })
-  await touch('touchStart', [[cx - 15, cy], [cx + 15, cy]])
-  for (let i = 1; i <= 6; i++) {
-    const f = i / 6 // spread to 3x apart and turn 45 degrees
-    const d = 15 * (1 + 2 * f)
-    const a = (Math.PI / 4) * f
-    await touch('touchMove', [[cx - d * Math.cos(a), cy - d * Math.sin(a)], [cx + d * Math.cos(a), cy + d * Math.sin(a)]])
-  }
+  // Fingers on the free diagonal: the corner handle (bottom right) and the x button (top left) have 44 px hit areas on a small sticker.
+  const at = (d: number, a: number): [number, number][] => [
+    [cx - d * Math.cos(a - Math.PI / 4), cy - d * Math.sin(a - Math.PI / 4)],
+    [cx + d * Math.cos(a - Math.PI / 4), cy + d * Math.sin(a - Math.PI / 4)],
+  ]
+  await touch('touchStart', at(box.width / 4, 0))
+  for (let i = 1; i <= 6; i++) await touch('touchMove', at((box.width / 4) * (1 + (2 * i) / 6), (Math.PI / 4) * (i / 6))) // 3x apart, turned 45 degrees
   await touch('touchEnd', [])
   await expect.poll(async () => (await placed(page))[0].scale).toBeGreaterThan(0.3)
   await expect.poll(async () => (await placed(page))[0].rotation).toBeGreaterThan(0.5)
+})
+
+test('handle resizes and rotates by touch', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'touch flow runs once')
+  await openReview(page)
+  await addSticker(page, 'Sao vàng')
+  const sticker = page.locator('[data-sticker]')
+  await sticker.scrollIntoViewIfNeeded()
+  const box = (await sticker.boundingBox())!
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) })
+  await touch('touchStart', [[box.x + box.width / 2, box.y + box.height / 2]]) // tap selects
+  await touch('touchEnd', [])
+  const handle = (await page.getByRole('slider', { name: /phóng to/ }).boundingBox())!
+  expect(handle.width).toBeGreaterThanOrEqual(44)
+  const [hx, hy] = [handle.x + handle.width / 2, handle.y + handle.height / 2]
+  await touch('touchStart', [[hx, hy]])
+  for (let i = 1; i <= 5; i++) await touch('touchMove', [[hx + 12 * i, hy + 3 * i]])
+  await touch('touchEnd', [])
+  await expect.poll(async () => (await placed(page))[0].scale).toBeGreaterThan(0.25)
+  expect(Math.abs((await placed(page))[0].rotation)).toBeGreaterThan(0.05)
 })
