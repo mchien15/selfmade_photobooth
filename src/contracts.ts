@@ -222,6 +222,8 @@ export interface FramePaintInfo {
   values: Record<string, string>
   /** Real capture date. */
   date: Date
+  /** Decoded images the painter module exports as `images` (name -> URL). A name is missing when it failed to load. */
+  images?: Record<string, CanvasImageSource>
 }
 
 export interface FramePainter {
@@ -233,6 +235,8 @@ export interface LoadedFrame extends FrameDef {
   painter: FramePainter
   /** URL of `background` when the frame is a PNG. */
   backgroundUrl?: string
+  /** URLs from the painter module's `images` export; compose decodes them into FramePaintInfo.images. */
+  imageUrls?: Record<string, string>
 }
 
 export type SeasonId = 'noel'

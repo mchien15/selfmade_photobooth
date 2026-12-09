@@ -6,6 +6,26 @@ import { drawParticleSnapshot } from '../particles/particle-field'
 import { drawStickers } from '../stickers/draw-stickers'
 import { fitOutputSize } from './export'
 
+const decoded = new Map<string, Promise<HTMLImageElement | null>>()
+
+/** One decode per URL for the whole session; a failed image becomes null so the painter just skips it. */
+function decodeImage(url: string): Promise<HTMLImageElement | null> {
+  let p = decoded.get(url)
+  if (!p) {
+    const img = new Image()
+    img.src = url
+    p = img.decode().then(() => img, () => null)
+    decoded.set(url, p)
+  }
+  return p
+}
+
+async function loadPainterImages(urls: Record<string, string> | undefined): Promise<Record<string, CanvasImageSource> | undefined> {
+  if (!urls) return undefined
+  const entries = await Promise.all(Object.entries(urls).map(async ([name, url]) => [name, await decodeImage(url)] as const))
+  return Object.fromEntries(entries.filter((e): e is [string, HTMLImageElement] => e[1] !== null))
+}
+
 export interface ComposeInput {
   frame: LoadedFrame
   shots: CapturedShot[]
@@ -115,7 +135,7 @@ export async function composeFrame(input: ComposeInput): Promise<HTMLCanvasEleme
   await loadAppFonts()
   const colors = (frame.colorways.find((c) => c.id === settings.colorwayId) ?? frame.colorways[0]).colors
   const values = resolveValues(frame, settings.fieldValues)
-  const info = { size: { width: frame.width, height: frame.height }, slots: frame.slots, colors, values, date }
+  const info = { size: { width: frame.width, height: frame.height }, slots: frame.slots, colors, values, date, images: await loadPainterImages(frame.imageUrls) }
 
   if (frame.backgroundUrl) {
     const img = new Image()

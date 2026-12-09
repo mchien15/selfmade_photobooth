@@ -8,7 +8,7 @@ export interface RawContent {
   packInfo: Record<string, Mod<PackInfo>>
   backdrops: Record<string, Mod<BackdropDef>>
   frameJson: Record<string, Mod<FrameDef>>
-  framePaint: Record<string, Mod<FramePainter>>
+  framePaint: Record<string, Mod<FramePainter> & { images?: Record<string, string> }>
   frameBackground: Record<string, string>
 }
 
@@ -37,8 +37,9 @@ export function buildPacks(raw: RawContent): SeasonPack[] {
           .filter(hasDefault)
           .map(([p, m]) => {
             const frameDir = dirOf(p)
+            const paint = raw.framePaint[`${frameDir}/paint.ts`]
             const background = raw.frameBackground[`${frameDir}/background.png`]
-            return loadFrame({ json: m.default, painter: raw.framePaint[`${frameDir}/paint.ts`]?.default, backgroundUrl: background })
+            return loadFrame({ json: m.default, painter: paint?.default, backgroundUrl: background, images: paint?.images })
           })
           .filter((f): f is LoadedFrame => f !== null),
       }

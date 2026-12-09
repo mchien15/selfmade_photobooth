@@ -1,6 +1,10 @@
 // Small drawing helpers shared by the Noel frames. Everything is in frame pixels (compose scales the ctx).
 import type { Ctx2D, FrameSlot } from '../../../contracts'
 import { drawStar4, seededRandom } from '../../motifs'
+import bowUrl from '../../../season/assets/bow-satin.webp'
+
+/** `images` export of a painter that uses the satin bow. */
+export const bowImages = { bow: bowUrl }
 
 export interface Rect { x: number; y: number; width: number; height: number }
 
@@ -49,4 +53,32 @@ export function speckle(ctx: Ctx2D, size: { width: number; height: number }, see
   const rnd = seededRandom(seed)
   ctx.fillStyle = color
   for (let i = 0; i < count; i++) ctx.fillRect(rnd() * size.width, rnd() * size.height, 2 + rnd() * 3, 2 + rnd() * 3)
+}
+
+const hexRgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+
+/** Draws `img` into the box; with a tint it multiplies the colour in and keeps the image's alpha, so shading survives. Near-white tints draw the image as is. */
+export function drawTinted(ctx: Ctx2D, img: CanvasImageSource, x: number, y: number, w: number, h: number, tint?: string): void {
+  if (!tint || !/^#[0-9a-f]{6}$/i.test(tint) || Math.min(...hexRgb(tint)) >= 224) {
+    ctx.drawImage(img, x, y, w, h)
+    return
+  }
+  const layer = document.createElement('canvas')
+  layer.width = Math.ceil(w)
+  layer.height = Math.ceil(h)
+  const l = layer.getContext('2d')!
+  l.drawImage(img, 0, 0, layer.width, layer.height)
+  l.globalCompositeOperation = 'multiply'
+  l.fillStyle = tint
+  l.fillRect(0, 0, layer.width, layer.height)
+  l.globalCompositeOperation = 'destination-in'
+  l.drawImage(img, 0, 0, layer.width, layer.height)
+  ctx.drawImage(layer, x, y, w, h)
+}
+
+/** Satin bow photo (cream, with alpha) centred on cx, cy; `w` is its width. */
+export function drawSatinBow(ctx: Ctx2D, img: CanvasImageSource | undefined, cx: number, cy: number, w: number, tint?: string): void {
+  if (!img) return
+  const h = w * (539 / 480)
+  drawTinted(ctx, img, cx - w / 2, cy - h / 2, w, h, tint)
 }

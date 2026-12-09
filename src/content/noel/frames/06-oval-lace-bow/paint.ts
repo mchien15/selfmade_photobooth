@@ -1,6 +1,8 @@
 import type { Ctx2D, FramePainter } from '../../../../contracts'
-import { drawBow, drawStar4 } from '../../../motifs'
-import { fillAll } from '../draw'
+import { drawStar4 } from '../../../motifs'
+import { bowImages, drawSatinBow, fillAll } from '../draw'
+
+export const images = bowImages
 
 /** Circles of radius `r` centered on an ellipse. */
 function ringOfDots(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, n: number, r: number) {
@@ -34,8 +36,10 @@ const painter: FramePainter = {
     ctx.ellipse(cx, cy, rx - 18, ry - 18, 0, 0, Math.PI * 2)
     ctx.stroke()
   },
-  paintOverlay(ctx, { size, colors }) {
-    drawBow(ctx, size.width / 2, 190, 380, colors.bow)
+  paintOverlay(ctx, { size, slots, colors, images }) {
+    // tails end on the lace band, 8px inside the photo at most
+    const w = 240
+    drawSatinBow(ctx, images?.bow, size.width / 2, slots[0].y + 8 - (w * 539) / 960, w, colors.bow)
     for (const [x, y, r] of [[120, 160, 30], [1090, 300, 22], [150, 1250, 26], [1070, 1230, 32]]) drawStar4(ctx, x, y, r, colors.lace)
   },
 }
