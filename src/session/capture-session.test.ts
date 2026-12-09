@@ -168,6 +168,13 @@ describe('keep or retake each shot', () => {
     expect(run(state, { type: 'restart' }).discarded).toEqual([])
   })
 
+  it('changing the frame keeps the pending photo, or discards it with the rest', () => {
+    expect(run(afterShot, { type: 'select-frame', frame: makeFrame('same', [slot(), slot(), slot()]) })).toMatchObject({ pending: 0, discarded: [] })
+    const other = run(afterShot, { type: 'select-frame', frame: grid8 })
+    expect(other.pending).toBeNull()
+    expect(other.discarded.map((d) => d.image)).toEqual([afterShot.shots[0]!.image])
+  })
+
   it('a compressed photo replaces its bitmap in the discarded list', () => {
     const state = run(afterShot, { type: 'retake', index: 0 }, { type: 'capture', shot: photo('b') })
     const blob = new Blob(['x'])

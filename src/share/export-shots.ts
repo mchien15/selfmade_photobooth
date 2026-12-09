@@ -1,9 +1,8 @@
 // Each photo ever taken, as its own JPEG with the final look (backdrop, colour, smoothing, glow, mirror); no frame, no stickers.
-import { paintBackdrop } from '../backdrops/paint-backdrop'
-import { NO_BACKDROP, type BackdropDef, type CapturedShot, type FrameDef, type ImagePipeline, type SessionSettings, type Size } from '../contracts'
+import { type BackdropDef, type CapturedShot, type FrameDef, type ImagePipeline, type SessionSettings, type Size } from '../contracts'
 import { exportFileName } from '../frames/export'
 import { slotAspect } from '../frames/frames'
-import { coverCrop } from '../lib/crop'
+import { renderShotPhoto } from '../frames/compose'
 import { drawParticleSnapshot } from '../particles/particle-field'
 import type { DiscardedShot } from '../session/capture-session'
 import { zipStore } from './zip'
@@ -37,28 +36,12 @@ interface ExportContext {
 async function exportShot(shot: CapturedShot, { frame, settings, backdrop, pipeline }: ExportContext): Promise<Blob> {
   const aspect = slotAspect(frame, shot.shotIndex)
   const size: Size = aspect >= 1 ? { width: LONG_EDGE, height: Math.round(LONG_EDGE / aspect) } : { width: Math.round(LONG_EDGE * aspect), height: LONG_EDGE }
-  const cached = backdrop && backdrop.id !== NO_BACKDROP ? await paintBackdrop(backdrop, size) : null
-  // paintBackdrop's canvas is cached and shared with the preview: draw on a copy.
-  let layer: HTMLCanvasElement | null = null
-  if (cached) {
-    layer = document.createElement('canvas')
-    layer.width = size.width
-    layer.height = size.height
-    const lctx = layer.getContext('2d')!
-    lctx.drawImage(cached, 0, 0)
-    if (shot.particles) drawParticleSnapshot(lctx, size, shot.particles, 'back')
-  }
-  const source = { width: shot.image.width, height: shot.image.height }
-  const photo = pipeline.exportImage(
-    { source: shot.image, sourceSize: source, crop: coverCrop(source, aspect), mirror: shot.mirror, presetId: settings.presetId, smoothing: settings.smoothing, personMask: shot.mask, backdrop: layer, glow: settings.glow },
-    size,
-  )
+  const photo = await renderShotPhoto(shot, size, aspect, { settings, pipeline, backdrop })
   if (shot.particles) drawParticleSnapshot(photo.getContext('2d')!, size, shot.particles, 'front')
   try {
     return await toJpeg(photo)
   } finally {
     photo.width = 0 // iOS canvas memory is small: free each canvas before the next photo
-    if (layer) layer.width = 0
   }
 }
 

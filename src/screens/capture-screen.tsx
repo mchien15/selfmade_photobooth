@@ -231,6 +231,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   }, [count])
 
   const idle = camera.status === 'live' && count === null && !tipOpen
+  // On phones the decision screen is just the photo, the strip and two buttons.
+  const hideWhenPending = pending === null ? '' : 'max-lg:hidden'
   const canShoot = idle && pending === null
   const startCountdown = () => canShoot && setCount(settings.countdownSeconds)
   const retake = (index: number) => {
@@ -245,7 +247,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     if (shots.includes(null)) setCount(settings.countdownSeconds)
   }
   useEffect(() => {
-    if (pending !== null) keepRef.current?.focus({ preventScroll: true })
+    if (pending === null) return
+    keepRef.current?.focus({ preventScroll: true })
+    stageRef.current?.scrollIntoView({ block: 'nearest' }) // the photo and the two buttons are on screen together
   }, [pending])
   useShortcuts({
     onShoot: pending === null ? startCountdown : keep,
@@ -350,7 +354,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div className="flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible">
+            <div className={`flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
               <label className={PILL}>
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật gương
@@ -371,7 +375,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <h2 className="text-3xl font-semibold tracking-tight short:text-2xl">{activeTab.title}</h2>
             <p className="text-sm text-muted">{counts[tab]} {activeTab.unit}</p>
           </div>
-          <div role="radiogroup" aria-label="Nhóm lựa chọn" className="flex gap-1.5">
+          <div role="radiogroup" aria-label="Nhóm lựa chọn" className={`flex gap-1.5 ${hideWhenPending}`}>
             {TABS.map((t) => (
               <label key={t.id} className="relative cursor-pointer rounded-xl bg-surface px-4 py-2.5 short:py-2 has-checked:bg-accent has-checked:text-accent-text has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
                 <input type="radio" name="picker-tab" checked={tab === t.id} onChange={() => setTab(t.id)} className="input-cover" />
@@ -379,7 +383,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </label>
             ))}
           </div>
-          <div className="flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
+          <div className={`flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5 ${hideWhenPending}`}>
             {tab === 'frame' && (
               <OptionList
                 label="Khung"
