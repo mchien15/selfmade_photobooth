@@ -1,11 +1,15 @@
 import { AppHeader } from '../ui/app-header'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { detectBrowserEnvironment } from '../camera/browser-environment'
 import type { SeasonPack } from '../contracts'
 import type { CaptureSessionState } from '../session/capture-session'
 import { DownloadAllButton } from '../share/download-all-button'
 import { SaveButtons } from '../share/save-buttons'
-import { Sparkle } from '../ui/sparkle'
+import { SeasonDecor } from '../season/season-decor'
+import { StageScene } from '../season/scenery'
+import { GiftTag } from '../ui/gift-tag'
+import { StripSleeve } from '../ui/strip-sleeve'
+import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
 import { useSheet } from '../ui/use-sheet'
 
 interface Props {
@@ -29,6 +33,9 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   const ready = sheet.status === 'ready' && sheet.blob ? sheet : null
 
   useEffect(() => {
+    window.scrollTo(0, 0)
+  }, []) // the review page may have been scrolled; the result starts at the top
+  useEffect(() => {
     if (!ready?.blob) return
     const u = URL.createObjectURL(ready.blob)
     setUrl(u)
@@ -37,11 +44,14 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
 
   return (
     <main className="flex min-h-dvh flex-col lg:h-dvh">
+      <SeasonDecor place="sleigh" />
       <AppHeader step={4} />
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1fr_22rem]">
-      <section className="flex min-h-0 min-w-0 flex-col p-3 lg:p-4">
-        <div className="preview-box grid min-h-0 flex-1 place-items-center">
-          <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
+      <div className={`${STAGE_GRID} max-lg:content-start`}>
+      <section className={STAGE_PANEL}>
+        <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>
+          <SeasonDecor place="stage-snow" />
+          <StageScene done />
+          <StripSleeve aspect={frame.width / frame.height} date={date} rise={!!(ready && url)}>
             {/* An <img> so long-press saves it inside in-app browsers. */}
             {ready && url && <img src={url} alt="Ảnh đã in" className="size-full" />}
             {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang ghép ảnh...</p>}
@@ -53,19 +63,19 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
                 </div>
               </div>
             )}
-          </div>
+          </StripSleeve>
         </div>
       </section>
-      <aside className="relative flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
-        <Sparkle className="right-6 top-4 size-5 max-lg:hidden" />
-        <Sparkle className="right-14 top-12 size-3 max-lg:hidden" />
+      <aside className={`${SIDE_PANEL} lg:p-1.5`}>
         <h1 className="sr-only">Lưu ảnh</h1>
-        {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
-        <DownloadAllButton kept={kept} discarded={discarded} frame={frame} settings={settings} backdrop={backdrop} env={env} />
-        <div className="flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={onBack} className="link-button">Quay lại chỉnh <span aria-hidden="true">→</span></button>
-          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
-        </div>
+        <GiftTag>
+          {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
+          <DownloadAllButton kept={kept} discarded={discarded} frame={frame} settings={settings} backdrop={backdrop} env={env} />
+          <div className="mt-1 flex flex-wrap gap-x-4 border-t border-line pt-3">
+            <button type="button" onClick={onBack} className="link-button -ml-1">Quay lại chỉnh <span aria-hidden="true">→</span></button>
+            <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
+          </div>
+        </GiftTag>
       </aside>
       </div>
     </main>

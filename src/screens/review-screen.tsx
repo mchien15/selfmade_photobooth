@@ -9,6 +9,9 @@ import { FieldInputs } from '../ui/field-inputs'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
 import { frameOptions, presetOptions } from '../ui/thumbnails'
+import { SeasonDecor } from '../season/season-decor'
+import { StageScene } from '../season/scenery'
+import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
 import { useSheet } from '../ui/use-sheet'
 
 export const REVIEW_PREVIEW_SIZE = 900
@@ -48,10 +51,12 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
 
   return (
     <main className="flex min-h-dvh flex-col lg:h-dvh">
+      <SeasonDecor place="sleigh" />
       <AppHeader step={3} />
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1fr_22rem]">
-      <section className="flex min-h-0 min-w-0 flex-col gap-3 p-3 lg:p-4">
-        <div className="preview-box grid min-h-0 flex-1 place-items-center">
+      <div className={STAGE_GRID}>
+      <section className={STAGE_PANEL}>
+        <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>
+          <StageScene />
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
             <canvas ref={canvasRef} aria-label="Ảnh xem trước" className="size-full" hidden={sheet.status !== 'ready'} />
             <StickerLayer sheetSize={{ width: frame.width, height: frame.height }} stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
@@ -68,8 +73,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
         </div>
       </section>
 
-      <aside className="flex min-h-0 flex-col border-line lg:border-l">
-        <div className="flex min-h-0 flex-1 flex-col gap-5 p-4 lg:overflow-y-auto">
+      <aside className={SIDE_PANEL}>
+        <div className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
           <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">
@@ -128,8 +133,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line bg-bg p-4 max-lg:sticky max-lg:bottom-0">
-          <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="rounded-full bg-accent px-6 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+          <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="min-h-11 rounded-full bg-accent px-8 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
             Xong, lưu ảnh
           </button>
           <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>

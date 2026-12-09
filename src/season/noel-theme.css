@@ -23,10 +23,77 @@
   35% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(15deg); }
 }
+/* Fairy-light wire: one 120 px period of swag with two bulbs, repeated along the top edge. */
+.garland-wire {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26' fill='none' stroke='%233b2a26' stroke-linecap='round'%3E%3Cpath d='M0 3Q60 23 120 3' stroke-width='1.3'/%3E%3Cpath d='M30 10.500v3M90 10.500v3' stroke-width='2.200'/%3E%3Cpath d='M30 13.500c-3.500 1-4.500 6-2.500 8 1.500 1.500 5.500 1.500 5 0 1.500-1 .5-7-2.500-8z' fill='%23d8a93c' stroke-width='1.200'/%3E%3Cpath d='M90 13.500c-3.500 1-4.500 6-2.500 8 1.500 1.500 5.500 1.500 5 0 1.500-1 .5-7-2.500-8z' fill='%239a2a32' stroke-width='1.200'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 26px;
+}
+.garland-glow {
+  animation: season-twinkle 3.2s ease-in-out infinite alternate;
+}
+/* The sleigh crosses in 7 s; the inner element bobs a little. */
+.sleigh-pass {
+  animation: sleigh-fly 7s linear forwards;
+}
+.sleigh-bob {
+  position: relative;
+  animation: sleigh-bob 1.4s ease-in-out infinite alternate;
+}
+@keyframes sleigh-fly {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(calc(100vw + 30%)); }
+}
+@keyframes sleigh-bob {
+  from { transform: translateY(-3px); }
+  to { transform: translateY(3px); }
+}
+/* Phones: room under the garland for the wordmark. */
+@media (max-width: 1023px) {
+  [data-season='noel'] header {
+    padding-top: 1.5rem;
+  }
+}
+/* Faint plaid cloth at the foot of the stage. */
+.plaid-band {
+  background:
+    repeating-linear-gradient(0deg, rgb(107 26 30 / 0.1) 0 9px, transparent 9px 26px),
+    repeating-linear-gradient(90deg, rgb(107 26 30 / 0.1) 0 9px, transparent 9px 26px),
+    repeating-linear-gradient(90deg, rgb(184 144 47 / 0.12) 0 2px, transparent 2px 26px);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+/* The snowman slides up into view once. */
+.stage-peek {
+  animation: stage-peek 0.9s 0.6s ease-out backwards;
+}
+@keyframes stage-peek {
+  from { transform: translateY(70%); opacity: 0; }
+}
+/* Tapping a doodle: one small wiggle. */
+.doodle-wiggle {
+  animation: doodle-wiggle 0.7s ease-in-out;
+}
+@keyframes doodle-wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-9deg); }
+  45% { transform: rotate(7deg); }
+  70% { transform: rotate(-4deg); }
+}
+/* Set on <html> while the tab is hidden. */
+[data-tab-hidden] *,
+[data-tab-hidden] *::before,
+[data-tab-hidden] *::after {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .season-glow,
   .season-bokeh,
-  .season-sparkle {
+  .season-sparkle,
+  .garland-glow,
+  .sleigh-bob,
+  .doodle-wiggle,
+  .stage-peek {
     animation: none;
+  }
+  .garland-glow {
+    opacity: 0.7;
   }
 }

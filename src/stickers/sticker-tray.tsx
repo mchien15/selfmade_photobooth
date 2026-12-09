@@ -17,8 +17,8 @@ export function StickerTray({ stickers, onChange }: Props) {
   const add = (def: StickerDef) => onChange([...stickers, { id: crypto.randomUUID(), stickerId: def.id, x: 0.5, y: 0.5, scale: 0.2, rotation: 0 }])
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">Sticker</h2>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="self-start rounded-full border border-line bg-surface px-4 py-1.5 text-sm">
+      <h2 className="section-label">Sticker</h2>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="tag-button self-start bg-surface text-sm aria-expanded:border-rose-ring aria-expanded:bg-rose">
         {open ? 'Đóng khay sticker' : 'Mở khay sticker'}
       </button>
       {open && (
@@ -26,11 +26,11 @@ export function StickerTray({ stickers, onChange }: Props) {
           {full && <p role="status" className="text-sm">Tối đa {MAX_STICKERS} sticker</p>}
           {groups.map((group) => (
             <div key={group} className="flex flex-col gap-1.5">
-              <p className="text-sm text-muted">{group}</p>
+              <p className="meta">{group}</p>
               <div className="flex flex-wrap gap-1.5">
                 {stickerCatalog.filter((s) => s.group === group).map((def) => (
                   <button key={def.id} type="button" aria-label={def.name} title={def.name} disabled={full} onClick={() => add(def)}
-                    className="rounded-md border border-line bg-surface p-1 hover:border-accent">
+                    className="rounded-xl border border-line bg-surface p-1 hover:border-rose-ring hover:bg-rose">
                     <StickerArt def={def} className="h-10 w-auto" />
                   </button>
                 ))}

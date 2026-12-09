@@ -37,11 +37,11 @@ export function SaveButtons({ blob, canvas, env }: { blob: Blob; canvas: HTMLCan
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="flex flex-wrap justify-center gap-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         {actions.map((a, i) => (
           <button key={a} type="button" disabled={busy} data-primary={i === 0}
-            className={i === 0 ? 'min-h-11 rounded-full bg-accent px-5 py-2 text-accent-text disabled:opacity-50' : 'tag-button'}
+            className={i === 0 ? 'min-h-12 rounded-full bg-accent px-5 py-2 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50' : 'tag-button'}
             onClick={() => run(a)}>
             {LABELS[a]}
           </button>
@@ -49,7 +49,7 @@ export function SaveButtons({ blob, canvas, env }: { blob: Blob; canvas: HTMLCan
       </div>
       {(caps.coarsePointer || actions.length === 0) && <p className="text-sm text-muted">{HOLD_HINT}</p>}
       {!caps.coarsePointer && <p className="text-sm text-muted">Kéo ảnh thẳng vào khung chat cũng được</p>}
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status" className="text-sm">{message}</p>}
     </div>
   )
 }

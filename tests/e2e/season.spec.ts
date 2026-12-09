@@ -55,22 +55,49 @@ test('sparkle shows on shot when motion allowed', async ({ page }, info) => {
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('reduced motion stops season animations', async ({ page }, info) => {
-    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
-    await page.goto('/?season=noel')
-    const snow = page.locator('[data-season-snow]')
-    const frame = () => snow.evaluate((c: HTMLCanvasElement) => c.toDataURL())
-    const blank = () => snow.evaluate((c: HTMLCanvasElement) => Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }).toDataURL())
-    // The canvas is painted in an effect: wait for it, then check it stays still over a few frames.
-    await expect.poll(async () => (await frame()) !== (await blank())).toBe(true)
-    const first = await frame()
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
-    expect(await frame()).toBe(first)
+  for (const theme of ['gift', 'paper', 'pine']) {
+    test(`reduced motion stops ${theme} start animations and snow`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+      await page.goto(`/?season=noel&theme=${theme}`)
+      await expect(page.locator('[data-season-snow] > *').first()).toBeAttached()
+      const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+      expect(await running()).toBe(0)
+      // Bokeh discs stay faint without their drift animation.
+      for (const disc of await page.locator('.bokeh').all()) expect(Number(await disc.evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.4)
+      // Snow is still: the same flake box over a few frames.
+      const flake = page.locator('[data-season-snow] > *').first()
+      const first = await flake.boundingBox()
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
+      expect(await flake.boundingBox()).toEqual(first)
+    })
+  }
 
+  test('reduced motion stops season animations on capture and sparkle', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await page.goto('/?season=noel&theme=paper')
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+    const seasonRunning = () =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.closest('[data-season-preview], [data-season-snow], .garland-wire, .garland-glow')).length)
+    expect(await seasonRunning()).toBe(0)
     await shoot(page)
     await expect(page.locator('.flash')).toBeAttached({ timeout: 8000 })
     await expect(page.locator('[data-season-sparkle]')).toHaveCount(0)
   })
+})
+
+test('garland hides on start and shows on later steps', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await page.goto('/?season=noel')
+  await expect(page.getByRole('button', { name: 'Bắt đầu chụp' })).toBeVisible()
+  await expect(page.locator('.garland-wire')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+  await expect(page.locator('.garland-wire')).toHaveCount(1)
+})
+
+test('noel capture starts on the cream strip frame', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  await expect(page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { checked: true })).toHaveAccessibleName(/Dải kem/)
 })
