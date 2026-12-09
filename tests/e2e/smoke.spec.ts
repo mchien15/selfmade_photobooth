@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('debug page opens at three viewport sizes', async ({ page }) => {
   await page.goto('/debug')
   await page.getByRole('button', { name: 'Bật camera' }).click()
-  await expect(page.locator('[data-debug-section="Camera"] [data-report]')).toContainText(/video: \d+×\d+/)
+  await expect(page.locator('[data-debug-section="Camera"] [data-report]')).toContainText(/videoWidth×videoHeight: \d+×\d+/)
   await expect(page.getByRole('button', { name: 'Sao chép kết quả' })).toBeVisible()
 })
 
