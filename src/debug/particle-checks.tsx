@@ -89,7 +89,7 @@ export function ParticleChecks() {
 
   return (
     <DebugSection title="Particles" report={`particleFps: ${fps}\ncamera: ${camera}\nfonts: ${APP_FONT_FAMILIES.join(', ')}`}>
-      <button onClick={() => void startCamera()} className="rounded border px-3 py-1">Bật camera cho hạt</button>
+      <button onClick={() => void startCamera()} className="rounded border px-3 py-1">Xem hạt trên camera</button>
       <video ref={video} autoPlay muted playsInline className="hidden" />
       <canvas ref={canvas} width={SIZE.width} height={SIZE.height} className="mt-2 w-full max-w-xl" />
       <MotifPreview />
