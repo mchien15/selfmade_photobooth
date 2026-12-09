@@ -1,6 +1,20 @@
 import type { Ctx2D, FrameSlot, Size } from '../../contracts'
 import { seededRandom } from '../motifs'
 
+/**
+ * Runs `draw` on a canvas 1/4 the size, then scales it up with smoothing: 16x fewer pixels for soft washes.
+ * Same input, same pixels. Draw crisp details (dots, stars) on `ctx` afterwards.
+ */
+export function paintSoft(ctx: Ctx2D, size: Size, draw: (low: Ctx2D, lowSize: Size) => void): void {
+  const lowSize = { width: Math.max(1, Math.round(size.width / 4)), height: Math.max(1, Math.round(size.height / 4)) }
+  const low = new OffscreenCanvas(lowSize.width, lowSize.height)
+  draw(low.getContext('2d', { willReadFrequently: true })!, lowSize)
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(low, 0, 0, size.width, size.height)
+  ctx.restore()
+}
+
 /** Soft round blotches in random spots: cheap "noise" that is the same at every size. */
 export function paintBlotches(
   ctx: Ctx2D,
