@@ -13,6 +13,7 @@ function paintOnce(paint: (ctx: CanvasRenderingContext2D) => void | Promise<void
   const ctx = c.getContext('2d', { willReadFrequently: true })!
   const t0 = performance.now()
   void paint(ctx)
+  ctx.getImageData(0, 0, 1, 1) // canvas work is lazy: reading back makes the timing real
   const ms = performance.now() - t0
   return { ms, data: ctx.getImageData(0, 0, SIZE.width, SIZE.height).data }
 }
@@ -26,7 +27,6 @@ describe('base backdrops paint the same every time', () => {
     const b = base.backdrops.find((x) => x.id === id)!
     const a = paintOnce((ctx) => b.paint(ctx, SIZE))
     const c = paintOnce((ctx) => b.paint(ctx, SIZE))
-    console.log(`timing ${id}: ${a.ms.toFixed(1)} / ${c.ms.toFixed(1)} ms`)
     expect(a.data.findIndex((v, i) => v !== c.data[i])).toBe(-1)
     expect(Math.min(a.ms, c.ms)).toBeLessThan(50)
   })

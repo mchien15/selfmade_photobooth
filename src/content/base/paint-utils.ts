@@ -1,4 +1,4 @@
-import type { Ctx2D, Size } from '../../contracts'
+import type { Ctx2D, FrameSlot, Size } from '../../contracts'
 import { seededRandom } from '../motifs'
 
 /** Soft round blotches in random spots: cheap "noise" that is the same at every size. */
@@ -31,4 +31,17 @@ export function fillRadial(ctx: Ctx2D, size: Size, cx: number, cy: number, stops
   for (const [at, color] of stops) g.addColorStop(at, color)
   ctx.fillStyle = g
   ctx.fillRect(0, 0, size.width, size.height)
+}
+
+/** Solid paper color over the whole frame. */
+export function paintPaper(ctx: Ctx2D, size: Size, color: string): void {
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, size.width, size.height)
+}
+
+/** Outline around each slot, `gap` px outside it. */
+export function outlineSlots(ctx: Ctx2D, slots: FrameSlot[], color: string, lineWidth: number, gap: number): void {
+  ctx.strokeStyle = color
+  ctx.lineWidth = lineWidth
+  for (const s of slots) ctx.strokeRect(s.x - gap, s.y - gap, s.width + gap * 2, s.height + gap * 2)
 }

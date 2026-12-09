@@ -1,0 +1,85 @@
+{
+  "id": "strip-1x3",
+  "name": "Dải 3 ảnh",
+  "width": 600,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 50,
+      "y": 80,
+      "width": 500,
+      "height": 375
+    },
+    {
+      "x": 50,
+      "y": 550,
+      "width": 500,
+      "height": 375
+    },
+    {
+      "x": 50,
+      "y": 1020,
+      "width": 500,
+      "height": 375
+    }
+  ],
+  "texts": [
+    {
+      "content": "{field:caption}",
+      "x": 300,
+      "y": 1560,
+      "font": "Yeseva One",
+      "size": 62,
+      "colorKey": "text",
+      "align": "center"
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1670,
+      "font": "Be Vietnam Pro",
+      "size": 38,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    }
+  ],
+  "colorways": [
+    {
+      "id": "moss",
+      "name": "Xanh rêu",
+      "colors": {
+        "paper": "#33503a",
+        "text": "#f1ead2",
+        "accent": "#c9d9a0"
+      }
+    },
+    {
+      "id": "terracotta",
+      "name": "Đất nung",
+      "colors": {
+        "paper": "#b85c3c",
+        "text": "#fbeedd",
+        "accent": "#f1c9a5"
+      }
+    },
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#f3e6d0",
+        "text": "#4a2c2a",
+        "accent": "#c98f6b"
+      }
+    }
+  ]
+}

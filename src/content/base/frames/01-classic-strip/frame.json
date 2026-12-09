@@ -4,14 +4,91 @@
   "width": 600,
   "height": 1800,
   "slots": [
-    { "x": 50, "y": 50, "width": 500, "height": 400 },
-    { "x": 50, "y": 480, "width": 500, "height": 400 },
-    { "x": 50, "y": 910, "width": 500, "height": 400 }
+    {
+      "x": 50,
+      "y": 40,
+      "width": 500,
+      "height": 375
+    },
+    {
+      "x": 50,
+      "y": 445,
+      "width": 500,
+      "height": 375
+    },
+    {
+      "x": 50,
+      "y": 850,
+      "width": 500,
+      "height": 375
+    },
+    {
+      "x": 50,
+      "y": 1255,
+      "width": 500,
+      "height": 375
+    }
   ],
   "texts": [
-    { "content": "{date}", "x": 300, "y": 1650, "font": "Be Vietnam Pro", "size": 36, "colorKey": "text", "align": "center" }
+    {
+      "content": "{field:caption}",
+      "x": 300,
+      "y": 1700,
+      "font": "Fraunces Variable",
+      "size": 48,
+      "colorKey": "text",
+      "align": "center"
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1760,
+      "font": "Be Vietnam Pro",
+      "size": 34,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    }
   ],
   "colorways": [
-    { "id": "cocoa", "name": "Socola", "colors": { "paper": "#4a2c2a", "text": "#f6e7e0" } }
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#f3e6d0",
+        "text": "#4a2c2a",
+        "accent": "#c98f6b",
+        "dot": "#1a1a1a"
+      }
+    },
+    {
+      "id": "cocoa-pink",
+      "name": "Socola chấm hồng",
+      "colors": {
+        "paper": "#4a2c2a",
+        "text": "#f6e7e0",
+        "accent": "#f2b8c6",
+        "dot": "#f2b8c6"
+      }
+    },
+    {
+      "id": "black",
+      "name": "Đen",
+      "colors": {
+        "paper": "#141414",
+        "text": "#f4efe6",
+        "accent": "#d8d0c0",
+        "dot": "#3a3a3a"
+      }
+    }
   ]
 }
