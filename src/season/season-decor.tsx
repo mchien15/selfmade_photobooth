@@ -8,8 +8,8 @@ type Place = 'start' | 'preview' | 'shutter'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Snow on the white start screen: cool blue-grey (3.5:1 on white), bigger than the camera snow. */
-const START_SNOW = { ...SNOW_SPEC, count: 40, colors: ['#6F8CA8'], sizeRange: [0.008, 0.02], opacityRange: [0.7, 1] } satisfies ParticleSpec
+/** Crisp crystal flakes on the white start screen: pale cool blue, the larger ones about 3:1 on white. */
+const START_SNOW = { ...SNOW_SPEC, kind: 'crystal', count: 24, colors: ['#7794B0'], sizeRange: [0.007, 0.02], opacityRange: [0.55, 1] } satisfies ParticleSpec
 
 /** Light snow behind the start screen. Still when the device asks for less motion. */
 function StartSnow() {
@@ -20,7 +20,7 @@ function StartSnow() {
     canvas.width = canvas.clientWidth
     canvas.height = canvas.clientHeight
     const size = { width: canvas.width, height: canvas.height }
-    const field = createParticleField([START_SNOW])
+    const field = createParticleField([{ ...START_SNOW, sizeRange: START_SNOW.sizeRange.map((r) => r * Math.max(1, 1000 / size.width)) as [number, number] }]) // flakes keep 10-28 px on phones
     const paint = () => {
       ctx.clearRect(0, 0, size.width, size.height)
       field.draw(ctx, size, 'back')

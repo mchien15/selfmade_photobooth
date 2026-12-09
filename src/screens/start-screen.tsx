@@ -1,21 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { type CapturedShot, type LoadedFrame, type SeasonPack } from '../contracts'
+import { type BackdropDef, type CapturedShot, type LoadedFrame, type SeasonPack } from '../contracts'
 import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { shotCount } from '../frames/frames'
 import { SeasonDecor } from '../season/season-decor'
 import { createDefaultSettings } from '../session/capture-session'
 import { useSheet } from '../ui/use-sheet'
-import { pickSample } from './sample-strip'
+import { brightBackdrops, pickSample } from './sample-strip'
 
 const BACKDROP_SIZE = { width: 640, height: 480 }
 /** Long edge of the sample in device pixels: about 2x the largest size it is shown at. */
 const SAMPLE_LONG_EDGE = 1400
 
+async function meanLuminance(backdrop: BackdropDef): Promise<number> {
+  const canvas = (await paintBackdrop(backdrop, { width: 16, height: 12 }))!
+  const d = canvas.getContext('2d')!.getImageData(0, 0, 16, 12).data
+  let sum = 0
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]
+  return sum / (d.length / 4) / 255
+}
+
 /** One backdrop picture per shot, no person: the strip reads as a frame waiting for you. */
 async function backdropShots(pack: SeasonPack, frame: LoadedFrame): Promise<CapturedShot[]> {
+  // Some backdrops (night scenes) render almost black at slot size and would read as missing photos.
+  const luminance = await Promise.all(pack.backdrops.map((b) => meanLuminance(b)))
+  const backdrops = brightBackdrops(pack.backdrops, luminance)
   const shots = await Promise.all(
     Array.from({ length: shotCount(frame) }, async (_, shotIndex) => {
-      const canvas = await paintBackdrop(pack.backdrops[shotIndex % pack.backdrops.length], BACKDROP_SIZE)
+      const canvas = await paintBackdrop(backdrops[shotIndex % backdrops.length], BACKDROP_SIZE)
       return { shotIndex, image: await createImageBitmap(canvas!), mirror: false, mask: null, particles: null }
     }),
   )
@@ -54,7 +65,7 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
       role="img"
       aria-label="Dải ảnh mẫu"
       style={{ aspectRatio: frame.width / frame.height }}
-      className="h-[34dvh] overflow-hidden rounded-2xl bg-bg shadow-md lg:h-[min(76dvh,640px)]"
+      className="h-[34dvh] bg-bg shadow-md lg:h-[min(70dvh,600px)]"
     >
       {shots && <Sheet frame={frame} shots={shots} />}
     </div>
@@ -64,15 +75,18 @@ function SampleStrip({ packs }: { packs: SeasonPack[] }) {
 export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: () => void }) {
   const inSeason = document.documentElement.dataset.season === 'noel'
   return (
-    <main className="relative mx-auto grid min-h-dvh max-w-6xl items-center gap-6 overflow-hidden px-6 py-6 text-text lg:h-dvh lg:grid-cols-[1fr_auto] lg:gap-16">
+    <main className={`relative mx-auto grid min-h-dvh max-w-[1120px] items-center gap-6 overflow-hidden px-6 py-6 text-text lg:h-dvh lg:grid-cols-[26rem_auto] lg:justify-center lg:gap-16 ${inSeason ? 'pt-20' : ''}`}>
       <SeasonDecor place="start" />
+      {inSeason && (
+        <header className="absolute inset-x-0 top-0 flex h-16 items-center px-6">
+          <p className="font-display text-2xl">Photobooth</p>
+        </header>
+      )}
       <div className="flex justify-center rounded-[32px] bg-surface p-4 lg:order-2 lg:p-8">
         <SampleStrip packs={packs} />
       </div>
       <div className="lg:order-1">
-        {inSeason && <p className="mb-4 text-lg font-semibold">Photobooth</p>}
         <h1 className="font-display text-5xl font-bold leading-[1.05] text-balance lg:text-7xl">{inSeason ? 'Merry Christmas' : 'Photobooth'}</h1>
-        <p className="mt-4 max-w-md text-lg text-muted">Chọn khung, đếm ngược, lưu về máy. Ảnh chỉ nằm trên máy của bạn.</p>
         <button
           type="button"
           onClick={onStart}
@@ -80,7 +94,6 @@ export function StartScreen({ packs, onStart }: { packs: SeasonPack[]; onStart: 
         >
           Bắt đầu chụp
         </button>
-        <p className="mt-3 text-sm text-muted">Trình duyệt chỉ xin quyền dùng camera sau khi bạn bấm nút.</p>
       </div>
     </main>
   )
