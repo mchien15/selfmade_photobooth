@@ -32,14 +32,14 @@ A photobooth that runs in the browser: pick a frame and a backdrop, shoot a few 
 
 - Content is code-drawn (Canvas 2D painters) and discovered by folder: 19 frames (1 to 8 shots each) and 22 backdrops across a base pack and a seasonal pack. Thumbnails can be rendered at runtime with the same painters.
 - One WebGL2 pipeline renders both preview and export. Without WebGL2 there is a basic colour-only mode, which has no smoothing and no virtual backdrops.
-- MediaPipe person segmentation is self-hosted. Stickers and a holiday glow are in progress.
-- UI copy is Vietnamese. Printed text on frames is English.
-- The product name is undecided. Keep "Photobooth" in the UI for now.
+- MediaPipe person segmentation is self-hosted. Stickers and a holiday glow have shipped.
+- UI copy is Vietnamese. Printed text on frames and the Noel greeting on the start and result scenes are English.
+- The product name is undecided. The UI shows a working wordmark until the owner picks one.
 - The repository is public. Committed files must not contain photos of real people, shop names, or personal context.
 
 ## Brand Commitments
 
-- Name: "Photobooth" (placeholder until the owner picks one). The default caption printed on frames is "selfmade booth".
+- Name: "Photobooth" in docs; the UI wordmark is a placeholder until the owner picks one. The default caption printed on frames is "selfmade booth".
 - Voice: Vietnamese, addresses the user as "bạn", plain verbs ("Chụp", "Lưu ảnh", "Chụp lại"), no hype.
 
 ## Evidence on Hand
