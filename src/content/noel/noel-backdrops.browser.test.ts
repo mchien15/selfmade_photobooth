@@ -7,6 +7,7 @@ const backdrops = Object.values(modules).map((m) => m.default)
 const EXPECTED: Record<string, PresetId> = {
   'tartan-burgundy': 'warm-film',
   'tree-lights-bokeh': 'warm-film',
+  'velvet-snow': 'warm-film',
   'moss-string-lights': 'warm-film',
   'pink-burgundy-bows': 'rosy-bright',
   'pink-gingham': 'rosy-bright',
