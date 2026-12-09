@@ -31,7 +31,8 @@
       "font": "Yeseva One",
       "size": 62,
       "colorKey": "text",
-      "align": "center"
+      "align": "center",
+      "maxWidth": 500
     },
     {
       "content": "{date}",

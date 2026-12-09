@@ -37,7 +37,8 @@
       "font": "Great Vibes",
       "size": 110,
       "colorKey": "text",
-      "align": "center"
+      "align": "center",
+      "maxWidth": 900
     },
     {
       "content": "{date}",

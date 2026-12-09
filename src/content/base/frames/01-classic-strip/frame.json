@@ -37,7 +37,8 @@
       "font": "Fraunces Variable",
       "size": 48,
       "colorKey": "text",
-      "align": "center"
+      "align": "center",
+      "maxWidth": 500
     },
     {
       "content": "{date}",

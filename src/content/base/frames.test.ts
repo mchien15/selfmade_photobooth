@@ -16,4 +16,9 @@ describe('base frames pass validation', () => {
     expect(f.fields?.some((x) => x.id === 'caption')).toBe(true)
     expect(f.texts.some((t) => t.content.includes('{date}'))).toBe(true)
   })
+
+  it.each(Object.entries(files))('%s: texts with a field have maxWidth', (_path, { default: f }) => {
+    const bad = f.texts.filter((t) => t.content.includes('{field:') && !t.maxWidth).map((t) => t.content)
+    expect(bad).toEqual([])
+  })
 })

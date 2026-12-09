@@ -20,7 +20,8 @@
       "font": "Great Vibes",
       "size": 110,
       "colorKey": "text",
-      "align": "center"
+      "align": "center",
+      "maxWidth": 1000
     },
     {
       "content": "{date}",
