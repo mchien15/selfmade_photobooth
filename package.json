@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "5.3.1",
+    "@fontsource-variable/lexend": "5.3.1",
     "@fontsource/be-vietnam-pro": "5.3.1",
     "@fontsource/charm": "5.3.1",
     "@fontsource/festive": "5.3.1",
