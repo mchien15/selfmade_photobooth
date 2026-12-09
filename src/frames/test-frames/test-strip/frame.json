@@ -1,0 +1,17 @@
+{
+  "id": "test-strip",
+  "name": "Test strip",
+  "width": 400,
+  "height": 700,
+  "slots": [
+    { "x": 50, "y": 50, "width": 300, "height": 200 },
+    { "x": 50, "y": 300, "width": 300, "height": 200, "shape": "oval" },
+    { "x": 50, "y": 520, "width": 140, "height": 100, "shotIndex": 0 }
+  ],
+  "texts": [
+    { "content": "{field:name}", "x": 200, "y": 660, "font": "Be Vietnam Pro", "size": 40, "colorKey": "text", "align": "center", "maxWidth": 300 },
+    { "content": "{date}", "x": 300, "y": 570, "font": "Be Vietnam Pro", "size": 30, "small": true, "colorKey": "text", "align": "center" }
+  ],
+  "fields": [{ "id": "name", "label": "Tên", "kind": "text", "defaultValue": "Bạn", "maxLength": 10 }],
+  "colorways": [{ "id": "plain", "name": "Plain", "colors": { "paper": "#ffffff", "text": "#000000", "dot": "#ff0000" } }]
+}

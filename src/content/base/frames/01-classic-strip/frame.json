@@ -9,7 +9,7 @@
     { "x": 50, "y": 910, "width": 500, "height": 400 }
   ],
   "texts": [
-    { "content": "{date}", "x": 300, "y": 1650, "font": "Be Vietnam Pro", "size": 36, "colorKey": "text", "align": "center" }
+    { "content": "{date}", "x": 300, "y": 1650, "font": "Be Vietnam Pro", "size": 40, "colorKey": "text", "align": "center" }
   ],
   "colorways": [
     { "id": "cocoa", "name": "Socola", "colors": { "paper": "#4a2c2a", "text": "#f6e7e0" } }
