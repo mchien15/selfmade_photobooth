@@ -8,7 +8,7 @@ const use = {
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  webServer: { command: 'npm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
+  webServer: { command: 'pnpm run dev', url: 'http://localhost:5173', reuseExistingServer: true },
   use: { baseURL: 'http://localhost:5173' },
   projects: [
     { name: 'laptop-1440', use: { ...use, viewport: { width: 1440, height: 800 } } },

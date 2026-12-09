@@ -5,10 +5,10 @@ A browser webcam photobooth. Capture a few shots, pick a backdrop, color preset 
 ## Run
 
 ```
-npm install
-npm run dev        # http://localhost:5173 (camera works on localhost)
-npm run check      # typecheck + unit tests + build
-npm run e2e        # Playwright, fake camera
+pnpm install
+pnpm run dev        # http://localhost:5173 (camera works on localhost)
+pnpm run check      # typecheck + unit tests + build
+pnpm run e2e        # Playwright, fake camera
 ```
 
 `/debug` shows camera and pipeline checks.

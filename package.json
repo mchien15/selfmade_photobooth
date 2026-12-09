@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "predev": "node scripts/copy-mediapipe-wasm.mjs",
     "dev": "vite",
@@ -13,8 +14,8 @@
     "test": "vitest run --project unit",
     "test:browser": "vitest run --project browser",
     "e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build",
-    "deploy": "npm run build && wrangler deploy"
+    "check": "pnpm run typecheck && pnpm test && pnpm run build",
+    "deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "5.3.1",
