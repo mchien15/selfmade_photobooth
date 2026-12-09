@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+
+async function openCapture(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+}
+
+test.describe('asks camera only after start click', () => {
+  test.skip(({ isMobile }) => isMobile, 'Mac tip is covered on the laptop projects')
+  test.use({ userAgent: MAC_UA })
+
+  test('camera request and Reactions tip', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __gum: number }
+      w.__gum = 0
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = (c) => (w.__gum++, original(c))
+    })
+    const calls = () => page.evaluate(() => (window as unknown as { __gum: number }).__gum)
+    await page.goto('/')
+    expect(await calls()).toBe(0)
+    await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+    await expect.poll(calls).toBeGreaterThan(0)
+
+    const tip = page.getByRole('dialog', { name: 'Mẹo trước khi chụp' })
+    await expect(tip).toBeVisible()
+    await expect(tip).toContainText('Reactions')
+    await tip.getByRole('button', { name: 'Đã hiểu' }).click()
+    await expect(tip).toBeHidden()
+    await page.reload()
+    await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+    await expect(tip).toBeHidden()
+  })
+})
+
+test('captures all shots with keyboard only', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  const filled = page.locator('[data-filled="true"]')
+
+  await page.keyboard.press('Space')
+  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[aria-live=assertive]')).toHaveText('')
+  await expect(filled).toHaveCount(0)
+
+  await page.keyboard.press('Space')
+  await expect(filled).toHaveCount(1, { timeout: 6000 })
+  await page.keyboard.press('Space')
+  await expect(filled).toHaveCount(2, { timeout: 6000 })
+
+  // R retakes the latest shot: a countdown starts and the count stays 2.
+  await page.keyboard.press('r')
+  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await expect(page.locator('[aria-live=assertive]')).toHaveText('', { timeout: 6000 })
+  await expect(filled).toHaveCount(2)
+
+  await page.keyboard.press('Space')
+  // Last shot ends the capture step; the review stub shows.
+  await expect(page.getByRole('button', { name: 'Xong' })).toBeVisible({ timeout: 8000 })
+})
+
+test('typing in a field does not trigger shortcuts', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  await page.evaluate(() => {
+    const input = document.createElement('input')
+    input.id = 'probe'
+    document.body.append(input)
+  })
+  await page.locator('#probe').focus()
+  await page.keyboard.type('r ')
+  await expect(page.locator('[aria-live=assertive]')).toHaveText('')
+})
+
+test('capture screen fits at three sizes', async ({ page }, info) => {
+  await openCapture(page)
+  const shutter = page.getByRole('button', { name: /^Chụp/ })
+  await expect(shutter).toBeInViewport()
+  const preview = page.locator('.preview-frame')
+  if (info.project.name === 'iphone') {
+    const [p, options] = await Promise.all([preview.boundingBox(), page.getByRole('heading', { name: 'Khung' }).boundingBox()])
+    expect(p!.y + p!.height).toBeLessThanOrEqual(options!.y)
+  } else {
+    const { scroll, inner } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, inner: innerHeight }))
+    expect(scroll).toBeLessThanOrEqual(inner)
+  }
+})
