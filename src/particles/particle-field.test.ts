@@ -73,6 +73,11 @@ describe('snow moves to front without segmentation', () => {
     expect(s2.opacityRange![1]).toBeLessThan(s1.opacityRange![1])
     expect(withSeg.some((s) => s.kind === 'bokeh')).toBe(true)
   })
+  it('real room keeps snow in front even when a segmenter is loaded', () => {
+    for (const b of [null, { ...backdrop, id: NO_BACKDROP }]) {
+      expect(particleSpecsFor(b, true, true).find((s) => s.kind === 'snow')!.layer).toBe('front')
+    }
+  })
   it('no snow when disabled, none for null backdrop', () => {
     expect(particleSpecsFor(backdrop, false, true).some((s) => s.kind === 'snow')).toBe(false)
     expect(particleSpecsFor(null, true, false)).toHaveLength(1)

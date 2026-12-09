@@ -1,4 +1,4 @@
-import type { BackdropDef, Ctx2D, ParticleField, ParticleSnapshot, ParticleSpec, ParticleState, Size } from '../contracts'
+import { NO_BACKDROP, type BackdropDef, type Ctx2D, type ParticleField, type ParticleSnapshot, type ParticleSpec, type ParticleState, type Size } from '../contracts'
 import { seededRandom } from '../content/motifs'
 import { getSprite } from './particle-sprites'
 
@@ -135,6 +135,8 @@ export function drawParticleSnapshot(ctx: Ctx2D, size: Size, snapshot: ParticleS
 
 export function particleSpecsFor(backdrop: BackdropDef | null, snowEnabled: boolean, hasSegmentation: boolean): ParticleSpec[] {
   const specs = [...(backdrop?.particles ?? [])]
-  if (snowEnabled) specs.push(hasSegmentation ? SNOW_SPEC : FRONT_SNOW)
+  // The back layer only shows through a virtual backdrop.
+  const behindPerson = hasSegmentation && backdrop !== null && backdrop.id !== NO_BACKDROP
+  if (snowEnabled) specs.push(behindPerson ? SNOW_SPEC : FRONT_SNOW)
   return specs
 }

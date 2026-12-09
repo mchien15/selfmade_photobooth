@@ -13,3 +13,4 @@ plans/
 coverage
 blob-report
 **/__screenshots__/
+.vitest/
