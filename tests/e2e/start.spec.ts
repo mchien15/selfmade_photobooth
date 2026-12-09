@@ -27,6 +27,44 @@ test('start screen fits the viewport with strip, headline and button', async ({ 
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
+/** Gift on a phone: one short diagonal ribbon over the strip's top-right corner, clear of the brand, the lockup and the button. */
+async function expectGiftRibbon(page: import('@playwright/test').Page) {
+  await expect(page.locator('.band-v')).toBeHidden()
+  const g = await page.evaluate(() => {
+    const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect()
+    const band = document.querySelector<HTMLElement>('.band-h')!
+    const b = band.getBoundingClientRect(), strip = rect('.strip-wrap')
+    const angle = Math.round((Math.atan2(...(() => { const m = new DOMMatrix(getComputedStyle(band).transform); return [m.b, m.a] as [number, number] })()) * 180) / Math.PI)
+    const toRect = (r: DOMRect) => ({ x: r.left, y: r.top, width: r.width, height: r.height })
+    return {
+      angle,
+      centre: [b.x + b.width / 2, b.y + b.height / 2],
+      corner: [strip.right, strip.top],
+      length: band.offsetWidth,
+      thickness: band.offsetHeight,
+      others: [rect('.scene-brand'), ...[...document.querySelector('.scene-hero')!.children].map((e) => e.getBoundingClientRect())].map(toRect),
+    }
+  })
+  expect(g.angle).toBe(45)
+  expect(Math.abs(g.centre[0] - (g.corner[0] + 14))).toBeLessThan(16) // the strip's bounding box includes its tilt
+  expect(Math.abs(g.centre[1] - (g.corner[1] + 14))).toBeLessThan(16)
+  const d = Math.SQRT1_2
+  // Both ends run off the screen (top or left, and right or bottom): no floating cut end.
+  const vp = page.viewportSize()!
+  const [a, z] = [-1, 1].map((k) => [g.centre[0] + (k * g.length * d) / 2, g.centre[1] + (k * g.length * d) / 2])
+  expect(a[0] < 0 || a[1] < 0).toBe(true)
+  expect(z[0] > vp.width || z[1] > vp.height).toBe(true)
+  // Distance from each box to the ribbon's centre line (sampled every 4 px) must exceed half its thickness plus 8 px.
+  for (const box of g.others) {
+    let min = Infinity
+    for (let t = -g.length / 2; t <= g.length / 2; t += 4) {
+      const px = g.centre[0] + t * d, py = g.centre[1] + t * d
+      min = Math.min(min, Math.hypot(Math.max(box.x - px, 0, px - box.x - box.width), Math.max(box.y - py, 0, py - box.y - box.height)))
+    }
+    expect(min).toBeGreaterThan(g.thickness / 2 + 8)
+  }
+}
+
 const THEMES = ['gift', 'paper', 'pine'] as const
 
 async function expectNoelFits(page: import('@playwright/test').Page, theme: (typeof THEMES)[number]) {
@@ -49,10 +87,13 @@ async function expectNoelFits(page: import('@playwright/test').Page, theme: (typ
   }
   expect(overlap(photos, lockup[0])).toBe(false)
   expect(overlap(photos, lockup[1])).toBe(false)
+  const giftPhone = theme === 'gift' && viewport.width < 1024 // its diagonal ribbon and bow cross the strip corner on purpose: checked in expectGiftRibbon
   for (const decor of await page.locator('[data-decor]').all()) {
+    if (giftPhone && (await decor.evaluate((e) => e.matches('.band-h, .deco-bow')))) continue
     const box = await decor.boundingBox() // null: hidden on this size
     if (box) for (const other of [photos, ...lockup]) expect(overlap(box, other)).toBe(false)
   }
+  if (giftPhone) await expectGiftRibbon(page)
   // Bokeh discs (with their drift and blur) stay out of the lockup: rules, title and button.
   const hero = await page.evaluate(() => {
     const boxes = [...document.querySelector('.scene-hero')!.children].map((e) => e.getBoundingClientRect())
@@ -90,6 +131,15 @@ test.describe('short phone', () => {
       await expectNoelFits(page, theme)
     })
   }
+})
+
+// iPad portrait uses the phone layout.
+test.describe('tablet portrait', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true })
+  test('noel gift fits 820x1180 without scroll or overlap', async ({ page }, info) => {
+    test.skip(info.project.name !== 'iphone', 'one phone project is enough')
+    await expectNoelFits(page, 'gift')
+  })
 })
 
 // Contrast uses the theme's base colours; the grain and vignette overlays are ignored (they are subtle).
