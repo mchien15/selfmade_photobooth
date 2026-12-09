@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { BrowserEnvironment } from '../contracts'
-import { saveActions, shareImage, type SaveCaps } from './save-image'
+import { downloadAllAction, saveActions, shareFiles, shareImage, type SaveCaps } from './save-image'
 
 const env = (os: BrowserEnvironment['os'], inAppName: string | null = null): BrowserEnvironment => ({ os, inAppName, isTouch: false, escapeUrl: null })
 const caps = (c: Partial<SaveCaps>): SaveCaps => ({ coarsePointer: false, canShareFiles: false, canCopyImage: false, ...c })
@@ -33,4 +33,22 @@ it('calls navigator.share synchronously inside the tap', () => {
   vi.stubGlobal('navigator', { share })
   void shareImage(new Blob(['x'], { type: 'image/jpeg' }), 'a.jpg')
   expect(share).toHaveBeenCalledTimes(1)
+})
+
+it.each([
+  ['laptop, even with file share', env('macos'), caps({ canShareFiles: true }), 'zip'],
+  ['phone with file share', env('ios'), caps({ coarsePointer: true, canShareFiles: true }), 'share'],
+  ['phone without file share', env('android'), caps({ coarsePointer: true }), 'zip'],
+  ['in-app browser without file share', env('ios', 'Zalo'), caps({ coarsePointer: true }), null],
+] as const)('download-all button picks share or zip: %s', (_name, e, c, expected) => {
+  expect(downloadAllAction(e, c)).toBe(expected)
+})
+
+it('shares every file in one call inside the tap', () => {
+  const share = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { share })
+  const files = ['a', 'b', 'c'].map((n) => new File(['x'], `${n}.jpg`, { type: 'image/jpeg' }))
+  void shareFiles(files)
+  expect(share).toHaveBeenCalledTimes(1)
+  expect(share).toHaveBeenCalledWith({ files })
 })

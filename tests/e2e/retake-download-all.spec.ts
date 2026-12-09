@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+
+/** Small colored PNGs for the slots the test does not shoot. */
+async function photos(page: Page, count: number) {
+  const urls = await page.evaluate((n) => Array.from({ length: n }, (_, i) => {
+    const c = document.createElement('canvas')
+    c.width = 320
+    c.height = 240
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = ['#c0392b', '#2980b9', '#27ae60'][i % 3]
+    ctx.fillRect(0, 0, 320, 240)
+    return c.toDataURL('image/png')
+  }), count)
+  return urls.map((u, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: Buffer.from(u.split(',')[1], 'base64') }))
+}
+
+test.skip(({ isMobile }) => isMobile, 'the fake camera does not play on the iPhone project')
+
+test('retaken photo is still in the download-all zip', async ({ page }) => {
+  await page.goto('/?season=none')
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.getByRole('button', { name: /^Chụp$/ }).click()
+
+  // The shot freezes with two buttons; the viewport still fits them.
+  const retake = page.getByRole('button', { name: 'Chụp lại', exact: true })
+  const keep = page.getByRole('button', { name: 'Chụp tiếp', exact: true })
+  await expect(keep).toBeFocused({ timeout: 6000 })
+  await expect(retake).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+
+  await retake.click() // countdown again for the same slot
+  await expect(keep).toBeFocused({ timeout: 8000 })
+  await expect(page.getByText('Ảnh 1/4')).toBeVisible()
+  await keep.click() // keeps it and starts the next countdown
+  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await page.keyboard.press('Escape')
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 3)) // fills slots 2 to 4
+  await page.getByRole('button', { name: 'Xong, in ảnh' }).click()
+
+  // 4 kept + 1 retaken photo.
+  const button = page.getByRole('button', { name: 'Tải 5 ảnh đã chụp' })
+  await expect(button).toBeEnabled({ timeout: 15000 })
+  const download = page.waitForEvent('download')
+  await button.click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^photobooth-\d{8}-\d{6}\.zip$/)
+  const zip = readFileSync(await file.path())
+  expect(zip.readUInt32LE(0)).toBe(0x04034b50)
+  expect(zip.readUInt16LE(zip.length - 12)).toBe(5)
+})
+
+test('new set empties the discarded list', async ({ page }) => {
+  await page.goto('/?season=none')
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
+  await page.getByRole('button', { name: 'Chụp lại ô 1' }).click()
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 1)) // replaces slot 1: 1 discarded
+  await page.getByRole('button', { name: 'Xong, in ảnh' }).click()
+  await expect(page.getByRole('button', { name: 'Tải 5 ảnh đã chụp' })).toBeEnabled({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Chụp bộ mới' }).click()
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
+  await page.getByRole('button', { name: 'Xong, in ảnh' }).click()
+  await expect(page.getByRole('button', { name: 'Tải 4 ảnh đã chụp' })).toBeEnabled({ timeout: 15000 })
+})

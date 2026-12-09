@@ -68,7 +68,7 @@ interface Props {
 }
 
 export function CaptureScreen({ packs, session, dispatch }: Props) {
-  const { settings, shots, activeShotIndex } = session
+  const { settings, shots, activeShotIndex, pending } = session
   const env = useMemo(() => detectBrowserEnvironment(), [])
   const camera = useCamera()
   const [count, setCount] = useState<number | null>(null)
@@ -99,6 +99,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const backdropCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const segmenterRef = useRef<PersonSegmenter | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
@@ -107,8 +108,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
-  const live = useRef({ settings, aspect, particles, hasBackdrop })
-  live.current = { settings, aspect, particles, hasBackdrop }
+  const frozen = pending === null ? null : shots[pending]
+  const live = useRef({ settings, aspect, particles, hasBackdrop, frozen })
+  live.current = { settings, aspect, particles, hasBackdrop, frozen }
   streamRef.current = camera.stream
 
   // Camera is asked for only here, after the start screen's button was pressed.
@@ -176,7 +178,15 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       size,
       onSmoothingDeferred: () => setSmoothingDeferred(true),
       getInput: () => {
-        const { settings: s, aspect: a, hasBackdrop: withBackdrop } = live.current
+        const { settings: s, aspect: a, hasBackdrop: withBackdrop, frozen: shot } = live.current
+        // After a shot the loop keeps drawing that photo through the same pipeline, so the frozen view is what the strip gets.
+        if (shot) {
+          const size = { width: shot.image.width, height: shot.image.height }
+          return {
+            source: shot.image, sourceSize: size, crop: coverCrop(size, a), mirror: shot.mirror, presetId: s.presetId, smoothing: s.smoothing,
+            personMask: shot.mask, backdrop: backdropCanvasRef.current, glow: s.glow,
+          }
+        }
         const sourceSize = video.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : { width: 1280, height: 720 }
         if (withBackdrop && segmenterRef.current && video.readyState >= 2) {
           maskRef.current = segmenterRef.current.segment(video, performance.now()) ?? maskRef.current
@@ -220,15 +230,26 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeShot reads the latest render on purpose
   }, [count])
 
-  const canShoot = camera.status === 'live' && count === null && !tipOpen
+  const idle = camera.status === 'live' && count === null && !tipOpen
+  const canShoot = idle && pending === null
   const startCountdown = () => canShoot && setCount(settings.countdownSeconds)
   const retake = (index: number) => {
-    if (!canShoot) return
+    if (!idle) return
     dispatch({ type: 'retake', index })
     setCount(settings.countdownSeconds)
   }
+  // Chụp tiếp: keep the photo and start the next countdown, if a slot is left. Xong (no slot left) opens review.
+  const keep = () => {
+    if (pending === null) return
+    dispatch({ type: 'keep' })
+    if (shots.includes(null)) setCount(settings.countdownSeconds)
+  }
+  useEffect(() => {
+    if (pending !== null) keepRef.current?.focus({ preventScroll: true })
+  }, [pending])
   useShortcuts({
-    onShoot: startCountdown,
+    onShoot: pending === null ? startCountdown : keep,
+    onKeep: keep,
     onCancel: () => setCount(null),
     onRetake: () => {
       const target = retakeTarget(session)
@@ -407,17 +428,28 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-4 max-lg:justify-center">
-            <button
-              type="button"
-              disabled={!canShoot}
-              onClick={startCountdown}
-              className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
-            >
-              <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
-            </button>
-            <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
-          </div>
+          {pending === null ? (
+            <div className="flex shrink-0 items-center gap-4 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+              <button
+                type="button"
+                disabled={!canShoot}
+                onClick={startCountdown}
+                className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
+              >
+                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
+              </button>
+              <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-3 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+              <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-line bg-surface px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                Chụp lại
+              </button>
+              <button ref={keepRef} type="button" disabled={!idle} onClick={keep} className="h-14 rounded-full bg-accent px-6 text-lg font-semibold text-accent-text disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
+                {shots.includes(null) ? 'Chụp tiếp' : 'Xong'}
+              </button>
+            </div>
+          )}
         </aside>
       </div>
     </main>

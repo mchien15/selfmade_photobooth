@@ -32,12 +32,19 @@ export function createDefaultSettings(): SessionSettings {
   }
 }
 
+/** A photo that was replaced. The bitmap is swapped for a JPEG blob soon after (see 'compress-discarded'), so memory stays flat. */
+export type DiscardedShot = Omit<CapturedShot, 'image'> & { image: ImageBitmap | Blob }
+
 export interface CaptureSessionState {
   settings: SessionSettings
   /** One entry per shot the frame needs; null = not taken yet. */
   shots: (CapturedShot | null)[]
   activeShotIndex: number
   step: 'capture' | 'review'
+  /** Slot of the shot just taken, waiting for "Chụp tiếp" (keep) or "Chụp lại" (retake). */
+  pending: number | null
+  /** Every photo that was replaced or dropped, in the order it happened. */
+  discarded: DiscardedShot[]
 }
 
 export type CaptureAction =
@@ -51,6 +58,9 @@ export type CaptureAction =
   | { type: 'capture'; shot: CapturedShot }
   | { type: 'add-photos'; shots: CapturedShot[] }
   | { type: 'retake'; index: number }
+  /** Keep the pending shot and move on to the next empty slot, or to review. */
+  | { type: 'keep' }
+  | { type: 'compress-discarded'; bitmap: ImageBitmap; blob: Blob }
   | { type: 'set-colorway'; colorwayId: string }
   | { type: 'set-field'; id: string; value: string }
   | { type: 'set-glow'; glow: boolean }
@@ -59,7 +69,7 @@ export type CaptureAction =
   | { type: 'restart' }
 
 export function createInitialState(frame?: FrameDef): CaptureSessionState {
-  const empty: CaptureSessionState = { settings: createDefaultSettings(), shots: [], activeShotIndex: 0, step: 'capture' }
+  const empty: CaptureSessionState = { settings: createDefaultSettings(), shots: [], activeShotIndex: 0, step: 'capture', pending: null, discarded: [] }
   return frame ? captureSessionReducer(empty, { type: 'select-frame', frame }) : empty
 }
 
@@ -72,6 +82,8 @@ export function retakeTarget({ shots, activeShotIndex }: CaptureSessionState): n
 
 /** Step pill shown while capturing: 1 (Khung) until the first shot starts, then 2 (Chụp). */
 export const captureStepNumber = (shots: (CapturedShot | null)[], counting: boolean): 1 | 2 => (counting || shots.some(Boolean) ? 2 : 1)
+
+const taken = (shots: (CapturedShot | null)[]) => shots.filter((s) => s !== null)
 
 function withShots(state: CaptureSessionState, shots: (CapturedShot | null)[]): CaptureSessionState {
   const next = shots.indexOf(null)
@@ -97,7 +109,7 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
       }
       return count === state.shots.length
         ? { ...state, settings: next }
-        : { ...state, settings: next, shots: Array(count).fill(null), activeShotIndex: 0, step: 'capture' }
+        : { ...state, settings: next, shots: Array(count).fill(null), activeShotIndex: 0, step: 'capture', pending: null, discarded: [...state.discarded, ...taken(state.shots)] }
     }
     case 'select-backdrop': {
       const { backdrop, season } = action
@@ -123,14 +135,16 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     case 'capture': {
       const i = state.activeShotIndex
       if (i >= state.shots.length) return state
-      return withShots(state, state.shots.map((s, k) => (k === i ? { ...action.shot, shotIndex: i } : s)))
+      return { ...state, shots: state.shots.map((s, k) => (k === i ? { ...action.shot, shotIndex: i } : s)), discarded: [...state.discarded, ...taken([state.shots[i]])], pending: i }
     }
     case 'add-photos': {
       const queue = [...action.shots]
+      state = { ...state, pending: null }
       // Retaking with every slot filled: the photo replaces the selected slot.
       if (!state.shots.includes(null)) {
         const first = queue[0]
-        return first ? withShots(state, state.shots.map((s, k) => (k === state.activeShotIndex ? { ...first, shotIndex: k } : s))) : state
+        const at = state.activeShotIndex
+        return first ? withShots({ ...state, discarded: [...state.discarded, ...taken([state.shots[at]])] }, state.shots.map((s, k) => (k === at ? { ...first, shotIndex: k } : s))) : state
       }
       return withShots(
         state,
@@ -138,7 +152,11 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
       )
     }
     case 'retake':
-      return { ...state, activeShotIndex: action.index, step: 'capture' }
+      return { ...state, activeShotIndex: action.index, step: 'capture', pending: null }
+    case 'keep':
+      return state.pending === null ? state : withShots({ ...state, pending: null }, state.shots)
+    case 'compress-discarded':
+      return { ...state, discarded: state.discarded.map((d) => (d.image === action.bitmap ? { ...d, image: action.blob } : d)) }
     case 'set-colorway':
       return { ...state, settings: { ...settings, colorwayId: action.colorwayId } }
     case 'set-field':
@@ -148,6 +166,6 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     case 'set-stickers':
       return { ...state, settings: { ...settings, stickers: action.stickers } }
     case 'restart':
-      return { ...state, settings: { ...settings, stickers: [] }, shots: state.shots.map(() => null), activeShotIndex: 0, step: 'capture' }
+      return { ...state, settings: { ...settings, stickers: [] }, shots: state.shots.map(() => null), activeShotIndex: 0, step: 'capture', pending: null, discarded: [] }
   }
 }

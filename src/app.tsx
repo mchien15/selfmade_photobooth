@@ -9,6 +9,7 @@ import { detectBrowserEnvironment } from './camera/browser-environment'
 import { contentPacks } from './content'
 import { activeSeason, orderPacks } from './season/season'
 import { captureSessionReducer, createInitialState } from './session/capture-session'
+import { bitmapToJpeg } from './share/export-shots'
 
 // 'session' shows capture or review, chosen by session.step.
 export type Step = 'start' | 'session' | 'result' | 'open-in-browser'
@@ -26,13 +27,24 @@ export function App() {
   const [packs] = useState(loadPacks)
   const [date, setDate] = useState(() => new Date())
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
-  // Close bitmaps of shots that were replaced or dropped (a 12 MP photo is ~48 MB).
-  const previousShots = useRef(session.shots)
+  // Close bitmaps that left the session (a 12 MP photo is ~48 MB). A replaced photo stays in `discarded` until its JPEG is ready.
+  const open = useRef(new Set<ImageBitmap>())
+  const compressing = useRef(new WeakSet<ImageBitmap>())
   useEffect(() => {
-    const kept = new Set(session.shots.map((s) => s?.image))
-    previousShots.current.forEach((s) => s && !kept.has(s.image) && s.image.close())
-    previousShots.current = session.shots
-  }, [session.shots])
+    const now = new Set<ImageBitmap>()
+    session.shots.forEach((s) => s && now.add(s.image))
+    session.discarded.forEach((d) => d.image instanceof ImageBitmap && now.add(d.image))
+    open.current.forEach((b) => !now.has(b) && b.close())
+    open.current = now
+    now.forEach((bitmap) => {
+      if (!session.discarded.some((d) => d.image === bitmap) || compressing.current.has(bitmap)) return
+      compressing.current.add(bitmap)
+      bitmapToJpeg(bitmap).then(
+        (blob) => dispatch({ type: 'compress-discarded', bitmap, blob }),
+        (e) => console.error('compress discarded photo failed', e), // closed by a restart meanwhile, or no memory: the bitmap stays until then
+      )
+    })
+  }, [session.shots, session.discarded])
   const restart = () => {
     dispatch({ type: 'restart' })
     setDate(new Date())

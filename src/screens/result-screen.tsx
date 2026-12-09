@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { detectBrowserEnvironment } from '../camera/browser-environment'
 import type { SeasonPack } from '../contracts'
 import type { CaptureSessionState } from '../session/capture-session'
+import { DownloadAllButton } from '../share/download-all-button'
 import { SaveButtons } from '../share/save-buttons'
 import { useSheet } from '../ui/use-sheet'
 
@@ -15,7 +16,8 @@ interface Props {
 
 /** Composes at full size and exports the JPEG as soon as it opens, so Safari has the file ready at the tap. */
 export function ResultScreen({ packs, session, date, onBack, onRestart }: Props) {
-  const { settings, shots } = session
+  const { settings, shots, discarded } = session
+  const kept = useMemo(() => shots.filter((s) => s !== null), [shots])
   const frames = packs.flatMap((p) => p.frames)
   const frame = frames.find((f) => f.id === settings.frameId) ?? frames[0]
   const backdrop = packs.flatMap((p) => p.backdrops).find((b) => b.id === settings.backdropId) ?? null
@@ -53,6 +55,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
       <aside className="flex flex-col justify-center gap-6 border-line p-4 lg:border-l">
         <h1 className="font-display text-2xl">Ảnh của bạn đây</h1>
         {ready?.blob && <SaveButtons blob={ready.blob} canvas={ready.canvas} env={env} />}
+        <DownloadAllButton kept={kept} discarded={discarded} frame={frame} settings={settings} backdrop={backdrop} env={env} />
         <div className="flex flex-wrap justify-center gap-3">
           <button type="button" onClick={onBack} className="rounded-full border border-line bg-surface px-5 py-2.5">Quay lại chỉnh</button>
           <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>

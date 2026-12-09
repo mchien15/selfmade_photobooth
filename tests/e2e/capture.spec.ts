@@ -56,22 +56,29 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await expect(page.locator('[aria-live=assertive]')).toHaveText('')
   await expect(filled).toHaveCount(0)
 
+  // After each shot the photo freezes and waits: Space = Chụp tiếp (keeps it, starts the next countdown), R = Chụp lại.
+  const decision = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   await pressWhenReady('Space')
-  await expect(filled).toHaveCount(1, { timeout: 6000 })
-  await pressWhenReady('Space')
-  await expect(filled).toHaveCount(2, { timeout: 6000 })
-
-  // R retakes the latest shot: a countdown starts and the count stays 2.
-  await pressWhenReady('r')
-  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
-  await expect(page.locator('[aria-live=assertive]')).toHaveText('', { timeout: 6000 })
+  await expect(decision).toBeFocused({ timeout: 6000 })
+  await expect(filled).toHaveCount(1)
+  await expect(page.getByText('Ảnh 1/4')).toBeVisible() // nothing advances on its own
+  await page.keyboard.press('Space') // Chụp tiếp
+  await expect(decision).toBeFocused({ timeout: 8000 })
   await expect(filled).toHaveCount(2)
 
-  await pressWhenReady('Space')
-  await expect(filled).toHaveCount(3, { timeout: 6000 })
-  await pressWhenReady('Space') // the default frame (classic-strip) takes 4 shots
-  // Last shot ends the capture step; the review stub shows.
-  await expect(page.getByRole('button', { name: 'Xong' })).toBeVisible({ timeout: 8000 })
+  // R retakes the frozen shot: a countdown starts, the slot count stays 2 and the new shot freezes again.
+  await page.keyboard.press('r')
+  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(filled).toHaveCount(2)
+
+  await page.keyboard.press('Space')
+  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(filled).toHaveCount(3)
+  await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
+  await expect(page.getByRole('button', { name: 'Xong', exact: true })).toBeFocused({ timeout: 8000 })
+  await page.keyboard.press('Space') // Xong: no auto-advance, so review opens only now
+  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
 })
 
 test('typing in a field does not trigger shortcuts', async ({ page }, info) => {
@@ -122,6 +129,8 @@ test('strip fills as shots are taken', async ({ page }, info) => {
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
   await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 6000 })
+  await expect(page.getByText('Ảnh 1/4')).toBeVisible() // the shot waits for Chụp tiếp
+  await page.getByRole('button', { name: 'Chụp tiếp' }).click()
   await expect(page.getByText('Ảnh 2/4')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: '2 Chụp' })).toHaveAttribute('aria-current', 'step')
 })
