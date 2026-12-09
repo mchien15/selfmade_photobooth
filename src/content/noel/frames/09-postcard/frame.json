@@ -1,0 +1,100 @@
+{
+  "id": "postcard",
+  "name": "Bưu thiếp",
+  "width": 1800,
+  "height": 1200,
+  "slots": [
+    {
+      "x": 80,
+      "y": 90,
+      "width": 1000,
+      "height": 750
+    },
+    {
+      "x": 80,
+      "y": 880,
+      "width": 330,
+      "height": 248
+    },
+    {
+      "x": 440,
+      "y": 880,
+      "width": 330,
+      "height": 248
+    }
+  ],
+  "texts": [
+    {
+      "content": "POST CARD",
+      "x": 1430,
+      "y": 380,
+      "font": "Yeseva One",
+      "size": 90,
+      "colorKey": "ink",
+      "align": "center",
+      "maxWidth": 560
+    },
+    {
+      "content": "Dear Santa",
+      "x": 1430,
+      "y": 500,
+      "font": "Great Vibes",
+      "size": 100,
+      "colorKey": "accent",
+      "align": "center",
+      "maxWidth": 560
+    },
+    {
+      "content": "SEASON'S GREETINGS",
+      "x": 1430,
+      "y": 1080,
+      "font": "Yeseva One",
+      "size": 56,
+      "colorKey": "ink",
+      "align": "center",
+      "maxWidth": 560
+    }
+  ],
+  "colorways": [
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#7A1E2A",
+        "stamp": "#F6EBDD",
+        "ink": "#F6EBDD",
+        "accent": "#E8C86A",
+        "line": "rgba(246,235,221,0.55)",
+        "mark": "#E8C86A",
+        "star": "#D4AF37"
+      }
+    },
+    {
+      "id": "kraft",
+      "name": "Giấy nâu",
+      "colors": {
+        "paper": "#8A5A2E",
+        "stamp": "#F6EBDD",
+        "ink": "#F6EBDD",
+        "accent": "#F3D77A",
+        "line": "rgba(246,235,221,0.55)",
+        "mark": "#F3D77A",
+        "star": "#D4AF37"
+      }
+    },
+    {
+      "id": "sage",
+      "name": "Xanh xô thơm",
+      "colors": {
+        "paper": "#B8C4A0",
+        "stamp": "#FBF6EA",
+        "ink": "#2F3A24",
+        "accent": "#8A1E2A",
+        "line": "rgba(47,58,36,0.5)",
+        "mark": "#8A1E2A",
+        "star": "#C9A24A"
+      }
+    }
+  ],
+  "suggestedPresetId": "warm-film"
+}

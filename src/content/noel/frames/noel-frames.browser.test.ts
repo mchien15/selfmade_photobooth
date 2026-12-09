@@ -42,3 +42,22 @@ it('santas list draws name tick and postmark date', () => {
   expect(naughty.drawn).toContain('DEC 09')
   expect(naughty.drawn).toContain('2026')
 })
+
+it('every noel frame paints in every colorway', () => {
+  const jsons = import.meta.glob<{ default: FrameDef }>('./*/frame.json', { eager: true })
+  const painters = import.meta.glob<{ default: typeof painter }>('./*/paint.ts', { eager: true })
+  for (const [path, { default: def }] of Object.entries(jsons)) {
+    const p = painters[path.replace('frame.json', 'paint.ts')].default
+    for (const cw of def.colorways) {
+      const canvas = document.createElement('canvas')
+      canvas.width = def.width
+      canvas.height = def.height
+      const ctx = canvas.getContext('2d')!
+      const info: FramePaintInfo = { size: { width: def.width, height: def.height }, slots: def.slots, colors: cw.colors, values: { list: 'NICE' }, date: new Date(2026, 11, 24) }
+      p.paintBackground?.(ctx, info)
+      p.paintOverlay?.(ctx, info)
+      const { data } = ctx.getImageData(0, 0, def.width, def.height)
+      expect(new Set(Array.from({ length: 200 }, (_, i) => data[(i * 7919 * 4) % data.length])).size, `${def.id}/${cw.id} is blank`).toBeGreaterThan(1)
+    }
+  }
+})

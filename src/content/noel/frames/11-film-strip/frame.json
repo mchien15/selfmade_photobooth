@@ -1,0 +1,106 @@
+{
+  "id": "film-strip",
+  "name": "Dải phim",
+  "width": 600,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 80,
+      "y": 130,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 530,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 930,
+      "width": 440,
+      "height": 330
+    },
+    {
+      "x": 80,
+      "y": 1330,
+      "width": 440,
+      "height": 330
+    }
+  ],
+  "texts": [
+    {
+      "content": "24A",
+      "x": 520,
+      "y": 496,
+      "font": "Be Vietnam Pro",
+      "size": 24,
+      "colorKey": "label",
+      "align": "right",
+      "small": true
+    },
+    {
+      "content": "25A",
+      "x": 520,
+      "y": 896,
+      "font": "Be Vietnam Pro",
+      "size": 24,
+      "colorKey": "label",
+      "align": "right",
+      "small": true
+    },
+    {
+      "content": "26A",
+      "x": 520,
+      "y": 1296,
+      "font": "Be Vietnam Pro",
+      "size": 24,
+      "colorKey": "label",
+      "align": "right",
+      "small": true
+    },
+    {
+      "content": "27A",
+      "x": 520,
+      "y": 1696,
+      "font": "Be Vietnam Pro",
+      "size": 24,
+      "colorKey": "label",
+      "align": "right",
+      "small": true
+    },
+    {
+      "content": "{date}",
+      "x": 300,
+      "y": 1750,
+      "font": "Be Vietnam Pro",
+      "size": 36,
+      "colorKey": "label",
+      "align": "center"
+    }
+  ],
+  "colorways": [
+    {
+      "id": "black",
+      "name": "Đen",
+      "colors": {
+        "paper": "#111111",
+        "hole": "#EDE6D6",
+        "label": "#E8D9A8",
+        "star": "#D4AF37"
+      }
+    },
+    {
+      "id": "brown",
+      "name": "Nâu",
+      "colors": {
+        "paper": "#3A2618",
+        "hole": "#EEDFC4",
+        "label": "#E8D9A8",
+        "star": "#D4AF37"
+      }
+    }
+  ],
+  "suggestedPresetId": "classic-bw"
+}
