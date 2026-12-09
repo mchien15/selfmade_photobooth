@@ -8,6 +8,7 @@ test('debug pipeline section reports mode and fps', async ({ page }) => {
   await expect(report).toContainText(/max texture: \d+/)
   await expect(report).toContainText(/smoothing on: [\d.]+ fps/)
   await expect(report).toContainText(/smoothing off: [\d.]+ fps/)
+  await expect(report).toContainText(/holiday glow on: [\d.]+ fps/)
   await expect(report).toContainText(/export \d+x\d+: [\d.]+ ms/)
   await expect(report).toContainText(/preview vs export: max channel diff [\d.]+/)
 })

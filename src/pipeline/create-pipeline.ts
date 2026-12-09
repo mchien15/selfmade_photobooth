@@ -1,7 +1,7 @@
 import type { ImagePipeline, PersonMask, PipelineInput, Size } from '../contracts'
 import { createBasicPipeline } from './basic-pipeline'
 import { buildToneCurve, colorPresets, smoothingStrength, type ColorPreset } from './presets'
-import { BLUR, COMPOSE, MAIN, REDUCE, VARIANCE, VERT } from './shaders'
+import { BLUR, BRIGHT, COMPOSE, HOLIDAY_GLOW, MAIN, REDUCE, VARIANCE, VERT } from './shaders'
 
 /** Blur radius (gaussian sigma) and Sobel step as ratios of image width, so preview and export look alike. */
 const BLUR_SIGMA = 0.01
@@ -27,6 +27,8 @@ interface Targets {
   mean: Target
   variance0: Target
   variance: Target
+  bright: Target
+  glow: Target
 }
 
 /** `?nowebgl` forces the fallback so it can be tried on any device. */
@@ -87,7 +89,7 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
     gl.deleteFramebuffer(t.fbo)
   }
 
-  let progs!: Record<'compose' | 'reduce' | 'blur' | 'variance' | 'main', Prog>
+  let progs!: Record<'compose' | 'reduce' | 'bright' | 'blur' | 'variance' | 'main', Prog>
   let sourceTex!: WebGLTexture
   let maskTex!: WebGLTexture
   let backdropTex!: WebGLTexture
@@ -98,7 +100,7 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
   /** Builds every GL resource; runs again after a lost context is restored. */
   const init = () => {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-    progs = { compose: link(COMPOSE), reduce: link(REDUCE), blur: link(BLUR), variance: link(VARIANCE), main: link(MAIN) }
+    progs = { compose: link(COMPOSE), reduce: link(REDUCE), bright: link(BRIGHT), blur: link(BLUR), variance: link(VARIANCE), main: link(MAIN) }
     sourceTex = texture()
     maskTex = texture()
     backdropTex = texture()
@@ -126,6 +128,7 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
     targets = {
       size: { ...size }, compose: makeTarget(size.width, size.height),
       reduced: makeTarget(qw, qh), tmp: makeTarget(qw, qh), mean: makeTarget(qw, qh), variance0: makeTarget(qw, qh), variance: makeTarget(qw, qh),
+      bright: makeTarget(qw, qh), glow: makeTarget(qw, qh),
     }
     return targets
   }
@@ -144,8 +147,8 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
-  const blurPass = (from: Target, to: Target, size: Size, horizontal: boolean) => {
-    const step = BLUR_SIGMA / 1.8
+  const blurPass = (from: Target, to: Target, size: Size, horizontal: boolean, sigma = BLUR_SIGMA) => {
+    const step = sigma / 1.8
     pass(progs.blur, to, { width: to.w, height: to.h }, { uTex: from.tex }, () =>
       gl.uniform2f(progs.blur.u('uStep'), horizontal ? step : 0, horizontal ? 0 : (step * size.width) / size.height))
   }
@@ -183,7 +186,8 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
       gl.uniform1i(p.u('uBlend'), blend ? 1 : 0)
     })
 
-    if (smooth > 0 || preset.glow > 0 || preset.halation > 0) {
+    const holiday = !!input.glow
+    if (smooth > 0 || preset.glow > 0 || preset.halation > 0 || holiday) {
       pass(progs.reduce, t.reduced, { width: t.reduced.w, height: t.reduced.h }, { uTex: t.compose.tex }, () =>
         gl.uniform2f(progs.reduce.u('uTexel'), 1 / size.width, 1 / size.height))
       blurPass(t.reduced, t.tmp, size, true)
@@ -195,8 +199,15 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
       }
     }
 
-    pass(progs.main, target, size, { uImage: t.compose.tex, uMean: t.mean.tex, uVar: t.variance.tex, uLut: lutFor(preset) }, () => {
+    if (holiday) {
+      pass(progs.bright, t.bright, { width: t.bright.w, height: t.bright.h }, { uTex: t.reduced.tex })
+      blurPass(t.bright, t.tmp, size, true, HOLIDAY_GLOW.sigma)
+      blurPass(t.tmp, t.glow, size, false, HOLIDAY_GLOW.sigma)
+    }
+
+    pass(progs.main, target, size, { uImage: t.compose.tex, uMean: t.mean.tex, uVar: t.variance.tex, uLut: lutFor(preset), uGlowTex: t.glow.tex }, () => {
       const u = progs.main.u
+      gl.uniform1i(u('uHolidayGlow'), holiday ? 1 : 0)
       gl.uniform1i(u('uFlipY'), target ? 1 : 0)
       gl.uniform1f(u('uSmooth'), smooth)
       gl.uniform1f(u('uEps'), GUIDED_EPS)
