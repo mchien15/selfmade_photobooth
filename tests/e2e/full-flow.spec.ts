@@ -22,7 +22,7 @@ async function shootAll(page: Page) {
   await page.getByRole('radio', { name: '3 giây' }).click()
   const keep = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   for (let i = 0; i < shotCount; i++) {
-    await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
+    if (i === 0) await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click() // later shots start from Chụp tiếp
     await expect(keep).toBeFocused({ timeout: 10_000 })
     if (i === 0) {
       await page.getByRole('button', { name: 'Chụp lại', exact: true }).click() // retake the first shot once
