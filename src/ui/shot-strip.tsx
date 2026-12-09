@@ -20,13 +20,13 @@ function Thumb({ shot, aspect }: { shot: CapturedShot; aspect: number }) {
 }
 
 /** The shots of the session: filled ones show the photo; clicking one retakes that slot. */
-export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: FrameDef; shots: (CapturedShot | null)[]; activeIndex: number; onSelect: (index: number) => void }) {
+export function ShotStrip({ frame, shots, activeIndex, onSelect, row }: { frame: FrameDef; shots: (CapturedShot | null)[]; activeIndex: number; onSelect: (index: number) => void; /** Always a row of small thumbnails, also on laptops. */ row?: boolean }) {
   return (
-    <ol aria-label="Ảnh đã chụp" className="flex gap-2 overflow-auto p-2 lg:flex-col lg:p-3">
+    <ol aria-label="Ảnh đã chụp" className={`flex gap-2 overflow-auto p-2 ${row ? '' : 'lg:flex-col lg:p-3'}`}>
       {shots.map((shot, i) => {
         const aspect = slotAspect(frame, i)
         return (
-          <li key={i} className="w-28 shrink-0 lg:w-full">
+          <li key={i} className={`w-28 shrink-0 ${row ? '' : 'lg:w-full'}`}>
             <button
               type="button"
               data-filled={shot ? 'true' : 'false'}

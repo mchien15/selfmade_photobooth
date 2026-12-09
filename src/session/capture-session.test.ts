@@ -87,3 +87,33 @@ describe('capture session follows frame shot count', () => {
     expect(retakeTarget(run(two, { type: 'retake', index: 0 }))).toBe(0)
   })
 })
+
+describe('review edits settings and restarts', () => {
+  const full = run(createInitialState(strip3), ...[1, 2, 3].map(() => ({ type: 'capture', shot: shot() }) as const))
+  it('sets colorway, field, glow and stickers', () => {
+    const sticker = { id: 's1', stickerId: 'star', x: 0.5, y: 0.5, scale: 0.2, rotation: 0 }
+    const { settings } = run(
+      full,
+      { type: 'set-colorway', colorwayId: 'red' },
+      { type: 'set-field', id: 'name', value: 'An' },
+      { type: 'set-glow', glow: true },
+      { type: 'set-stickers', stickers: [sticker] },
+    )
+    expect(settings).toMatchObject({ colorwayId: 'red', fieldValues: { name: 'An' }, glow: true, stickers: [sticker] })
+    expect(full.step).toBe('review')
+  })
+  it('restart empties shots and keeps settings', () => {
+    const state = run(full, { type: 'set-glow', glow: true }, { type: 'restart' })
+    expect(state).toMatchObject({ step: 'capture', activeShotIndex: 0, shots: [null, null, null] })
+    expect(state.settings.glow).toBe(true)
+  })
+})
+
+it('an uploaded photo replaces the retaken slot when no slot is free', () => {
+  const full = run(createInitialState(strip3), ...[1, 2, 3].map(() => ({ type: 'capture', shot: shot() }) as const))
+  const photo = { ...shot(9), image: { id: "new" } as unknown as ImageBitmap }
+  const state = run(full, { type: 'retake', index: 1 }, { type: 'add-photos', shots: [photo] })
+  expect(state.step).toBe('review')
+  expect(state.shots[1]!.image).toBe(photo.image)
+  expect(state.shots[0]).toBe(full.shots[0])
+})
