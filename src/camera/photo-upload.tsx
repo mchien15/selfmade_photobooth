@@ -27,7 +27,7 @@ export function PhotoUpload({ onPhotos }: { onPhotos: (photos: ImageBitmap[]) =>
         setOver(false)
         void handle(e.dataTransfer.files)
       }}
-      className={`block cursor-pointer rounded border border-dashed px-4 py-3 text-center ${over ? 'bg-black/10' : ''}`}
+      className={`relative flex h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text ${over ? 'bg-line' : 'bg-bg'}`}
     >
       Chọn ảnh từ máy
       <input

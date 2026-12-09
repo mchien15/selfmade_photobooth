@@ -1,6 +1,31 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* Laptops with little height (1366x650): tighter chrome so more picker rows show. */
+@custom-variant short (@media (max-height: 700px));
+
+::selection {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+/* Native radio or checkbox laid invisibly over its label: keyboard, screen readers and clicks all hit the real input. */
+.input-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -9,20 +34,25 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--color-text);
   outline-offset: 2px;
 }
 
 /* Preview box: on laptops the preview is as large as fits the height; on phones it is full width, capped by height. */
-.preview-frame {
+.preview-frame,
+.strip-frame {
   aspect-ratio: var(--aspect);
-  width: min(100%, calc(55dvh * var(--aspect)));
+}
+.preview-frame {
+  width: min(100%, calc(var(--preview-max, 55dvh) * var(--aspect)));
 }
 @media (min-width: 1024px) {
-  .preview-box {
+  .preview-box,
+  .strip-box {
     container-type: size;
   }
-  .preview-frame {
+  .preview-frame,
+  .strip-frame {
     width: min(100cqw, calc(100cqh * var(--aspect)));
   }
 }
@@ -38,7 +68,7 @@ body {
 
 .countdown-number {
   animation: countdown-pop 0.9s ease-out;
-  text-shadow: 0 2px 24px rgb(59 34 32 / 0.6);
+  text-shadow: 0 2px 24px rgb(24 24 27 / 0.35);
 }
 .flash {
   animation: flash 0.35s ease-out forwards;

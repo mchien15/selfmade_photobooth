@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/lexend/index.css'
 import './styles/app.css'
 import { App } from './app'
 import { DebugScreen } from './debug/debug-screen'

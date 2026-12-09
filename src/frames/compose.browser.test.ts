@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { BackdropDef, CapturedShot, FrameDef, ImagePipeline, ParticleSnapshot, PipelineInput, SessionSettings, Size } from '../contracts'
+import type { BackdropDef, CapturedShot, Ctx2D, FrameDef, FrameSlot, ImagePipeline, ParticleSnapshot, PipelineInput, SessionSettings, Size } from '../contracts'
 import { composeFrame, resolveText, resolveValues } from './compose'
 import { loadFrame } from './frames'
 import frameJson from './test-frames/test-strip/frame.json'
@@ -141,6 +141,19 @@ it('leaves the cached backdrop untouched across same-size slots', async () => {
   const cached = cache.get('300x200')!
   expect(cached.width).toBe(300)
   expect(Array.from(cached.getContext('2d')!.getImageData(225, 100, 1, 1).data).slice(0, 3)).toEqual(hex('#ffff00'))
+})
+
+it('draws emptySlot inside slots without a shot, clipped to the slot', async () => {
+  const emptySlot = (ctx: Ctx2D, slot: FrameSlot) => {
+    ctx.fillStyle = '#ff00ff'
+    ctx.fillRect(slot.x - 50, slot.y - 50, slot.width + 100, slot.height + 100)
+  }
+  const canvas = await composeFrame({ frame, shots: [shot(0, await solid(GREEN))], settings, pipeline, date: new Date(), backdrop: null, emptySlot })
+  expect(px(canvas, 200, 150)).toEqual(hex(GREEN)) // slot with a shot is untouched
+  expect(px(canvas, 200, 400)).toEqual(hex('#ff00ff')) // empty slot
+  expect(px(canvas, 20, 400)).toEqual([255, 255, 255]) // clipped: paper outside the slot
+  const blank = await composeFrame({ frame, shots: [], settings, date: new Date(), backdrop: null, emptySlot }) // thumbnails need no pipeline
+  expect(px(blank, 200, 150)).toEqual(hex('#ff00ff'))
 })
 
 describe('text', () => {

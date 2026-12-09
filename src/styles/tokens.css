@@ -1,13 +1,14 @@
-/* "Socola hồng": milky pink, chocolate, gold stars. Values are temporary until the 15/12 review.
-   --accent is the only color the Noel season (Phase 13) overrides, with burgundy #6B1A1E. */
+/* "Korean booth kiosk": white ground, warm-grey panels, ink, and one cherry for live or selected marks only.
+   --accent is the ink used by primary buttons; the Noel season no longer recolours it. */
 :root {
-  --bg: #fce6ec;
-  --surface: #fff5f7;
-  --text: #3b2220;
-  --muted: #6e4e4a;
-  --accent: #6b3a2e;
-  --accent-text: #fff4e6;
-  --line: #9c7870;
+  --bg: #ffffff;
+  --surface: #f2f2ef;
+  --text: #18181b;
+  --muted: #6b6b70;
+  --accent: #18181b;
+  --accent-text: #ffffff;
+  --cherry: #e8365d;
+  --line: #e4e4df;
   --gold: #a67c1e;
   --screen-light: #fff4e6;
 }
@@ -19,10 +20,11 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-cherry: var(--cherry);
   --color-line: var(--line);
   --color-gold: var(--gold);
   --color-screen-light: var(--screen-light);
-  --font-display: 'Fraunces Variable', serif;
-  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-display: 'Lexend Variable', system-ui, sans-serif;
+  --font-sans: 'Lexend Variable', system-ui, sans-serif;
   --font-script: 'Charm', cursive;
 }

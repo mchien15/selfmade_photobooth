@@ -1,13 +1,13 @@
 import { useEffect, useRef, type ActionDispatch, type CSSProperties } from 'react'
-import type { SeasonPack, SessionSettings } from '../contracts'
+import type { PresetId, SeasonPack, SessionSettings } from '../contracts'
 import { shotCount } from '../frames/frames'
-import { colorPresets } from '../pipeline/presets'
 import { StickerLayer } from '../stickers/sticker-layer'
 import { StickerTray } from '../stickers/sticker-tray'
 import type { CaptureAction, CaptureSessionState } from '../session/capture-session'
 import { FieldInputs } from '../ui/field-inputs'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
+import { frameOptions, presetOptions } from '../ui/thumbnails'
 import { useSheet } from '../ui/use-sheet'
 
 export const REVIEW_PREVIEW_SIZE = 900
@@ -43,9 +43,6 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   }, [sheet])
 
   const sameCount = frames.filter((f) => shotCount(f) === shotCount(frame))
-  const frameGroups = packs
-    .map((p) => ({ label: packs.length > 1 ? p.name : undefined, options: p.frames.filter((f) => sameCount.includes(f)).map((f) => ({ id: f.id, label: f.name })) }))
-    .filter((g) => g.options.length)
   const isNoel = packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
@@ -76,7 +73,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
               <h2 id="frame-label" className="font-semibold">Khung</h2>
               <OptionList
                 label="Khung"
-                groups={frameGroups}
+                options={frameOptions(sameCount)}
+                className="grid grid-cols-3"
                 value={frame.id}
                 onChange={(id) => {
                   const f = frames.find((x) => x.id === id)
@@ -90,7 +88,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
               <h2 className="font-semibold">Bộ màu</h2>
               <OptionList
                 label="Bộ màu"
-                groups={[{ options: frame.colorways.map((c) => ({ id: c.id, label: c.name })) }]}
+                options={frame.colorways.map((c) => ({ id: c.id, label: c.name }))}
                 value={settings.colorwayId}
                 onChange={(colorwayId) => dispatch({ type: 'set-colorway', colorwayId })}
               />
@@ -101,9 +99,10 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             <h2 className="font-semibold">Màu ảnh</h2>
             <OptionList
               label="Màu ảnh"
-              groups={[{ options: colorPresets.map((p) => ({ id: p.id, label: p.name })) }]}
+              options={presetOptions()}
+              className="grid grid-cols-3"
               value={settings.presetId}
-              onChange={(id) => dispatch({ type: 'select-preset', presetId: colorPresets.find((p) => p.id === id)!.id })}
+              onChange={(id) => dispatch({ type: 'select-preset', presetId: id as PresetId })}
             />
             {mode === 'webgl2' && (
               <label className="flex items-center gap-3 text-sm">
@@ -123,7 +122,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           <section className="flex flex-col gap-1">
             <h2 className="font-semibold">Chụp lại một ô</h2>
             <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>
-            <div className="-mx-2"><ShotStrip row frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index })} /></div>
+            <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index })} /></div>
           </section>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line bg-bg p-4 max-lg:sticky max-lg:bottom-0">

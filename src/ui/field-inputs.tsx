@@ -11,7 +11,7 @@ export function FieldInputs({ fields, values, onChange }: { fields: FrameField[]
             <h2 className="font-semibold">{f.label}</h2>
             <OptionList
               label={f.label}
-              groups={[{ options: (f.options ?? []).map((o) => ({ id: o, label: o })) }]}
+              options={(f.options ?? []).map((o) => ({ id: o, label: o }))}
               value={values[f.id] || f.defaultValue}
               onChange={(v) => onChange(f.id, v)}
             />
@@ -25,7 +25,7 @@ export function FieldInputs({ fields, values, onChange }: { fields: FrameField[]
               maxLength={f.maxLength}
               placeholder={f.placeholder ?? f.defaultValue}
               onChange={(e) => onChange(f.id, e.target.value)}
-              className="rounded-md border border-line bg-surface px-3 py-2 placeholder:text-muted"
+              className="rounded-xl border border-line bg-surface px-3 py-2 placeholder:text-muted"
             />
           </label>
         ),

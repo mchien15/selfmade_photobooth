@@ -33,11 +33,10 @@ test('snow toggle turns preview snow on and off', async ({ page }, info) => {
   await expect.poll(() => snowPixels(page)).toBe(0)
 })
 
-test('noel accent paints the shutter button burgundy', async ({ page }) => {
+test('noel season decorates the preview, other seasons do not', async ({ page }) => {
   await openCapture(page)
-  await expect(page.getByRole('button', { name: /^Chụp/ })).toHaveCSS('background-color', 'rgb(107, 26, 30)')
+  await expect(page.locator('[data-season-preview]')).toHaveCount(1)
   await openCapture(page, '?season=none')
-  await expect(page.getByRole('button', { name: /^Chụp/ })).not.toHaveCSS('background-color', 'rgb(107, 26, 30)')
   await expect(page.locator('[data-season-preview]')).toHaveCount(0)
 })
 

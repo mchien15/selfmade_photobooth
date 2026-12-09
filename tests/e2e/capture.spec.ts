@@ -93,10 +93,35 @@ test('capture screen fits at three sizes', async ({ page }, info) => {
   await expect(shutter).toBeInViewport()
   const preview = page.locator('.preview-frame')
   if (info.project.name === 'iphone') {
-    const [p, options] = await Promise.all([preview.boundingBox(), page.getByRole('heading', { name: 'Khung' }).boundingBox()])
-    expect(p!.y + p!.height).toBeLessThanOrEqual(options!.y)
+    const [p, tabs] = await Promise.all([preview.boundingBox(), page.getByRole('radiogroup', { name: 'Nhóm lựa chọn' }).boundingBox()])
+    expect(p!.y + p!.height).toBeLessThanOrEqual(tabs!.y)
   } else {
     const { scroll, inner } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, inner: innerHeight }))
     expect(scroll).toBeLessThanOrEqual(inner)
   }
+})
+
+test('frame cards are painted radios that arrow keys move', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  const frames = page.getByRole('radiogroup', { name: 'Khung' })
+  await expect(frames.locator('img').first()).toBeVisible() // painted, not text
+  const radios = frames.getByRole('radio')
+  await expect(radios.first()).toBeChecked()
+  const mat = page.locator('.preview-box')
+  const before = await mat.evaluate((e) => getComputedStyle(e).backgroundColor)
+  await radios.first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(radios.nth(1)).toBeChecked() // the next frame is chosen and the mat takes its paper colour
+  await expect.poll(() => mat.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(before)
+})
+
+test('strip fills as shots are taken', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.getByRole('button', { name: /^Chụp$/ }).click()
+  await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 6000 })
+  await expect(page.getByText('Ảnh 2/4')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: '2 Chụp' })).toHaveAttribute('aria-current', 'step')
 })

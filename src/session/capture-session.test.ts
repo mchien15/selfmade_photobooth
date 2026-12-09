@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BackdropDef, CapturedShot, FrameDef, FrameSlot } from '../contracts'
-import { captureSessionReducer, createInitialState, retakeTarget, type CaptureAction, type CaptureSessionState } from './capture-session'
+import { captureSessionReducer, captureStepNumber, createInitialState, retakeTarget, type CaptureAction, type CaptureSessionState } from './capture-session'
 
 const slot = (shotIndex?: number): FrameSlot => ({ x: 0, y: 0, width: 100, height: 80, shotIndex })
 const makeFrame = (id: string, slots: FrameSlot[], suggestedPresetId?: FrameDef['suggestedPresetId']): FrameDef => ({
@@ -122,4 +122,11 @@ it('an uploaded photo replaces the retaken slot when no slot is free', () => {
   expect(state.step).toBe('review')
   expect(state.shots[1]!.image).toBe(photo.image)
   expect(state.shots[0]).toBe(full.shots[0])
+})
+
+it('step 1 until the first shot starts, then step 2', () => {
+  const fresh = createInitialState(strip3)
+  expect(captureStepNumber(fresh.shots, false)).toBe(1)
+  expect(captureStepNumber(fresh.shots, true)).toBe(2)
+  expect(captureStepNumber(run(fresh, { type: 'capture', shot: shot() }).shots, false)).toBe(2)
 })
