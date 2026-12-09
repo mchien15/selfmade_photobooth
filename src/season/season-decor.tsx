@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react'
 import './noel-theme.css'
 import { drawBow } from '../content/motifs'
+import type { ParticleSpec } from '../contracts'
 import { createParticleField, SNOW_SPEC } from '../particles/particle-field'
 
 type Place = 'start' | 'preview' | 'shutter'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Crisp crystal flakes on the white start screen: pale cool blue, the larger ones about 3:1 on white. */
+const START_SNOW = { ...SNOW_SPEC, kind: 'crystal', count: 24, colors: ['#7794B0'], sizeRange: [0.007, 0.02], opacityRange: [0.55, 1] } satisfies ParticleSpec
 
 /** Light snow behind the start screen. Still when the device asks for less motion. */
 function StartSnow() {
@@ -16,7 +20,7 @@ function StartSnow() {
     canvas.width = canvas.clientWidth
     canvas.height = canvas.clientHeight
     const size = { width: canvas.width, height: canvas.height }
-    const field = createParticleField([{ ...SNOW_SPEC, count: 40 }])
+    const field = createParticleField([{ ...START_SNOW, sizeRange: START_SNOW.sizeRange.map((r) => r * Math.max(1, 1000 / size.width)) as [number, number] }]) // flakes keep 10-28 px on phones
     const paint = () => {
       ctx.clearRect(0, 0, size.width, size.height)
       field.draw(ctx, size, 'back')
@@ -30,17 +34,7 @@ function StartSnow() {
     })
     return () => cancelAnimationFrame(raf)
   }, [])
-  return (
-    <>
-      <canvas ref={ref} aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0 -z-10 size-full" />
-      <p className="absolute left-6 top-3 flex items-center gap-2 text-xl text-accent" style={{ fontFamily: 'Festive, cursive' }}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-[#D4AF37]">
-          <path d="M12 1.5c.9 5.6 4.9 9.6 10.5 10.5-5.6.9-9.6 4.9-10.5 10.5C11.1 16.9 7.1 12.9 1.5 12 7.1 11.1 11.1 7.1 12 1.5Z" />
-        </svg>
-        Merry Christmas
-      </p>
-    </>
-  )
+  return <canvas ref={ref} aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0 -z-10 size-full" />
 }
 
 const BOKEH = [8, 21, 35, 50, 63, 78, 91]

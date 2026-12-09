@@ -91,7 +91,7 @@ export interface BrowserEnvironment {
 
 // ---- particles ----
 
-export type ParticleKind = 'snow' | 'bokeh' | 'sparkle'
+export type ParticleKind = 'snow' | 'bokeh' | 'sparkle' | 'crystal'
 
 export interface ParticleSpec {
   kind: ParticleKind
