@@ -155,3 +155,24 @@
   .flake { top: var(--y); transform: none; }
   .glint { opacity: 0.8; }
 }
+
+/* in-app browser screen: the start lockup with a message, the escape pill, a copy pill and a quiet upload action */
+.scene-inapp .scene-hero { overflow-y: auto; justify-content: flex-start; padding-top: 1.5dvh; }
+.scene-inapp .scene-greeting { display: block; }
+@media (max-width: 1023.98px) {
+  .scene-inapp .scene-hero { top: 52dvh; }
+  .scene-inapp .scene-greeting .scene-title { margin: 0.8dvh 0 0.6dvh; }
+  .scene-inapp[data-theme='gift'] .scene-greeting .scene-title, .scene-inapp[data-theme='paper'] .scene-greeting .scene-title { font-size: min(13vw, 6.4dvh); }
+  .scene-inapp[data-theme='pine'] .scene-greeting .scene-title { font-size: min(10vw, 5dvh); }
+  .scene-inapp[data-theme='pine'] .scene-greeting .scene-title i { font-size: min(13vw, 6.8dvh); } }
+@media (max-height: 699.98px) { .scene-inapp .scene-greeting { display: none; } }
+.inapp-msg { width: min(86vw, 340px); margin-top: 1.4dvh; font: 400 14px/1.4 var(--font-sans); color: var(--ink); opacity: 0.85; }
+.scene-inapp .scene-cta { margin-top: 1.6dvh; padding: 12px 36px; }
+.inapp-copy { margin-top: 10px; padding: 9px 30px; border: 1px solid var(--ink); border-radius: 999px; font: 500 14px var(--font-sans); color: var(--ink); cursor: pointer; }
+.inapp-copy:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.inapp-upload { width: min(86vw, 340px); margin-top: 12px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); font: 500 14px var(--font-sans); color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
+@media (min-width: 1024px) {
+  .scene-inapp .scene-hero { justify-content: center; padding-top: 0; }
+  .inapp-msg { font-size: max(14px, calc(16 * var(--u))); margin-top: calc(14 * var(--u)); width: min(86vw, calc(420 * var(--u) + 120px)); }
+  .scene-inapp .scene-cta { margin-top: calc(22 * var(--u)); padding: calc(15 * var(--u)) calc(44 * var(--u)); }
+}

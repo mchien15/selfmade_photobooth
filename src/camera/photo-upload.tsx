@@ -8,7 +8,7 @@ async function toBitmaps(files: File[]): Promise<ImageBitmap[]> {
 }
 
 /** Pick or drop existing photos; non-images and unreadable files are skipped. */
-export function PhotoUpload({ onPhotos }: { onPhotos: (photos: ImageBitmap[]) => void }) {
+export function PhotoUpload({ onPhotos, className = 'pill' }: { onPhotos: (photos: ImageBitmap[]) => void; className?: string }) {
   const [over, setOver] = useState(false)
   const handle = async (files: FileList | null) => {
     const photos = await toBitmaps([...(files ?? [])])
@@ -27,7 +27,7 @@ export function PhotoUpload({ onPhotos }: { onPhotos: (photos: ImageBitmap[]) =>
         setOver(false)
         void handle(e.dataTransfer.files)
       }}
-      className={`pill ${over ? 'bg-line' : ''}`}
+      className={`${className} ${over ? 'bg-line' : ''}`}
     >
       Chọn ảnh từ máy
       <input

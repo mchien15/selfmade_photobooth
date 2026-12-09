@@ -63,7 +63,7 @@ function Sheet({ frame, shots }: { frame: LoadedFrame; shots: CapturedShot[] }) 
   return <div ref={host} className="size-full [&>canvas]:size-full" />
 }
 
-function SampleStrip({ pack, frame, noel }: { pack: SeasonPack; frame: LoadedFrame; noel: boolean }) {
+export function SampleStrip({ pack, frame, noel }: { pack: SeasonPack; frame: LoadedFrame; noel: boolean }) {
   const [shots, setShots] = useState<CapturedShot[]>()
   useEffect(() => {
     let cancelled = false
