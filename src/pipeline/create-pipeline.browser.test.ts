@@ -147,4 +147,10 @@ describe('createPipeline', () => {
     await restored
     expect(stats(pipeline.exportImage(input(photo), size), 0, 0, 64, 48).mean[2]).toBeGreaterThan(190)
   })
+
+  it('export rounds a fractional size', () => {
+    pipeline = createPipeline([neutral])
+    const out = pipeline.exportImage(input(noisyCanvas(64, 48, SKIN, 0)), { width: 268.5, height: 357.3 })
+    expect([out.width, out.height]).toEqual([269, 357])
+  })
 })

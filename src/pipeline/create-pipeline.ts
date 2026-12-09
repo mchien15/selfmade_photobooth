@@ -219,6 +219,7 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
     return true
   }
 
+  const roundSize = ({ width, height }: Size): Size => ({ width: Math.round(width), height: Math.round(height) })
   const checkSize = ({ width, height }: Size) => {
     if (!(width >= 1 && height >= 1 && Math.max(width, height) <= maxSize)) throw new RangeError(`pipeline: size ${width}x${height} outside 1..${maxSize}`)
   }
@@ -230,13 +231,15 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
   return {
     canvas,
     mode: 'webgl2',
-    draw(input, size) {
+    draw(input, requested) {
+      const size = roundSize(requested)
       checkSize(size)
       if (canvas.width !== size.width) canvas.width = size.width
       if (canvas.height !== size.height) canvas.height = size.height
       render(input, size, null)
     },
-    exportImage(input, size) {
+    exportImage(input, requested) {
+      const size = roundSize(requested)
       checkSize(size)
       const out = makeTarget(size.width, size.height)
       try {

@@ -13,17 +13,18 @@ export interface PreviewLoopOptions {
 }
 
 const MEASURE_MS = 2000
-const MIN_FPS = 20
+const MAX_DRAW_MS = 50 // under 20 fps of pipeline throughput
 
 /**
  * Per frame: step particles, paint back particles on a copy of the backdrop, run the pipeline, paint front particles on the overlay.
- * If the first 2 s average under 20 fps, the preview stops smoothing (exports still smooth) and onSmoothingDeferred fires once.
+ * If pipeline.draw averages over 50 ms during the first 2 s (the camera's own fps does not count), the preview stops smoothing (exports still smooth) and onSmoothingDeferred fires once.
  * Returns a stop function.
  */
 export function startPreviewLoop({ video, pipeline, overlay, particles, getInput, size, onSmoothingDeferred }: PreviewLoopOptions): () => void {
   let layer: HTMLCanvasElement | null = null
   let startMs = -1
   let frames = 0
+  let drawMs = 0
   let measured = false
   let deferred = false
   let cancel = () => {}
@@ -44,7 +45,7 @@ export function startPreviewLoop({ video, pipeline, overlay, particles, getInput
     frames++
     if (!measured && now - startMs >= MEASURE_MS) {
       measured = true
-      if (((frames - 1) * 1000) / (now - startMs) < MIN_FPS) {
+      if (drawMs / (frames - 1) > MAX_DRAW_MS) {
         deferred = true
         onSmoothingDeferred?.()
       }
@@ -62,7 +63,9 @@ export function startPreviewLoop({ video, pipeline, overlay, particles, getInput
       particles.draw(ctx, { width: layer.width, height: layer.height }, 'back')
       backdrop = layer
     }
+    const t0 = performance.now()
     pipeline.draw({ ...input, backdrop, smoothing: deferred ? 0 : input.smoothing }, size)
+    if (!measured) drawMs += performance.now() - t0
 
     if (overlay.width !== size.width) overlay.width = size.width
     if (overlay.height !== size.height) overlay.height = size.height
