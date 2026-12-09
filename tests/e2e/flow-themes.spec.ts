@@ -139,6 +139,25 @@ test.describe('short phone', () => {
   }
 })
 
+// The tilted strip (or the paper card holder) must not reach the date rule under it.
+for (const size of [{ width: 390, height: 844 }, { width: 390, height: 664 }]) {
+  test.describe(`phone result ${size.width}x${size.height} strip clears the date`, () => {
+    test.use({ viewport: size, hasTouch: true, isMobile: true })
+    const FRAMES = [{ name: '1x3', frame: undefined, shots: 3 }, { name: '2x2', frame: /Santa's List/, shots: 4 }, { name: 'landscape', frame: /Christmas News/, shots: 3 }]
+    for (const theme of THEMES) {
+      for (const f of FRAMES) {
+        test(`${theme} ${f.name}`, async ({ page }, info) => {
+          test.skip(info.project.name !== 'iphone', 'one phone project is enough')
+          await openResult(page, theme, f.frame, f.shots)
+          const object = page.locator(theme === 'paper' ? '.card' : '.strip-wrap')
+          const gap = (await page.locator('.scene-rule:visible').boundingBox())!.y - (await object.evaluate((e) => e.getBoundingClientRect().bottom))
+          expect(gap, 'strip bottom to date rule').toBeGreaterThanOrEqual(12)
+        })
+      }
+    }
+  })
+}
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
   for (const theme of THEMES) {

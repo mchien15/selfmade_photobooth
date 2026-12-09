@@ -6,7 +6,9 @@
   --cap: calc(540 * var(--u));
   --rb: calc(5 * var(--u)); /* ribbon gap below the strip (gift) */
   --rv: calc(116 * var(--u)); /* ribbon gap right of the strip (gift) */
-  --sth: min(calc(437 * var(--u)), calc(var(--cap) / var(--ar)));
+  --fit: 9999px; /* phone result: the tallest strip whose tilted box still clears the lockup */
+  --sth0: min(calc(437 * var(--u)), calc(var(--cap) / var(--ar)));
+  --sth: min(var(--sth0), var(--fit));
   --stw: calc(var(--sth) * var(--ar));
   position: fixed;
   inset: 0;
@@ -134,10 +136,12 @@
   .scene[data-theme='gift'] { --u: calc(41dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 9dvh; --cx: calc(var(--sx) + var(--stw) + 14px); --cy: calc(var(--sy) + 14px); }
   .scene[data-theme='paper'] { --u: calc(30dvh / 437); --cap: calc(100vw - 185 * var(--u) - 24px); --sx: calc(50vw - var(--cw) / 2); --sy: 7dvh; }
   .scene[data-theme='pine'] { --u: calc(38dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 10dvh; --ov: calc(50vw + var(--stw) / 2 - 100vw + min(28vw, 110px)); }
-  /* result: the strip is centred between the header and the lockup; the ribbon and the mistletoe keep clear by placement */
-  .scene-result[data-theme='gift'] { --ov: calc(var(--sx) + var(--stw) - 100vw + 112px); --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 1000, 30px)); --cx: calc(var(--sx) + var(--stw) + 44px); --cy: calc(var(--sy) - 44px); --bdx: calc(-34px + clamp(0px, (0px - var(--ov)) * 1000, 134px)); --bx: calc(var(--sx) + var(--stw) + var(--bdx)); --by: calc(var(--sy) + var(--bdx) - 88px); }
-  .scene-result[data-theme='paper'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth) - 203 * var(--u)) / 2); }
-  .scene-result[data-theme='pine'] { --sy: calc(var(--head) + (56.5dvh - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 100, 24px)); }
+  /* result: the strip's tilted box (h cos + w sin) is centred between the header and 14 px above the lockup, and shrinks only if it does not fit; the ribbon and the mistletoe keep clear by placement.
+     --ov0 is --ov before the shrink, so --fit reserves the downward nudge it asks for (twice: the nudge moves the centre). */
+  .scene-result { --zend: calc(56.5dvh - 14px); --zone: calc(var(--zend) - var(--head)); }
+  .scene-result[data-theme='gift'] { --ov0: calc(50vw + var(--sth0) * var(--ar) / 2 - 100vw + 112px); --fit: calc((var(--zone) - 2 * clamp(0px, var(--ov0) * 1000, 30px)) / (0.9986 + var(--ar) * 0.0523)); --ov: calc(var(--sx) + var(--stw) - 100vw + 112px); --sy: calc(var(--head) + (var(--zend) - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 1000, 30px)); --cx: calc(var(--sx) + var(--stw) + 44px); --cy: calc(var(--sy) - 44px); --bdx: calc(-34px + clamp(0px, (0px - var(--ov)) * 1000, 134px)); --bx: calc(var(--sx) + var(--stw) + var(--bdx)); --by: calc(var(--sy) + var(--bdx) - 88px); }
+  .scene-result[data-theme='paper'] { --fit: calc((var(--zone) - 207 * var(--u)) / (0.9998 + var(--ar) * 0.0209)); --sy: calc(var(--head) + (var(--zend) - var(--head) - var(--sth) - 203 * var(--u)) / 2); }
+  .scene-result[data-theme='pine'] { --ov0: calc(50vw + var(--sth0) * var(--ar) / 2 - 100vw + min(28vw, 110px)); --fit: calc((var(--zone) - 2 * clamp(0px, var(--ov0) * 100, 24px)) / (0.9991 + var(--ar) * 0.0436)); --sy: calc(var(--head) + (var(--zend) - var(--head) - var(--sth)) / 2 + clamp(0px, var(--ov) * 100, 24px)); }
   .scene-result .scene-hero { justify-content: flex-start; padding-top: 2.5dvh; }
   .scene-result .scene-actions { margin-top: 12px; }
   .deco-wreath { right: -64px; top: -64px; width: 170px; }
