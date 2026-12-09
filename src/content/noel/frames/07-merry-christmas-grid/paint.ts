@@ -19,7 +19,7 @@ const painter: FramePainter = {
   },
   paintOverlay(ctx, { slots, colors }) {
     sparkles(ctx, slots, 7, 3, colors.sparkle, 16, 40)
-    for (const [x, y, r] of [[715, 715, 32], [1085, 715, 22], [715, 1085, 22], [1085, 1085, 32], [900, 700, 20], [900, 1100, 20]]) drawStar4(ctx, x, y, r, colors.sparkle)
+    for (const [x, y, r] of [[715, 715, 32], [1085, 715, 22], [715, 1085, 22], [1085, 1085, 32], [900, 700, 20], [900, 1125, 20]]) drawStar4(ctx, x, y, r, colors.sparkle)
   },
 }
 

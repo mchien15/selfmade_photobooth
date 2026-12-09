@@ -35,12 +35,12 @@ const painter: FramePainter = {
     drawStar4(ctx, big.x + big.width - 180, big.y + 700, 28, colors.white)
     // barcode, top right of the big photo
     ctx.fillStyle = colors.white
-    ctx.fillRect(930, 300, 170, 130)
+    ctx.fillRect(850, 330, 230, 130)
     ctx.fillStyle = colors.ink
     const rnd = seededRandom(5)
-    for (let x = 942; x < 1088; ) {
+    for (let x = 862; x < 1068; ) {
       const w = 2 + Math.floor(rnd() * 5)
-      ctx.fillRect(x, 312, w, 68)
+      ctx.fillRect(x, 342, w, 68)
       x += w + 2 + Math.floor(rnd() * 4)
     }
   },
