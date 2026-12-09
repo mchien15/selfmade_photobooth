@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ActionDispatch, type CSSProperties } from 'react'
-import type { SeasonPack } from '../contracts'
+import type { SeasonPack, SessionSettings } from '../contracts'
 import { shotCount } from '../frames/frames'
 import { colorPresets } from '../pipeline/presets'
 import { StickerLayer } from '../stickers/sticker-layer'
+import { StickerTray } from '../stickers/sticker-tray'
 import type { CaptureAction, CaptureSessionState } from '../session/capture-session'
 import { FieldInputs } from '../ui/field-inputs'
 import { OptionList } from '../ui/option-list'
@@ -26,7 +27,11 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   const frames = packs.flatMap((p) => p.frames)
   const frame = frames.find((f) => f.id === settings.frameId) ?? frames[0]
   const backdrop = packs.flatMap((p) => p.backdrops).find((b) => b.id === settings.backdropId) ?? null
-  const { sheet, mode, retry } = useSheet({ frame, shots, settings, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
+  // The overlay draws the stickers, so the preview is composed without them; only the final export has them.
+  const previewSettings = useRef<SessionSettings>({ ...settings, stickers: [] })
+  const { stickers: _, ...rest } = settings
+  if (Object.entries(rest).some(([k, v]) => previewSettings.current[k as keyof SessionSettings] !== v)) previewSettings.current = { ...settings, stickers: [] }
+  const { sheet, mode, retry } = useSheet({ frame, shots, settings: previewSettings.current, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -114,6 +119,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
               </button>
             )}
           </section>
+          <StickerTray stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
           <section className="flex flex-col gap-1">
             <h2 className="font-semibold">Chụp lại một ô</h2>
             <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>

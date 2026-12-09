@@ -55,7 +55,7 @@ export type CaptureAction =
   | { type: 'set-field'; id: string; value: string }
   | { type: 'set-glow'; glow: boolean }
   | { type: 'set-stickers'; stickers: PlacedSticker[] }
-  /** New set of shots with the same settings. */
+  /** New set of shots with the same settings, except stickers (they were placed for the old photos). */
   | { type: 'restart' }
 
 export function createInitialState(frame?: FrameDef): CaptureSessionState {
@@ -145,6 +145,6 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
     case 'set-stickers':
       return { ...state, settings: { ...settings, stickers: action.stickers } }
     case 'restart':
-      return { ...state, shots: state.shots.map(() => null), activeShotIndex: 0, step: 'capture' }
+      return { ...state, settings: { ...settings, stickers: [] }, shots: state.shots.map(() => null), activeShotIndex: 0, step: 'capture' }
   }
 }

@@ -107,6 +107,12 @@ describe('review edits settings and restarts', () => {
     expect(state).toMatchObject({ step: 'capture', activeShotIndex: 0, shots: [null, null, null] })
     expect(state.settings.glow).toBe(true)
   })
+  it('restart clears stickers but keeps typed fields', () => {
+    const sticker = { id: 's1', stickerId: 'star', x: 0.5, y: 0.5, scale: 0.2, rotation: 0 }
+    const { settings } = run(full, { type: 'set-field', id: 'name', value: 'An' }, { type: 'set-stickers', stickers: [sticker] }, { type: 'restart' })
+    expect(settings.stickers).toEqual([])
+    expect(settings.fieldValues).toEqual({ name: 'An' })
+  })
 })
 
 it('an uploaded photo replaces the retaken slot when no slot is free', () => {
