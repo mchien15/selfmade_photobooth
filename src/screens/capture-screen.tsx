@@ -310,7 +310,6 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                       </div>
                     </div>
                   )}
-                  {tipOpen && <TipCard os={env.os === 'ios' ? 'ios' : 'macos'} virtualBackdrop={hasBackdrop} onClose={() => setTipSeen(true)} />}
                 </div>
               </div>
               <p className="absolute left-3 top-3 rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-accent-text tabular-nums lg:left-5 lg:top-5 lg:text-base">
@@ -325,6 +324,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   </label>
                 ))}
               </div>
+              {tipOpen && <TipCard os={env.os === 'ios' ? 'ios' : 'macos'} virtualBackdrop={hasBackdrop} onClose={() => setTipSeen(true)} />}
             </div>
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}

@@ -17,7 +17,7 @@ export function tipSteps(os: TipOs, virtualBackdrop: boolean): string[] {
 /** One-time tip: camera effects of the OS (hand-gesture balloons) end up in the photo. */
 export function TipCard({ os, virtualBackdrop, onClose }: { os: TipOs; virtualBackdrop: boolean; onClose: () => void }) {
   return (
-    <div role="dialog" aria-label="Mẹo trước khi chụp" className="absolute inset-0 grid place-items-center overflow-y-auto bg-text/60 p-3">
+    <div role="dialog" aria-label="Mẹo trước khi chụp" className="absolute inset-0 z-10 grid place-items-center overflow-y-auto rounded-[20px] bg-text/60 p-3">
       <div className="max-w-sm rounded-[20px] bg-bg p-5 text-text">
         <p className="text-xl font-semibold tracking-tight">Tắt Reactions trước khi chụp</p>
         {tipSteps(os, virtualBackdrop).map((line) => (
