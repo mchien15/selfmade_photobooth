@@ -63,10 +63,10 @@ test('editing a field updates the preview', async ({ page }) => {
 
   await page.getByRole('radio', { name: /Khung B/ }).click()
   const nice = page.getByRole('radio', { name: 'NICE' })
-  await expect(nice).toHaveAttribute('aria-checked', 'false') // empty value: the frame prints NAUGHTY
+  await expect(nice).not.toBeChecked() // empty value: the frame prints NAUGHTY
   const beforeChoice = await sheetPixels(page)
   await nice.click()
-  await expect(nice).toHaveAttribute('aria-checked', 'true')
+  await expect(nice).toBeChecked()
   await expect.poll(() => sheetPixels(page)).not.toBe(beforeChoice)
 })
 
@@ -111,8 +111,10 @@ test('review and result fit at three sizes', async ({ page }, info) => {
 test('?nowebgl gives basic mode', async ({ page }) => {
   await page.goto('/?nowebgl&season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await page.getByRole('radio', { name: 'Màu ảnh', exact: true }).click()
   await expect(page.getByRole('radiogroup', { name: 'Màu ảnh' })).toBeVisible()
   await expect(page.getByRole('slider')).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Phông', exact: true }).click()
   await expect(page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio')).toHaveCount(1)
   await expect(page.getByRole('radio', { name: 'Phòng thật' })).toBeVisible()
 })

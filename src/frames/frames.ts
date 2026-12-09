@@ -53,3 +53,9 @@ export function slotAspect(frame: FrameDef, shotIndex: number): number {
   const slot = frame.slots.find((s, i) => (s.shotIndex ?? i) === shotIndex) ?? frame.slots[0]
   return slot.width / slot.height
 }
+
+/** Paper colour of a colorway: the frame's own `paper`, else the nearest background-like key. */
+export function paperColor(frame: FrameDef, colorwayId: string): string {
+  const { colors } = frame.colorways.find((c) => c.id === colorwayId) ?? frame.colorways[0]
+  return colors.paper ?? colors.bg ?? colors.plaidBase ?? '#ffffff'
+}

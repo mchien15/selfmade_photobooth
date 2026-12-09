@@ -70,6 +70,9 @@ export function retakeTarget({ shots, activeShotIndex }: CaptureSessionState): n
   return latest >= 0 ? latest : null
 }
 
+/** Step pill shown while capturing: 1 (Khung) until the first shot starts, then 2 (Chụp). */
+export const captureStepNumber = (shots: (CapturedShot | null)[], counting: boolean): 1 | 2 => (counting || shots.some(Boolean) ? 2 : 1)
+
 function withShots(state: CaptureSessionState, shots: (CapturedShot | null)[]): CaptureSessionState {
   const next = shots.indexOf(null)
   return next < 0 ? { ...state, shots, step: 'review' } : { ...state, shots, activeShotIndex: next, step: 'capture' }

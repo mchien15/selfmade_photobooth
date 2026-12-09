@@ -11,12 +11,15 @@ export interface ComposeInput {
   shots: CapturedShot[]
   /** The colorway comes from settings.colorwayId. */
   settings: SessionSettings
-  pipeline: ImagePipeline
+  /** Needed only when `shots` is not empty. */
+  pipeline?: ImagePipeline
   date: Date
   /** Backdrop of settings.backdropId; null or NO_BACKDROP = real room. */
   backdrop: BackdropDef | null
   /** Output size (by width); default and maximum come from the frame size and canvas limits. */
   size?: Size
+  /** Draws a slot that has no shot, already clipped to the slot shape (frame pixels). */
+  emptySlot?: (ctx: Ctx2D, slot: FrameSlot) => void
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -54,7 +57,7 @@ async function drawSlot(ctx: Ctx2D, slot: FrameSlot, shot: CapturedShot, k: numb
     if (shot.particles) drawParticleSnapshot(lctx, px, shot.particles, 'back')
   }
   const source = { width: shot.image.width, height: shot.image.height }
-  const photo = pipeline.exportImage(
+  const photo = pipeline!.exportImage(
     {
       source: shot.image, sourceSize: source, crop: coverCrop(source, slot.width / slot.height), mirror: shot.mirror,
       presetId: settings.presetId, smoothing: settings.smoothing, personMask: shot.mask, backdrop: layer, glow: settings.glow,
@@ -118,6 +121,12 @@ export async function composeFrame(input: ComposeInput): Promise<HTMLCanvasEleme
   for (const [i, slot] of frame.slots.entries()) {
     const shot = shots.find((s) => s.shotIndex === (slot.shotIndex ?? i))
     if (shot) await drawSlot(ctx, slot, shot, k, input)
+    else if (input.emptySlot) {
+      ctx.save()
+      clipSlot(ctx, slot)
+      input.emptySlot(ctx, slot)
+      ctx.restore()
+    }
   }
   frame.painter.paintOverlay?.(ctx, info)
   for (const t of frame.texts) await drawText(ctx, t, colors, values, date)
