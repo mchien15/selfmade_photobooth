@@ -1,0 +1,66 @@
+{
+  "id": "oval-lace-card",
+  "name": "Thẻ ren bầu dục",
+  "width": 1200,
+  "height": 1600,
+  "slots": [
+    {
+      "x": 150,
+      "y": 150,
+      "width": 900,
+      "height": 1100,
+      "shape": "oval"
+    }
+  ],
+  "texts": [
+    {
+      "content": "{field:caption}",
+      "x": 600,
+      "y": 1385,
+      "font": "Great Vibes",
+      "size": 110,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 1000
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1490,
+      "font": "Be Vietnam Pro",
+      "size": 44,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    }
+  ],
+  "colorways": [
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#6B1A1E",
+        "text": "#f6e3c8",
+        "accent": "#D4AF37"
+      }
+    },
+    {
+      "id": "cocoa",
+      "name": "Socola",
+      "colors": {
+        "paper": "#4a2c2a",
+        "text": "#f6e7e0",
+        "accent": "#d9a28f"
+      }
+    }
+  ]
+}

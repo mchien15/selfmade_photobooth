@@ -1,0 +1,101 @@
+{
+  "id": "grid-2x2",
+  "name": "Lưới 2×2",
+  "width": 1200,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 50,
+      "y": 50,
+      "width": 540,
+      "height": 720
+    },
+    {
+      "x": 610,
+      "y": 50,
+      "width": 540,
+      "height": 720
+    },
+    {
+      "x": 50,
+      "y": 790,
+      "width": 540,
+      "height": 720
+    },
+    {
+      "x": 610,
+      "y": 790,
+      "width": 540,
+      "height": 720
+    }
+  ],
+  "texts": [
+    {
+      "content": "{field:caption}",
+      "x": 600,
+      "y": 1620,
+      "font": "Great Vibes",
+      "size": 110,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 900
+    },
+    {
+      "content": "{date}",
+      "x": 600,
+      "y": 1720,
+      "font": "Be Vietnam Pro",
+      "size": 48,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    }
+  ],
+  "colorways": [
+    {
+      "id": "milk-pink",
+      "name": "Hồng sữa",
+      "colors": {
+        "paper": "#f7d5dc",
+        "text": "#6b2f3a",
+        "accent": "#e59ab0"
+      }
+    },
+    {
+      "id": "cocoa",
+      "name": "Socola",
+      "colors": {
+        "paper": "#4a2c2a",
+        "text": "#f6e7e0",
+        "accent": "#d9a28f"
+      }
+    },
+    {
+      "id": "wine",
+      "name": "Đỏ rượu",
+      "colors": {
+        "paper": "#6B1A1E",
+        "text": "#f6e3c8",
+        "accent": "#D4AF37"
+      }
+    },
+    {
+      "id": "moss",
+      "name": "Xanh rêu",
+      "colors": {
+        "paper": "#33503a",
+        "text": "#f1ead2",
+        "accent": "#c9d9a0"
+      }
+    }
+  ]
+}

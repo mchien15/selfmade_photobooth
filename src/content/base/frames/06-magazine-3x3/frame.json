@@ -1,0 +1,117 @@
+{
+  "id": "magazine-3x3",
+  "name": "Bìa tạp chí 3×3",
+  "width": 1800,
+  "height": 1800,
+  "slots": [
+    {
+      "x": 60,
+      "y": 60,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 630,
+      "y": 60,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 1200,
+      "y": 60,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 60,
+      "y": 630,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 1200,
+      "y": 630,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 60,
+      "y": 1200,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 630,
+      "y": 1200,
+      "width": 540,
+      "height": 540
+    },
+    {
+      "x": 1200,
+      "y": 1200,
+      "width": 540,
+      "height": 540
+    }
+  ],
+  "texts": [
+    {
+      "content": "ISSUE NO. 01",
+      "x": 900,
+      "y": 790,
+      "font": "Be Vietnam Pro",
+      "size": 56,
+      "colorKey": "text",
+      "align": "center",
+      "weight": 600
+    },
+    {
+      "content": "{field:caption}",
+      "x": 900,
+      "y": 900,
+      "font": "Yeseva One",
+      "size": 80,
+      "colorKey": "text",
+      "align": "center",
+      "maxWidth": 500
+    },
+    {
+      "content": "{date}",
+      "x": 900,
+      "y": 1030,
+      "font": "Be Vietnam Pro",
+      "size": 60,
+      "colorKey": "text",
+      "align": "center"
+    }
+  ],
+  "fields": [
+    {
+      "id": "caption",
+      "label": "Dòng chữ",
+      "kind": "text",
+      "defaultValue": "selfmade booth",
+      "placeholder": "selfmade booth",
+      "maxLength": 24
+    }
+  ],
+  "colorways": [
+    {
+      "id": "cream",
+      "name": "Kem",
+      "colors": {
+        "paper": "#f3e6d0",
+        "text": "#4a2c2a",
+        "accent": "#c98f6b"
+      }
+    },
+    {
+      "id": "milk-pink",
+      "name": "Hồng sữa",
+      "colors": {
+        "paper": "#f7d5dc",
+        "text": "#6b2f3a",
+        "accent": "#e59ab0"
+      }
+    }
+  ]
+}
