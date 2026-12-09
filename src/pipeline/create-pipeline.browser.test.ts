@@ -35,6 +35,15 @@ function samplePhoto(w: number, h: number) {
   return c
 }
 
+/** Dark scene with a few bright dots, like string lights. */
+function lightsPhoto(w: number, h: number) {
+  const c = noisyCanvas(w, h, [40, 40, 50], 6)
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  for (const [x, y] of [[0.2, 0.3], [0.5, 0.6], [0.8, 0.25]]) ctx.fillRect(x * w, y * h, w * 0.04, w * 0.04)
+  return c
+}
+
 function pixels(c: HTMLCanvasElement) {
   return c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
 }
@@ -73,6 +82,36 @@ describe('createPipeline', () => {
     const small = stats(pipeline.exportImage(input(photo, { presetId: 'warm-film', smoothing: 40 }), { width: 640, height: 480 }), 0, 0, 640, 480)
     const large = stats(pipeline.exportImage(input(photo, { presetId: 'warm-film', smoothing: 40 }), { width: 2048, height: 1536 }), 0, 0, 2048, 1536)
     for (let k = 0; k < 3; k++) expect(Math.abs(small.mean[k] - large.mean[k])).toBeLessThanOrEqual(2)
+  })
+
+  it('preview matches export at two sizes with glow', () => {
+    pipeline = createPipeline()
+    const photo = lightsPhoto(1600, 1200)
+    const at = (w: number, h: number) => stats(pipeline.exportImage(input(photo, { presetId: 'warm-film', glow: true }), { width: w, height: h }), 0, 0, w, h)
+    const small = at(640, 480)
+    const large = at(2048, 1536)
+    for (let k = 0; k < 3; k++) expect(Math.abs(small.mean[k] - large.mean[k])).toBeLessThanOrEqual(2)
+  })
+
+  it('glow brightens only around highlights', () => {
+    pipeline = createPipeline([neutral])
+    const [w, h] = [640, 480]
+    const photo = noisyCanvas(w, h, [20, 20, 20], 0)
+    const ctx = photo.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(w / 2 - 20, h / 2 - 20, 40, 40)
+    const size = { width: w, height: h }
+    const base = pixels(pipeline.exportImage(input(photo), size))
+    const on = pixels(pipeline.exportImage(input(photo, { glow: true }), size))
+    expect(pixels(pipeline.exportImage(input(photo, { glow: false }), size))).toEqual(base)
+    const at = (x: number, y: number) => (y * w + x) * 4
+    expect(on[at(w / 2 + 28, h / 2) + 1] - base[at(w / 2 + 28, h / 2) + 1]).toBeGreaterThan(10)
+    let farWorst = 0
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (Math.hypot(x - w / 2, y - h / 2) <= 0.1 * w) continue
+      for (let k = 0; k < 3; k++) farWorst = Math.max(farWorst, Math.abs(on[at(x, y) + k] - base[at(x, y) + k]))
+    }
+    expect(farWorst).toBeLessThanOrEqual(1)
   })
 
   it('draw shows the same image as export', () => {

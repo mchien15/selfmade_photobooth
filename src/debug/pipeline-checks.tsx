@@ -24,9 +24,9 @@ function samplePhoto(): HTMLCanvasElement {
   return c
 }
 
-function inputFor(source: HTMLCanvasElement, smoothing: number): PipelineInput {
+function inputFor(source: HTMLCanvasElement, smoothing: number, glow = false): PipelineInput {
   const sourceSize = { width: source.width, height: source.height }
-  return { source, sourceSize, crop: coverCrop(sourceSize, PREVIEW.width / PREVIEW.height), mirror: true, presetId: 'warm-film', smoothing, personMask: null, backdrop: null }
+  return { source, sourceSize, crop: coverCrop(sourceSize, PREVIEW.width / PREVIEW.height), mirror: true, presetId: 'warm-film', smoothing, personMask: null, backdrop: null, glow }
 }
 
 /** Average ms per draw; reading a pixel at the end waits for the GPU. */
@@ -49,8 +49,9 @@ function measure(): string {
     const fps = (ms: number) => (1000 / ms).toFixed(1)
     const on = timeDraws(pipeline, inputFor(photo, 60))
     const off = timeDraws(pipeline, inputFor(photo, 0))
+    const glow = timeDraws(pipeline, inputFor(photo, 0, true))
     lines.push(`preview ${PREVIEW.width}x${PREVIEW.height}, ${FRAMES} frames, canvas source (no video decode)`)
-    lines.push(`smoothing on: ${fps(on)} fps (${on.toFixed(2)} ms)`, `smoothing off: ${fps(off)} fps (${off.toFixed(2)} ms)`)
+    lines.push(`smoothing on: ${fps(on)} fps (${on.toFixed(2)} ms)`, `smoothing off: ${fps(off)} fps (${off.toFixed(2)} ms)`, `holiday glow on: ${fps(glow)} fps (${glow.toFixed(2)} ms)`)
 
     const exportSize = { width: 1800, height: 1350 }
     const t0 = performance.now()
