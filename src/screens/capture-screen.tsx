@@ -17,6 +17,7 @@ import { SeasonDecor } from '../season/season-decor'
 import { SnowToggle } from '../season/snow-toggle'
 import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
+import { AppHeader } from '../ui/app-header'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
 import { ShotStrip } from '../ui/shot-strip'
@@ -27,7 +28,6 @@ import { useWideScreen } from '../ui/use-wide-screen'
 
 const PREVIEW_WIDTH = 720
 const COUNTDOWNS = [3, 5, 10] as const
-const STEPS = ['Khung', 'Chụp', 'Chỉnh', 'Lưu']
 const TABS = [
   { id: 'frame', label: 'Khung', title: 'Chọn khung', unit: 'khung' },
   { id: 'backdrop', label: 'Phông', title: 'Chọn phông', unit: 'phông' },
@@ -291,16 +291,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   return (
     <main className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : ''}`}>
-      <header className="flex h-14 shrink-0 items-center gap-3 px-4 lg:h-16 lg:gap-6 lg:px-8">
-        <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Photobooth</h1>
-        <ol aria-label="Các bước" className="flex gap-1 rounded-full bg-surface p-1 text-[11px] lg:text-sm">
-          {STEPS.map((name, i) => (
-            <li key={name} aria-current={step === i + 1 ? 'step' : undefined} className={`whitespace-nowrap rounded-full px-2 py-1 lg:px-4 lg:py-1.5 ${step === i + 1 ? 'bg-accent text-accent-text' : 'text-muted'}`}>
-              {i + 1} {name}
-            </li>
-          ))}
-        </ol>
-      </header>
+      <AppHeader step={step} />
 
       <div className={`grid min-h-0 flex-1 gap-4 px-4 pb-4 lg:grid-cols-[62fr_38fr] lg:gap-8 lg:px-8 lg:pb-6 ${pending === null ? '' : 'max-lg:content-start'}`}>
         <section aria-label="Máy ảnh" className="flex min-h-0 min-w-0 flex-col gap-3 lg:flex-row lg:gap-5 lg:rounded-[32px] lg:bg-surface lg:p-5">
@@ -415,7 +406,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   }}
                 />
                 {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
-                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang dùng Phòng thật.</p>}
+                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang chọn Không đổi phông.</p>}
               </>
             )}
             {tab === 'color' && (

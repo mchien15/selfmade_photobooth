@@ -16,7 +16,7 @@ async function openReview(page: Page) {
   })
   const files = Array.from({ length: 4 }, (_, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }))
   await page.locator('input[type=file]').setInputFiles(files)
-  await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
   await expect(page.getByLabel('Ảnh xem trước')).toBeVisible() // composed
 }
 

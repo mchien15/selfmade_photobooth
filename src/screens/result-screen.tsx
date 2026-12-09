@@ -1,3 +1,4 @@
+import { AppHeader } from '../ui/app-header'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { detectBrowserEnvironment } from '../camera/browser-environment'
 import type { SeasonPack } from '../contracts'
@@ -34,13 +35,15 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   }, [ready?.blob])
 
   return (
-    <main className="flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[1fr_22rem]">
+    <main className="flex min-h-dvh flex-col lg:h-dvh">
+      <AppHeader step={4} />
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1fr_22rem]">
       <section className="flex min-h-0 min-w-0 flex-col p-3 lg:p-4">
         <div className="preview-box grid min-h-0 flex-1 place-items-center">
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
             {/* An <img> so long-press saves it inside in-app browsers. */}
             {ready && url && <img src={url} alt="Ảnh đã in" className="size-full" />}
-            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang in ảnh...</p>}
+            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang ghép ảnh...</p>}
             {sheet.status === 'error' && (
               <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
                 <div>
@@ -61,6 +64,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
           <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
         </div>
       </aside>
+      </div>
     </main>
   )
 }

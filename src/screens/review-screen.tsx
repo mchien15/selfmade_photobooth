@@ -1,3 +1,4 @@
+import { AppHeader } from '../ui/app-header'
 import { useEffect, useRef, type ActionDispatch, type CSSProperties } from 'react'
 import type { PresetId, SeasonPack, SessionSettings } from '../contracts'
 import { shotCount } from '../frames/frames'
@@ -46,13 +47,15 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   const isNoel = packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main className="flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[1fr_22rem]">
+    <main className="flex min-h-dvh flex-col lg:h-dvh">
+      <AppHeader step={3} />
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1fr_22rem]">
       <section className="flex min-h-0 min-w-0 flex-col gap-3 p-3 lg:p-4">
         <div className="preview-box grid min-h-0 flex-1 place-items-center">
           <div style={{ '--aspect': frame.width / frame.height } as CSSProperties} className="preview-frame relative overflow-hidden rounded-sm bg-surface shadow-md">
             <canvas ref={canvasRef} aria-label="Ảnh xem trước" className="size-full" hidden={sheet.status !== 'ready'} />
             <StickerLayer sheetSize={{ width: frame.width, height: frame.height }} stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
-            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang in ảnh...</p>}
+            {sheet.status === 'busy' && <p role="status" className="absolute inset-0 grid place-items-center text-muted">Đang ghép ảnh...</p>}
             {sheet.status === 'error' && (
               <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
                 <div>
@@ -85,9 +88,9 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           )}
           {frame.colorways.length > 1 && (
             <section className="flex flex-col gap-2">
-              <h2 className="font-semibold">Bộ màu</h2>
+              <h2 className="font-semibold">Màu khung</h2>
               <OptionList
-                label="Bộ màu"
+                label="Màu khung"
                 options={frame.colorways.map((c) => ({ id: c.id, label: c.name }))}
                 value={settings.colorwayId}
                 onChange={(colorwayId) => dispatch({ type: 'set-colorway', colorwayId })}
@@ -127,11 +130,12 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line bg-bg p-4 max-lg:sticky max-lg:bottom-0">
           <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="rounded-full bg-accent px-6 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
-            Xong, in ảnh
+            Xong, lưu ảnh
           </button>
           <button type="button" onClick={onRestart} className="rounded-full border border-line bg-surface px-5 py-2.5">Chụp bộ mới</button>
         </div>
       </aside>
+      </div>
     </main>
   )
 }

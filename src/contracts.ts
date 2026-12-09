@@ -286,7 +286,7 @@ export interface SessionSettings {
   stickers: PlacedSticker[]
 }
 
-/** Backdrop id meaning "real room" (no segmentation). Display name "Phòng thật". */
+/** Backdrop id meaning "real room" (no segmentation). Display name "Không đổi phông". */
 export const NO_BACKDROP = 'none'
 export const DEFAULT_COUNTDOWN = 5
 export const DEFAULT_PRESET: PresetId = 'warm-film'
