@@ -1,5 +1,5 @@
 // One `step` variable instead of a router.
-import { useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { CaptureScreen } from './screens/capture-screen'
 import { OpenInBrowserScreen } from './screens/open-in-browser-screen'
 import { ResultScreen } from './screens/result-screen'
@@ -10,7 +10,8 @@ import { contentPacks } from './content'
 import { activeSeason, orderPacks } from './season/season'
 import { captureSessionReducer, createInitialState } from './session/capture-session'
 
-export type Step = 'start' | 'capture' | 'review' | 'result' | 'open-in-browser'
+// 'session' shows capture or review, chosen by session.step.
+export type Step = 'start' | 'session' | 'result' | 'open-in-browser'
 
 function loadPacks() {
   const season = activeSeason(new Date(), location.search)
@@ -22,13 +23,22 @@ export function App() {
   const [step, setStep] = useState<Step>(() => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start'))
   const [packs] = useState(loadPacks)
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))
+  // Close bitmaps of shots that were replaced or dropped (a 12 MP photo is ~48 MB).
+  const previousShots = useRef(session.shots)
+  useEffect(() => {
+    const kept = new Set(session.shots.map((s) => s?.image))
+    previousShots.current.forEach((s) => s && !kept.has(s.image) && s.image.close())
+    previousShots.current = session.shots
+  }, [session.shots])
   switch (step) {
     case 'start':
-      return <StartScreen onStart={() => setStep('capture')} />
-    case 'capture':
-      return <CaptureScreen packs={packs} session={session} dispatch={dispatch} onDone={() => setStep('review')} />
-    case 'review':
-      return <ReviewScreen onDone={() => setStep('result')} />
+      return <StartScreen onStart={() => setStep('session')} />
+    case 'session':
+      return session.step === 'review' ? (
+        <ReviewScreen onDone={() => setStep('result')} />
+      ) : (
+        <CaptureScreen packs={packs} session={session} dispatch={dispatch} />
+      )
     case 'result':
       return <ResultScreen onRestart={() => setStep('start')} />
     case 'open-in-browser':

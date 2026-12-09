@@ -51,10 +51,9 @@ interface Props {
   packs: SeasonPack[]
   session: CaptureSessionState
   dispatch: ActionDispatch<[CaptureAction]>
-  onDone: () => void
 }
 
-export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
+export function CaptureScreen({ packs, session, dispatch }: Props) {
   const { settings, shots, activeShotIndex } = session
   const env = useMemo(() => detectBrowserEnvironment(), [])
   const camera = useCamera()
@@ -199,10 +198,6 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- takeShot reads the latest render on purpose
   }, [count])
 
-  useEffect(() => {
-    if (session.step === 'review') onDone()
-  }, [session.step, onDone])
-
   const canShoot = camera.status === 'live' && count === null && !tipOpen
   const startCountdown = () => canShoot && setCount(settings.countdownSeconds)
   const retake = (index: number) => {
@@ -220,7 +215,9 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
   })
 
   async function addPhotos(photos: ImageBitmap[]) {
-    const shotsFromPhotos: CapturedShot[] = photos.map((image, i) => ({
+    const free = shots.filter((s) => !s).length
+    photos.slice(free).forEach((p) => p.close())
+    const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
       shotIndex: i,
       image,
       mirror: false,
