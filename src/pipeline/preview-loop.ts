@@ -1,4 +1,3 @@
-// Stub, owned by Phase 03 (Phase 07 calls it). Draws each frame via the pipeline; no particles yet.
 import type { ImagePipeline, ParticleField, PipelineInput, Size } from '../contracts'
 
 export interface PreviewLoopOptions {
@@ -13,11 +12,65 @@ export interface PreviewLoopOptions {
   onSmoothingDeferred?: () => void
 }
 
-/** Returns a stop function. */
-export function startPreviewLoop({ pipeline, getInput, size }: PreviewLoopOptions): () => void {
-  let id = requestAnimationFrame(function tick() {
-    pipeline.draw(getInput(), size)
-    id = requestAnimationFrame(tick)
-  })
-  return () => cancelAnimationFrame(id)
+const MEASURE_MS = 2000
+const MIN_FPS = 20
+
+/**
+ * Per frame: step particles, paint back particles on a copy of the backdrop, run the pipeline, paint front particles on the overlay.
+ * If the first 2 s average under 20 fps, the preview stops smoothing (exports still smooth) and onSmoothingDeferred fires once.
+ * Returns a stop function.
+ */
+export function startPreviewLoop({ video, pipeline, overlay, particles, getInput, size, onSmoothingDeferred }: PreviewLoopOptions): () => void {
+  let layer: HTMLCanvasElement | null = null
+  let startMs = -1
+  let frames = 0
+  let measured = false
+  let deferred = false
+  let cancel = () => {}
+
+  const schedule = () => {
+    if (video.requestVideoFrameCallback) {
+      const id = video.requestVideoFrameCallback(frame)
+      cancel = () => video.cancelVideoFrameCallback(id)
+    } else {
+      const id = requestAnimationFrame(frame)
+      cancel = () => cancelAnimationFrame(id)
+    }
+  }
+
+  const frame = (now: number) => {
+    schedule()
+    if (startMs < 0) startMs = now
+    frames++
+    if (!measured && now - startMs >= MEASURE_MS) {
+      measured = true
+      if (((frames - 1) * 1000) / (now - startMs) < MIN_FPS) {
+        deferred = true
+        onSmoothingDeferred?.()
+      }
+    }
+
+    const input = getInput()
+    particles?.step(now)
+    let backdrop = input.backdrop
+    if (particles && backdrop) {
+      layer ??= document.createElement('canvas')
+      layer.width = backdrop.width
+      layer.height = backdrop.height
+      const ctx = layer.getContext('2d')!
+      ctx.drawImage(backdrop, 0, 0)
+      particles.draw(ctx, { width: layer.width, height: layer.height }, 'back')
+      backdrop = layer
+    }
+    pipeline.draw({ ...input, backdrop, smoothing: deferred ? 0 : input.smoothing }, size)
+
+    if (overlay.width !== size.width) overlay.width = size.width
+    if (overlay.height !== size.height) overlay.height = size.height
+    const octx = overlay.getContext('2d')!
+    octx.clearRect(0, 0, size.width, size.height)
+    particles?.draw(octx, size, 'front')
+  }
+
+  schedule()
+  return () => cancel()
 }
