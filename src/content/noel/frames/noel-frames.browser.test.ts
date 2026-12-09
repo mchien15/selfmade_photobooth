@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
-import type { FrameDef, FramePaintInfo } from '../../../contracts'
-import { resolveText } from '../../../frames/compose'
+import type { FrameDef, FramePaintInfo, SessionSettings } from '../../../contracts'
+import { composeFrame, resolveText } from '../../../frames/compose'
+import { loadFrame } from '../../../frames/frames'
+import creamJson from './00-cream-strip/frame.json'
 import frameJson from './02-santas-list/frame.json'
 import painter, { LIST_BOXES } from './02-santas-list/paint'
 
@@ -47,7 +49,8 @@ it('every noel frame paints in every colorway', () => {
   const jsons = import.meta.glob<{ default: FrameDef }>('./*/frame.json', { eager: true })
   const painters = import.meta.glob<{ default: typeof painter }>('./*/paint.ts', { eager: true })
   for (const [path, { default: def }] of Object.entries(jsons)) {
-    const p = painters[path.replace('frame.json', 'paint.ts')].default
+    const p = painters[path.replace('frame.json', 'paint.ts')]?.default
+    if (!p) continue // no painter: plain colour and text, drawn by compose (covered below)
     for (const cw of def.colorways) {
       const canvas = document.createElement('canvas')
       canvas.width = def.width
@@ -60,4 +63,12 @@ it('every noel frame paints in every colorway', () => {
       expect(new Set(Array.from({ length: 200 }, (_, i) => data[(i * 7919 * 4) % data.length])).size, `${def.id}/${cw.id} is blank`).toBeGreaterThan(1)
     }
   }
+})
+
+it('cream strip without a painter composes to a non-blank sheet', async () => {
+  const loaded = loadFrame({ json: creamJson as FrameDef })!
+  const settings = { frameId: loaded.id, colorwayId: loaded.colorways[0].id, backdropId: '', presetId: 'clear', smoothing: 0, mirror: false, countdownSeconds: 3, fieldValues: {}, snowEnabled: false, glow: false, stickers: [] } as SessionSettings
+  const canvas = await composeFrame({ frame: loaded, shots: [], settings, date: new Date(2026, 11, 24), backdrop: null, size: { width: 300, height: 750 } })
+  const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+  expect(new Set(Array.from({ length: 4000 }, (_, i) => data[(i * 7919 * 4) % data.length])).size).toBeGreaterThan(1)
 })
