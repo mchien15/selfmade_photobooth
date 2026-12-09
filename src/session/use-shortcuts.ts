@@ -26,8 +26,8 @@ export function useShortcuts(handlers: ShortcutHandlers, enabled = true): void {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
       const action = { ' ': 'onShoot', Enter: 'onKeep', Escape: 'onCancel', r: 'onRetake', R: 'onRetake' }[e.key] as keyof ShortcutHandlers | undefined
-      // A focused button, link or input takes Space and Enter itself.
-      const onControl = e.target instanceof HTMLElement && !!e.target.closest('button, a, summary, input, select')
+      // A focused button or link takes Space and Enter itself; inputs (cards, pills, toggles) do not.
+      const onControl = e.target instanceof HTMLElement && !!e.target.closest('button, a, summary')
       if (!action || (onControl && (e.key === ' ' || e.key === 'Enter'))) return
       // Space on a focused button would also click it on keyup: cancel both.
       if (e.key === ' ') e.preventDefault()

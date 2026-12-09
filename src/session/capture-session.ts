@@ -57,7 +57,8 @@ export type CaptureAction =
   | { type: 'set-snow'; enabled: boolean }
   | { type: 'capture'; shot: CapturedShot }
   | { type: 'add-photos'; shots: CapturedShot[] }
-  | { type: 'retake'; index: number }
+  /** `decide`: from review, show the old photo and ask keep or retake before any countdown. */
+  | { type: 'retake'; index: number; decide?: boolean }
   /** Keep the pending shot and move on to the next empty slot, or to review. */
   | { type: 'keep' }
   /** A countdown was cancelled: if the selected slot still holds its photo, ask keep or retake again. */
@@ -158,7 +159,7 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
       )
     }
     case 'retake':
-      return { ...state, activeShotIndex: action.index, step: 'capture', pending: null }
+      return { ...state, activeShotIndex: action.index, step: 'capture', pending: action.decide && state.shots[action.index] ? action.index : null }
     case 'keep':
       return state.pending === null ? state : withShots({ ...state, pending: null }, state.shots)
     case 'cancel-retake':

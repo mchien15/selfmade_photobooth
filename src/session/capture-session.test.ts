@@ -190,6 +190,14 @@ describe('keep or retake each shot', () => {
     expect(run(afterShot, { type: 'keep' }, { type: 'cancel-retake' }).pending).toBeNull()
   })
 
+  it('a retake from review asks keep or retake first, and Xong goes back to review', () => {
+    const full = run(createInitialState(strip3), ...[1, 2, 3].flatMap(() => take()))
+    const asked = run(full, { type: 'retake', index: 1, decide: true })
+    expect(asked).toMatchObject({ step: 'capture', activeShotIndex: 1, pending: 1 })
+    expect(run(asked, { type: 'keep' }).step).toBe('review')
+    expect(run(full, { type: 'retake', index: 1 }).pending).toBeNull()
+  })
+
   it('free slots are the empty ones, or the selected one when all are filled', () => {
     expect(freeSlots(afterShot)).toEqual([1, 2])
     const full = run(createInitialState(strip3), ...[1, 2, 3].flatMap(() => take()))

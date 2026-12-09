@@ -81,6 +81,23 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await expect(page.getByRole('button', { name: 'Xong, in ảnh' })).toBeVisible()
 })
 
+test('Space shoots after a picker, pill or toggle has focus', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await openCapture(page)
+  const countdown = page.locator('[aria-live=assertive]')
+  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.keyboard.press('Space')
+  await expect(countdown).toContainText('3')
+  await page.keyboard.press('Escape')
+  await expect(countdown).toHaveText('')
+  const mirror = page.getByRole('checkbox', { name: 'Lật gương' })
+  const before = await mirror.isChecked()
+  await mirror.click()
+  await page.keyboard.press('Space')
+  await expect(countdown).toContainText('3')
+  await expect(mirror).toBeChecked({ checked: !before }) // only the click toggled it
+})
+
 test('typing in a field does not trigger shortcuts', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
