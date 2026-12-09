@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import './start-scene.css'
+import './field.css'
+import './scene.css'
 import { WaxSeal } from '../ui/wax-seal'
 import type { Theme } from './theme'
 import bow from './assets/bow-satin.webp'
@@ -47,20 +48,17 @@ function ambient(theme: Theme) {
 
 const Deco = ({ src, className }: { src: string; className: string }) => <img src={src} alt="" data-decor className={`deco ${className}`} />
 
-/** Noel start screen. `strip` is the sample strip (a box sized by --u); the theme picks the background, decor and motion. */
-export function StartScene({ theme, strip, onStart }: { theme: Theme; strip: ReactNode; onStart: () => void }) {
+/** Noel scene shared by start and result: field, strip, theme decor, ambient motion. `strip` fills a box of `aspect` (width / height); `children` is the lockup beside or below it. `ready` (default true) lets the paper theme print the strip out of its slot. */
+export function Scene({ theme, strip, aspect, tail = false, ready = true, className = '', children }: { theme: Theme; strip: ReactNode; aspect: number; tail?: boolean; ready?: boolean; className?: string; children: ReactNode }) {
   const { bokeh, glints, flakes } = useMemo(() => ambient(theme), [theme])
   const stripWrap = (
-    <div className="strip-wrap">
+    <div className="strip-wrap" data-ready={ready || undefined}>
       {strip}
-      {theme === 'gift' && <div className="strip-ext" />}
+      {tail && theme === 'gift' && <div className="strip-ext" />}
     </div>
   )
   return (
-    <main className="scene" data-theme={theme}>
-      {theme === 'pine' && <div className="scene-stripes" />}
-      <div className="scene-grain" />
-      <div className="scene-light" />
+    <main className={`scene field ${className}`} data-theme={theme} style={{ '--ar': aspect } as Vars}>
       {bokeh.map((style, i) => <div key={i} className="bokeh" style={style} />)}
       {theme === 'gift' && (
         <>
@@ -85,24 +83,7 @@ export function StartScene({ theme, strip, onStart }: { theme: Theme; strip: Rea
       {theme === 'paper' && <Deco src={wreath} className="deco-wreath" />}
       {theme === 'pine' && <Deco src={mistletoe} className="deco-mistletoe" />}
       <p className="scene-brand"><WaxSeal />mai’s corner</p>
-      <div className="scene-hero">
-        <p className="scene-rule">Wishing you a</p>
-        <h1 aria-label="Merry Christmas" className="scene-title">
-          {theme === 'pine' ? (
-            <>
-              <span><i>M</i>erry</span>
-              <span><i>C</i>hristmas</span>
-            </>
-          ) : (
-            <>
-              <span>Merry</span>
-              <span>Christmas</span>
-            </>
-          )}
-        </h1>
-        <p className="scene-rule">&amp; a happy new year</p>
-        <button type="button" onClick={onStart} className="scene-cta">Bắt đầu chụp</button>
-      </div>
+      <div className="scene-hero">{children}</div>
       <div aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0">
         {flakes.map((style, i) => <div key={i} className="flake" style={style} />)}
       </div>
