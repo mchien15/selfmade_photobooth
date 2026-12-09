@@ -83,6 +83,8 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
   const segmenterRef = useRef<PersonSegmenter | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const pipeline = useMemo(() => createPipeline(), [])
+  // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
+  const colorOnly = pipeline.mode === 'basic'
   const particles = useMemo(
     () => createParticleField(particleSpecsFor(backdrop, settings.snowEnabled, hasBackdrop && !!segmenter)),
     [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
@@ -236,8 +238,6 @@ export function CaptureScreen({ packs, session, dispatch, onDone }: Props) {
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
-  // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
-  const colorOnly = pipeline.mode === 'basic'
 
   return (
     <main className={`flex min-h-dvh flex-col lg:grid lg:h-dvh lg:grid-cols-[20rem_1fr_9rem] ${lit ? 'bg-screen-light' : ''}`}>
