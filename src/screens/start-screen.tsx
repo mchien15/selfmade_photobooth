@@ -109,14 +109,14 @@ export function SampleStrip({ pack, frame, noel, onDrawn }: { pack: SeasonPack; 
 }
 
 /** Greeting and button of the Noel start screen; small caps lines bracket the script title. */
-function Greeting({ theme, onStart }: { theme: Theme; onStart: () => void }) {
+function Greeting({ theme, drawn, onStart }: { theme: Theme; drawn: boolean; onStart: () => void }) {
   return (
     <>
       <GreetingTitle theme={theme} />
       <p className="scene-rule">&amp; a happy new year</p>
       <button type="button" onClick={onStart} className="scene-cta">Bắt đầu chụp</button>
       {/* Above the greeting on phones (the empty band under the strip), under the button on laptops (out of the flow, so the lockup does not move). */}
-      <ThemePicker className="max-lg:order-first max-lg:mb-[2.2dvh] lg:absolute lg:left-1/2 lg:top-[calc(100%+2dvh)] lg:-translate-x-1/2" />
+      <ThemePicker hint={drawn} className="max-lg:order-first max-lg:mb-[2.2dvh] lg:absolute lg:left-1/2 lg:top-[calc(100%+2dvh)] lg:-translate-x-1/2" />
     </>
   )
 }
@@ -127,7 +127,7 @@ export function StartScreen({ packs, theme, onStart }: { packs: SeasonPack[]; th
   if (theme) {
     return (
       <Scene theme={theme} aspect={frame.width / frame.height} tail fullPicker ready={drawn} strip={<SampleStrip pack={pack} frame={frame} noel onDrawn={setDrawn} />}>
-        <Greeting theme={theme} onStart={onStart} />
+        <Greeting theme={theme} drawn={drawn} onStart={onStart} />
       </Scene>
     )
   }

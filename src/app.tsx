@@ -1,4 +1,5 @@
 // One `step` variable instead of a router.
+import { flushSync } from 'react-dom'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { CaptureScreen } from './screens/capture-screen'
 import { OpenInBrowserScreen } from './screens/open-in-browser-screen'
@@ -9,6 +10,7 @@ import { detectBrowserEnvironment } from './camera/browser-environment'
 import { contentPacks } from './content'
 import { SeasonLayer } from './season/season-layer'
 import { activeSeason, orderPacks } from './season/season'
+import { revealTheme } from './season/reveal-theme'
 import { pickTheme, saveTheme, savedTheme, ThemeContext, type Theme } from './season/theme'
 import { captureSessionReducer, createInitialState, freeSlots } from './session/capture-session'
 import { slotAspect } from './frames/frames'
@@ -42,10 +44,12 @@ export function App() {
   const [step, setStep] = useState<Step>(startStep)
   const [packs] = useState(loadPacks)
   const [theme, setThemeState] = useState(loadTheme)
-  const setTheme = (t: Theme) => {
-    document.documentElement.dataset.theme = t // before the re-render: screens read it
+  const setTheme = (t: Theme, from?: HTMLElement) => {
     saveTheme(t)
-    setThemeState(t)
+    revealTheme(from, () => {
+      document.documentElement.dataset.theme = t // before the re-render: screens read it
+      flushSync(() => setThemeState(t))
+    })
   }
   const [date, setDate] = useState(() => new Date())
   const [session, dispatch] = useReducer(captureSessionReducer, packs, (p) => createInitialState(p.flatMap((x) => x.frames)[0]))

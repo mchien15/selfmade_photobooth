@@ -4,11 +4,14 @@ import { readFileSync } from 'node:fs'
 const NAMES = { gift: 'Đỏ nhung', paper: 'Kem sữa', pine: 'Xanh thông' } as const
 const THEMES = ['gift', 'paper', 'pine'] as const
 const html = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme)
+/** The circular reveal covers the page (and swallows hit tests) while it runs. */
+const settled = (page: Page) => expect.poll(() => page.evaluate(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')))).toBe(true)
 const swatch = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Màu giao diện' }).locator(`label[title="${name}"]`)
 
 test('tapping a swatch re-themes the page and survives reload', async ({ page }) => {
   await page.goto('/?season=noel&theme=gift')
   for (const t of THEMES) {
+    await settled(page)
     const label = swatch(page, NAMES[t])
     // A real tap lands on this swatch, not on decor or another layer.
     const hit = await label.evaluate((el) => {
@@ -115,4 +118,70 @@ test('saved theme is on <html> before the app starts', async ({ page }) => {
   await page.goto('/?season=noel', { waitUntil: 'commit' })
   await page.waitForFunction(() => !!document.documentElement.lastElementChild)
   expect(await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, mounted: !!document.querySelector('#root > *') }))).toEqual({ theme: 'pine', mounted: false })
+})
+
+test.describe('invitation', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough'))
+  const group = (page: Page) => page.getByRole('radiogroup', { name: 'Màu giao diện' })
+
+  test('plays by default on a fresh visit', async ({ page }) => {
+    await page.goto('/?season=noel&theme=gift')
+    await expect(group(page)).toHaveAttribute('data-play', 'true', { timeout: 8000 })
+  })
+
+  /** Flags any moment the loop plays: `data-play` appears once per play (1.2 s after the strip is drawn), too short to sample. */
+  const watchPlay = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { played: boolean }
+      w.played = false
+      new MutationObserver((m) => m.some((r) => (r.target as Element).hasAttribute?.('data-play')) && (w.played = true)).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'] })
+    })
+  const neverPlays = async (page: Page) => {
+    await page.waitForSelector('.strip-wrap[data-ready]')
+    await page.waitForTimeout(2500)
+    expect(await page.evaluate(() => (window as unknown as { played: boolean }).played)).toBe(false)
+  }
+
+  test('stops after a tap and stays stopped after reload', async ({ page }) => {
+    await page.goto('/?season=noel&theme=gift')
+    await swatch(page, NAMES.paper).click()
+    expect(await page.evaluate(() => localStorage.getItem('mai-theme-hint-seen'))).toBe('1')
+    await page.mouse.move(0, 0)
+    await watchPlay(page)
+    await page.reload()
+    await neverPlays(page)
+  })
+
+  test('does not loop under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watchPlay(page)
+    await page.goto('/?season=noel&theme=gift')
+    await neverPlays(page)
+  })
+
+  test('pauses while keyboard focus stays in the picker', async ({ page }) => {
+    await watchPlay(page)
+    await page.goto('/?season=noel&theme=gift')
+    await page.locator('input[value=gift]').focus()
+    await swatch(page, NAMES.pine).hover() // the pointer comes and goes while focus stays
+    await page.mouse.move(700, 400)
+    await neverPlays(page)
+  })
+})
+
+test('two quick arrow-key theme changes do not crash the tab', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  let crashed = false
+  page.on('crash', () => (crashed = true))
+  await page.goto('/?season=noel&theme=gift')
+  await page.locator('input[value=gift]').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(250) // inside the 650 ms reveal
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => html(page)).toBe('pine')
+  await page.waitForTimeout(1000)
+  expect(crashed).toBe(false)
+  expect(errors).toEqual([])
 })
