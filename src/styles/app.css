@@ -141,8 +141,15 @@ body {
   animation: countdown-pop 0.9s ease-out;
   text-shadow: 0 2px 24px rgb(59 42 38 / 0.35);
 }
-.flash {
-  animation: flash 0.35s ease-out forwards;
+/* Screen flash at the shutter: warm near-white, a little brighter toward the top like a light above eye level. On at once, fades out. */
+.flash-overlay {
+  background: linear-gradient(to bottom, #fff, #fff6ee 55%);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.flash-overlay[data-on='true'] {
+  opacity: 1;
+  transition: none;
 }
 @keyframes countdown-pop {
   from {
@@ -150,18 +157,12 @@ body {
     transform: scale(1.4);
   }
 }
-@keyframes flash {
-  from {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .countdown-number,
-  .flash {
+  .countdown-number {
     animation: none;
+  }
+  .flash-overlay {
+    transition: none;
   }
 }
 

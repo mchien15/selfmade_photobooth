@@ -276,11 +276,10 @@ test.describe('compose failure', () => {
   }
 })
 
-test('screen light on a phone does not widen the page while the countdown runs', async ({ page }, info) => {
+test('flash on a phone does not widen the page while the countdown runs', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone', 'one phone project is enough')
   await openCapture(page, 'paper')
   await page.getByRole('radio', { name: '10 giây' }).click()
-  await page.getByText('Đèn màn hình').click()
   await page.getByRole('button', { name: /^Chụp/ }).click()
   await expect(page.locator('main.bg-screen-light')).toBeVisible()
   // innerWidth would grow with a widened layout on mobile, so compare with the real device width.
