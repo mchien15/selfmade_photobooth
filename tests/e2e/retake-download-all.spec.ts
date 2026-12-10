@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { fastCountdown } from './fast-countdown'
 
 /** Small colored PNGs for the slots the test does not shoot. */
 async function photos(page: Page, count: number) {
@@ -18,6 +19,7 @@ async function photos(page: Page, count: number) {
 test.skip(({ isMobile }) => isMobile, 'the fake camera does not play on the iPhone project')
 
 test('retaken photo is still in the download-all zip', async ({ page }) => {
+  await fastCountdown(page)
   await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await page.getByRole('radio', { name: '3 giây' }).click()

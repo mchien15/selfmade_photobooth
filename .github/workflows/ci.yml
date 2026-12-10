@@ -21,14 +21,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run typecheck
-      - run: pnpm test
       - run: pnpm run build
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
           retention-days: 1
+      - run: pnpm run typecheck
+      - run: pnpm test
 
   browser-unit:
     runs-on: ubuntu-latest
@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -67,7 +67,7 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: pnpm run e2e --shard=${{ matrix.shard }}/8
+      - run: pnpm run e2e --shard=${{ matrix.shard }}/12
         env:
           E2E_PREVIEW: '1'
       - uses: actions/upload-artifact@v7
@@ -121,7 +121,10 @@ jobs:
           name: dist
           path: dist/
       - if: steps.token.outputs.set == 'true'
-        run: pnpm exec wrangler versions upload --preview-alias develop --message "develop ${GITHUB_SHA::7}"
+        run: |
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          set -o pipefail
+          pnpm exec wrangler versions upload --preview-alias develop --message "develop ${GITHUB_SHA::7}" 2>&1 | grep -E "Version ID|Preview|https://"
 
   deploy-main:
     needs: test
@@ -154,4 +157,7 @@ jobs:
           name: dist
           path: dist/
       - if: steps.token.outputs.set == 'true'
-        run: pnpm exec wrangler deploy
+        run: |
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          set -o pipefail
+          pnpm exec wrangler deploy 2>&1 | grep -E "Version ID|Preview|https://"
