@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('frame prints sit whole inside their stage with no badge on the art', async ({ page }) => {
+  test.slow() // thumbnails draw one at a time; 18 to 26 s on CI, the 30 s default is too tight
   await page.goto('/?season=noel&theme=gift')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
