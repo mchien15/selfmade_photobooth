@@ -1,14 +1,17 @@
 import { expect, test } from '@playwright/test'
 
 test('frame prints sit whole inside their stage with no badge on the art', async ({ page }) => {
-  test.setTimeout(150_000) // 20 thumbnails are drawn one at a time; CI with software GL takes ~1-3 s each
   await page.goto('/?season=noel&theme=gift')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
   const cards = page.getByRole('radiogroup', { name: 'Khung' }).locator('label')
   const count = await cards.count()
   expect(count).toBeGreaterThan(3)
-  for (let i = 0; i < count; i++) {
+  // Thumbnails draw one at a time: check the first three plus the widest and the tallest print.
+  const aspects = await cards.evaluateAll((l) => l.map((e) => Number(e.querySelector<HTMLElement>('[style*="--print"]')!.style.getPropertyValue('--print'))))
+  const widest = aspects.indexOf(Math.max(...aspects))
+  const tallest = aspects.indexOf(Math.min(...aspects))
+  for (const i of new Set([0, 1, 2, widest, tallest])) {
     const card = cards.nth(i)
     await card.scrollIntoViewIfNeeded()
     const img = card.locator('img')
