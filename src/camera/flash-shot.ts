@@ -2,7 +2,7 @@
 const SETTLE_DELTA = 0.02
 const SETTLE_FRAMES = 3
 /** Give up waiting for auto-exposure after this long and shoot anyway. */
-const GIVE_UP_MS = 1500
+export const GIVE_UP_MS = 1500
 
 export function isSettled(brightness: number[]): boolean {
   if (brightness.length < SETTLE_FRAMES) return false

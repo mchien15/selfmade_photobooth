@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { GIVE_UP_MS } from '../../src/camera/flash-shot'
 
 interface Grab {
   args: number[]
@@ -10,6 +11,7 @@ interface Grab {
 declare global {
   interface Window {
     __grabs: Grab[]
+    __flashSeen: boolean
   }
 }
 
@@ -65,7 +67,26 @@ async function useStubCamera(page: Page, { width, height, level = 1, latencyMs =
   )
 }
 
+/** `E2E_CPU_THROTTLE=4` slows the page 4x, like a busy CI runner, to shake out timing assumptions. */
+async function throttleCpu(page: Page) {
+  const rate = Number(process.env.E2E_CPU_THROTTLE ?? 1)
+  if (rate > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate })
+}
+
+/** Records that the flash overlay was on at least once: with a stalled camera it is on for under a second, too short to catch by polling. */
+async function watchFlash(page: Page) {
+  await page.addInitScript(() => {
+    window.__flashSeen = false
+    new MutationObserver((records) => {
+      for (const r of records) if ((r.target as Element).classList?.contains('flash-overlay') && (r.target as Element).getAttribute('data-on') === 'true') window.__flashSeen = true
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-on'] })
+  })
+}
+/** The rest of a 3 s countdown, then the flash's own give-up, then margin for a slow runner. */
+const STUCK_AFTER_MS = 3000 + GIVE_UP_MS + 10_000
+
 async function openCapture(page: Page) {
+  await throttleCpu(page)
   await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
@@ -130,39 +151,43 @@ test.describe('screen flash', () => {
 
   test('paused video during the countdown does not leave the screen white', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await watchFlash(page)
     await useStubCamera(page, { width: 1280, height: 720 })
     await openCapture(page)
     await page.getByRole('radio', { name: '3 giây' }).click()
     await page.getByRole('button', { name: /^Chụp/ }).click()
     await page.evaluate(() => document.querySelector('video')!.pause())
-    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'true')
-    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: 2000 })
-    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+    await expect.poll(() => page.evaluate(() => window.__flashSeen), { timeout: STUCK_AFTER_MS }).toBe(true)
+    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: STUCK_AFTER_MS })
+    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled({ timeout: STUCK_AFTER_MS })
     expect(await page.evaluate(() => window.__grabs.length)).toBe(0)
   })
 
   test('ended camera during the countdown shows the error, not a white screen', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await watchFlash(page)
     await useStubCamera(page, { width: 1280, height: 720 })
     await openCapture(page)
     await page.getByRole('radio', { name: '3 giây' }).click()
     await page.getByRole('button', { name: /^Chụp/ }).click()
     await page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream).getTracks().forEach((t) => { t.stop(); t.dispatchEvent(new Event('ended')) }))
-    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: 6000 })
-    await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()
-    expect(await page.locator('.flash-overlay').evaluate((e) => getComputedStyle(e).opacity)).toBe('0')
+    await expect.poll(() => page.evaluate(() => window.__flashSeen), { timeout: STUCK_AFTER_MS }).toBe(true)
+    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: STUCK_AFTER_MS })
+    await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible({ timeout: STUCK_AFTER_MS })
+    await expect.poll(() => page.locator('.flash-overlay').evaluate((e) => getComputedStyle(e).opacity)).toBe('0')
   })
 
   test('countdown that ends in a hidden tab is cancelled', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await watchFlash(page)
     await useStubCamera(page, { width: 1280, height: 720 })
     await openCapture(page)
     await page.getByRole('radio', { name: '3 giây' }).click()
     await page.getByRole('button', { name: /^Chụp/ }).click()
     await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }))
-    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled({ timeout: 6000 })
+    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled({ timeout: STUCK_AFTER_MS })
     await page.waitForTimeout(500)
-    expect(await page.evaluate(() => window.__grabs.length)).toBe(0)
+    expect(await page.evaluate(() => [window.__grabs.length, window.__flashSeen])).toEqual([0, false])
     await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toHaveCount(0)
   })
 
