@@ -37,7 +37,7 @@ async function openCapture(page: Page, theme: string) {
 /** Fills every slot with teddy photos (the file input takes as many as there are free slots). */
 async function openReview(page: Page, theme: string, frame?: RegExp, shots = 3) {
   await openCapture(page, theme)
-  if (frame) await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: frame }).check({ force: true })
+  if (frame) await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: frame }).check()
   await page.locator('input[type=file]').setInputFiles(Array.from({ length: shots }, (_, i) => photo(i)))
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 }

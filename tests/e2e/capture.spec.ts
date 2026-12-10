@@ -146,7 +146,7 @@ test('strip fills as shots are taken', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   const current = page.locator('[aria-current=step]:visible')
-  await expect(current).toContainText('Chọn khung')
+  await expect(current).toContainText('Chụp ảnh')
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
   await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 20_000 })

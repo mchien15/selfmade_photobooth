@@ -4,8 +4,9 @@ import { slotAspect } from '../frames/frames'
 import { coverCrop } from '../lib/crop'
 
 const THUMB_WIDTH = 160
+const SLOT = 'relative block h-[52px] overflow-hidden rounded-lg bg-surface'
 
-function Thumb({ shot, aspect }: { shot: CapturedShot; aspect: number }) {
+export function Thumb({ shot, aspect }: { shot: CapturedShot; aspect: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
@@ -19,25 +20,22 @@ function Thumb({ shot, aspect }: { shot: CapturedShot; aspect: number }) {
   return <canvas ref={ref} width={THUMB_WIDTH} height={Math.round(THUMB_WIDTH / aspect)} className="h-full w-full" />
 }
 
-/** A row of the session's slots: filled ones show the photo; pressing one retakes that slot. */
+/** A row of the session's slots: filled ones are buttons that retake that slot; empty ones are just numbered. */
 export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: FrameDef; shots: (CapturedShot | null)[]; activeIndex: number; onSelect: (index: number) => void }) {
   return (
     <ol aria-label="Ảnh đã chụp" className="mx-auto flex w-fit max-w-full gap-2 overflow-x-auto p-1">
       {shots.map((shot, i) => {
         const aspect = slotAspect(frame, i)
+        const ring = i === activeIndex ? 'outline-2 outline-rose-ring' : ''
         return (
           <li key={i} className="shrink-0">
-            <button
-              type="button"
-              data-filled={shot ? 'true' : 'false'}
-              aria-label={shot ? `Chụp lại tấm ${i + 1}` : `Tấm ${i + 1}`}
-              aria-current={i === activeIndex}
-              onClick={() => onSelect(i)}
-              style={{ aspectRatio: aspect }}
-              className={`relative block h-[52px] overflow-hidden rounded-lg bg-surface ${i === activeIndex ? 'outline-2 outline-rose-ring' : ''}`}
-            >
-              {shot ? <Thumb shot={shot} aspect={aspect} /> : <span className="grid h-full place-items-center text-sm font-medium text-muted">{i + 1}</span>}
-            </button>
+            {shot ? (
+              <button type="button" data-filled="true" aria-label={`Chụp lại tấm ${i + 1}`} aria-current={i === activeIndex} onClick={() => onSelect(i)} style={{ aspectRatio: aspect }} className={`${SLOT} ${ring}`}>
+                <Thumb shot={shot} aspect={aspect} />
+              </button>
+            ) : (
+              <span data-filled="false" aria-current={i === activeIndex} style={{ aspectRatio: aspect }} className={`${SLOT} ${ring} grid place-items-center text-sm font-medium text-muted`}>{i + 1}</span>
+            )}
           </li>
         )
       })}

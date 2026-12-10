@@ -13,7 +13,9 @@ export function saveActions(env: BrowserEnvironment, caps: SaveCaps): SaveAction
   if (!caps.coarsePointer) {
     return ['download', ...(caps.canCopyImage ? (['copy'] as const) : []), ...(caps.canShareFiles ? (['send-to-phone'] as const) : [])]
   }
-  return [...(caps.canShareFiles ? (['share'] as const) : []), ...(env.inAppName ? [] : (['download'] as const))]
+  // The iOS share sheet saves to Photos, so "Tải ảnh" (it lands in the Files app) only confuses. Android's sheet has no reliable gallery target.
+  const iosShare = caps.canShareFiles && env.os === 'ios'
+  return [...(caps.canShareFiles ? (['share'] as const) : []), ...(env.inAppName || iosShare ? [] : (['download'] as const))]
 }
 
 const MAX_SHARE_FILES = 10

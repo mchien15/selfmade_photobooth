@@ -42,20 +42,13 @@ export function StripProgress({ frame, shots, settings, backdrop, date, activeIn
             height: `${(slot.height / frame.height) * 100}%`,
           }
           const ring = `absolute ${slot.shape === 'oval' ? 'rounded-full' : 'rounded-sm'} ${shotIndex === activeIndex ? 'outline-[3px] outline-offset-1 outline-rose-ring' : ''}`
-          return first ? (
+          const filled = !!shots[shotIndex]
+          return first && filled ? (
             <li key={i}>
-              <button
-                type="button"
-                data-filled={shots[shotIndex] ? 'true' : 'false'}
-                aria-label={shots[shotIndex] ? `Chụp lại tấm ${shotIndex + 1}` : `Tấm ${shotIndex + 1}`}
-                aria-current={shotIndex === activeIndex}
-                onClick={() => onSelect(shotIndex)}
-                style={box}
-                className={ring}
-              />
+              <button type="button" data-filled="true" aria-label={`Chụp lại tấm ${shotIndex + 1}`} aria-current={shotIndex === activeIndex} onClick={() => onSelect(shotIndex)} style={box} className={ring} />
             </li>
           ) : (
-            <li key={i} aria-hidden="true" style={box} className={ring} />
+            <li key={i} aria-hidden="true" data-filled={first ? 'false' : undefined} style={box} className={ring} />
           )
         })}
       </ol>

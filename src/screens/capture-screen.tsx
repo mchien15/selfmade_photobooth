@@ -17,12 +17,12 @@ import { CornerDecor } from '../season/corner-decor'
 import { ShutterSparkle } from '../season/shutter-sparkle'
 import { SnowToggle } from '../season/snow-toggle'
 import { currentTheme } from '../season/theme'
-import { captureStepNumber, freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
+import { freeSlots, retakeTarget, type CaptureAction, type CaptureSessionState } from '../session/capture-session'
 import { useShortcuts } from '../session/use-shortcuts'
 import { AppHeader } from '../ui/app-header'
 import { CountdownOverlay } from '../ui/countdown-overlay'
 import { OptionList } from '../ui/option-list'
-import { ShotStrip } from '../ui/shot-strip'
+import { ShotStrip, Thumb } from '../ui/shot-strip'
 import { SIDE_PANEL, STAGE_GRID, STAGE_PANEL } from '../ui/stage-layout'
 import { StripProgress } from '../ui/strip-progress'
 import { backdropOptions, frameOptions, presetOptions } from '../ui/thumbnails'
@@ -40,6 +40,9 @@ type TabId = (typeof TABS)[number]['id']
 
 // Cards: three columns beside the camera on laptops, one scrolling row on phones.
 const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
+
+// The chip row fades at its right edge until it is scrolled to the end (data-end), so a clipped chip reads as "more to scroll".
+const markScrollEnd = (el: HTMLElement) => el.toggleAttribute('data-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
   const [value, setValue] = useState(() => {
@@ -105,6 +108,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const segmenterRef = useRef<PersonSegmenter | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const keepRef = useRef<HTMLButtonElement>(null)
+  const chipRow = useRef<HTMLDivElement>(null)
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
@@ -118,6 +122,20 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const live = useRef({ settings, aspect, particles, hasBackdrop, frozen })
   live.current = { settings, aspect, particles, hasBackdrop, frozen }
   streamRef.current = camera.stream
+
+  useEffect(() => {
+    const row = chipRow.current!
+    const update = () => markScrollEnd(row)
+    update()
+    const resize = new ResizeObserver(update)
+    resize.observe(row)
+    const mutation = new MutationObserver(update) // chips come and go (camera picker, upload)
+    mutation.observe(row, { childList: true, subtree: true })
+    return () => {
+      resize.disconnect()
+      mutation.disconnect()
+    }
+  }, [])
 
   // Camera is asked for only here, after the start screen's button was pressed.
   useEffect(() => {
@@ -276,14 +294,17 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     keepRef.current?.focus({ preventScroll: true })
     stageRef.current?.scrollIntoView({ block: 'nearest' }) // the photo and the two buttons are on screen together
   }, [pending])
+  function cancelCountdown() {
+    if (count === null) return
+    setCount(null)
+    dispatch({ type: 'cancel-retake' })
+  }
+  // A phone has no Esc: during the countdown the shutter itself stops it.
+  const stopping = !wide && count !== null
   useShortcuts({
     onShoot: pending === null ? startCountdown : keep,
     onKeep: keep,
-    onCancel: () => {
-      if (count === null) return
-      setCount(null)
-      dispatch({ type: 'cancel-retake' })
-    },
+    onCancel: cancelCountdown,
     onRetake: () => {
       const target = retakeTarget(session)
       if (target !== null) retake(target)
@@ -309,7 +330,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
-  const step = captureStepNumber(shots, count !== null)
+  const lastShotIndex = shots.findLastIndex(Boolean)
   const activeTab = TABS.find((t) => t.id === tab)!
   const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
   const theme = currentTheme()
@@ -317,11 +338,11 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   return (
     // The screen light turns the whole page bright, so the field steps aside while it is on.
-    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : theme ? 'field' : ''}`}>
+    <main data-theme={theme} className={`dock-space flex min-h-dvh flex-col lg:h-dvh ${lit ? 'bg-screen-light' : theme ? 'field' : ''}`}>
       <CornerDecor place="page" />
-      <AppHeader step={step} />
+      <AppHeader step={1} />
 
-      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-start'}`}>
+      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-center'}`}>
         <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
           <CornerDecor place="stage" />
           {wide && frame && (
@@ -333,7 +354,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
               <div
                 style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
-                className="preview-box grid place-items-center rounded-[20px] p-3 [--preview-max:32dvh] lg:min-h-0 lg:flex-1 lg:p-5"
+                className={`preview-box grid place-items-center rounded-[20px] p-3 lg:min-h-0 lg:flex-1 lg:p-5 ${pending === null ? '[--preview-max:32dvh]' : '[--preview-max:50dvh]'}`}
               >
                 <div
                   ref={stageRef}
@@ -380,8 +401,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div className={`-m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
-              <label className="pill">
+            <div ref={chipRow} onScroll={(e) => markScrollEnd(e.currentTarget)} className={`chip-row -m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
+              <label className="pill max-lg:hidden">
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật ảnh
               </label>
@@ -396,7 +417,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           </div>
         </section>
 
-        <aside className={SIDE_PANEL}>
+        <aside className={`${SIDE_PANEL} ${pending === null ? '' : 'max-lg:contents!'}`}>
           <div className="flex items-baseline gap-3 max-lg:sr-only">
             <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
             <p className="meta">{counts[tab]} {activeTab.unit}</p>
@@ -459,19 +480,40 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             )}
           </div>
           {pending === null ? (
-            <div className="flex shrink-0 items-center gap-4 max-lg:justify-center max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+            <div role="group" aria-label="Điều khiển máy ảnh" className="dock flex shrink-0 items-center gap-4 max-lg:grid-cols-[1fr_auto_1fr] max-lg:gap-3">
+              <div aria-hidden="true" className="flex min-w-0 justify-start lg:hidden">
+                <span style={{ aspectRatio: frame ? slotAspect(frame, Math.max(lastShotIndex, 0)) : 1.5 }} className={`block h-14 overflow-hidden rounded-lg ${lastShotIndex >= 0 ? 'bg-surface' : 'border border-line'}`}>
+                  {frame && lastShotIndex >= 0 && <Thumb shot={shots[lastShotIndex]!} aspect={slotAspect(frame, lastShotIndex)} />}
+                </span>
+              </div>
               <button
                 type="button"
-                disabled={!canShoot}
-                onClick={startCountdown}
+                disabled={!stopping && !canShoot}
+                aria-label={stopping ? 'Dừng đếm' : undefined}
+                onClick={stopping ? cancelCountdown : startCountdown}
                 className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
               >
-                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
+                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">
+                  {stopping ? <span aria-hidden="true" className="size-6 rounded-[4px] bg-accent-text" /> : 'Chụp'}
+                </span>
               </button>
-              <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium">Space</kbd>
+              <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium max-lg:hidden">Space</kbd>
+              <div className="flex justify-end lg:hidden">
+                <button
+                  type="button"
+                  aria-label="Lật ảnh"
+                  aria-pressed={settings.mirror}
+                  onClick={() => dispatch({ type: 'set-mirror', mirror: !settings.mirror })}
+                  className="grid size-12 place-items-center rounded-full border border-line bg-bg aria-pressed:border-rose-ring aria-pressed:bg-rose"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3v18M8 7 3 18h5zM16 7l5 11h-5z" />
+                  </svg>
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-3 max-lg:sticky max-lg:bottom-0 max-lg:grid max-lg:grid-cols-2 max-lg:bg-bg max-lg:pt-1 max-lg:pb-3">
+            <div role="group" aria-label="Điều khiển máy ảnh" className="dock flex shrink-0 items-center gap-3 max-lg:grid-cols-2">
               <button type="button" disabled={!idle} onClick={() => retake(pending)} className="h-14 rounded-full border border-text/30 px-6 text-lg font-semibold disabled:opacity-40 lg:h-16 lg:px-8 short:h-12">
                 Chụp lại
               </button>

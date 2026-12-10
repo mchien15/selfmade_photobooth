@@ -31,6 +31,11 @@ function loadTheme() {
   return theme
 }
 
+type View = 'start' | 'capture' | 'review' | 'result'
+const RANK: Record<View, number> = { start: 0, capture: 1, review: 2, result: 3 }
+const viewOf = (step: Step, sessionStep: 'capture' | 'review'): View | null =>
+  step === 'session' ? sessionStep : step === 'start' || step === 'result' ? step : null
+
 const startStep = (): Step => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start')
 
 export function App() {
@@ -80,6 +85,61 @@ export function App() {
     dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, i) => ({ shotIndex: i, image, mirror: false, mask: null, particles: null, slotAspect: frame && slotAspect(frame, slots[i]) })) })
     setStep('session')
   }
+  // Browser back and the iOS swipe go one screen back. history.state is { view, i }: i counts our entries, the first is 0.
+  // Moving to a later screen pushes an entry; moving to an earlier one rewinds to that screen's entry, so no dead entries pile up.
+  const view = viewOf(step, session.step)
+  const latest = useRef({ session, view })
+  latest.current = { session, view }
+  const reloadDepth = useRef<number>(history.state?.i ?? 0) // state outlives a reload, the session does not
+  const entry = useRef<number>(history.state?.i ?? 0) // i of the entry we are on
+  const settling = useRef(false) // popstates of our own rewind are not user navigation
+  // Go back `n` entries, then rewrite the entry we land on.
+  const rewind = (n: number, state: { view: View; i: number } | null) => {
+    settling.current = true
+    addEventListener('popstate', () => {
+      history.replaceState(state, '')
+      entry.current = 0
+      settling.current = false
+    }, { once: true })
+    history.go(-n)
+  }
+  useEffect(() => {
+    if (reloadDepth.current > 0) {
+      rewind(reloadDepth.current, startStep() === 'start' ? { view: 'start', i: 0 } : null) // the in-app browser has no start screen
+      reloadDepth.current = 0
+      return
+    }
+    const at = history.state as { view: View; i: number } | null
+    if (!view || at?.view === view) return // arrived by popstate: the entry already exists
+    if (!at?.view) history.replaceState({ view, i: 0 }, '')
+    else if (RANK[view] > RANK[at.view]) {
+      history.pushState({ view, i: at.i + 1 }, '')
+      entry.current = at.i + 1
+    }
+    else if (RANK[at.view] - RANK[view] <= at.i) history.go(RANK[view] - RANK[at.view])
+    else if (at.i === 0) history.replaceState({ view, i: 0 }, '')
+    else rewind(at.i, { view, i: 0 }) // the in-app path starts mid-flow: reuse its first entry, never leave the page
+  }, [view])
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (settling.current) return
+      const to = e.state?.view as View | undefined
+      const here = entry.current
+      entry.current = e.state?.i ?? here
+      const { session: s, view: now } = latest.current
+      if (!to || !now) return
+      if (to === 'start') setStep('start')
+      else if (to === 'capture') {
+        setStep('session')
+        if (s.step === 'review') dispatch({ type: 'retake', index: s.shots.length - 1 }) // every shot stays; any slot can be retaken
+      } else if (!s.shots.includes(null)) {
+        if (s.step !== 'review') dispatch({ type: 'open-review' })
+        setStep(to === 'review' ? 'session' : 'result')
+      } else history.go(here - e.state.i) // forward to a screen that is not ready: step back to where we were
+    }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [])
   const screen = (() => {
     switch (step) {
       case 'start':
@@ -91,7 +151,7 @@ export function App() {
           <CaptureScreen packs={packs} session={session} dispatch={dispatch} />
         )
       case 'result':
-        return <ResultScreen packs={packs} session={session} date={date} onBack={() => setStep('session')} onRestart={restart} />
+        return <ResultScreen packs={packs} session={session} date={date} onBack={() => history.back()} onRestart={restart} />
       case 'open-in-browser':
         return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} packs={packs} theme={theme} />
     }
