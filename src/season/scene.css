@@ -25,7 +25,7 @@
 
 /* brand */
 .scene-brand { position: absolute; left: 20px; top: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; font: 500 18px var(--font-display); }
-.scene-brand svg { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4)); }
+.scene-brand > svg { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4)); }
 
 /* greeting lockup: small caps lines bracket the script title */
 .scene-hero { position: absolute; left: 0; right: 0; top: 54dvh; bottom: 0; padding-bottom: 4dvh; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
@@ -42,6 +42,9 @@
 .strip-wrap { position: absolute; left: var(--sx); top: var(--sy); z-index: 3; overflow: hidden; background: var(--paper); box-shadow: 0 1px 1px rgb(0 0 0 / 0.12), 0 calc(16 * var(--u)) calc(34 * var(--u)) rgb(0 0 0 / var(--sh)); }
 .scene[data-theme='gift'] .strip-wrap { transform: rotate(-3deg); }
 .scene[data-theme='pine'] .strip-wrap { transform: rotate(2.5deg); }
+/* Nothing shows until the picture is on it: no blank paper box while it loads (slow on phones). */
+.strip-wrap { transition: opacity 0.45s ease-out; }
+.scene:not(.scene-result) .strip-wrap:not([data-ready]) { opacity: 0; } /* the result keeps its composing and error text visible */
 .strip-art { position: relative; height: var(--sth); }
 .strip-ext { height: calc(80 * var(--u)); }
 .strip-wrap::after { content: ''; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.38) 50%, transparent 58%); transform: translateX(-60%); animation: scene-sweep 9s ease-in-out 1.2s infinite; pointer-events: none; }
@@ -120,7 +123,7 @@
   .scene-result .scene-actions { margin-top: calc(14 * var(--u)); }
   .scene-result .scene-rule + .scene-actions { margin-top: calc(18 * var(--u)); }
   .scene-brand { left: 3vw; top: 3.75dvh; gap: 12px; font-size: max(15px, calc(21 * var(--u))); }
-  .scene-brand svg { width: calc(52 * var(--u)); height: calc(52 * var(--u)); min-width: 36px; min-height: 36px; }
+  .scene-brand > svg { width: calc(52 * var(--u)); height: calc(52 * var(--u)); min-width: 36px; min-height: 36px; }
   .scene-hero { right: auto; width: 54vw; top: 50%; bottom: auto; padding: 0; justify-content: center; transform: translateY(-50%); }
   .scene-rule { gap: calc(16 * var(--u)); font-size: max(11px, calc(12.5 * var(--u))); letter-spacing: 0.38em; padding-left: 0.38em; }
   .scene-rule::before, .scene-rule::after { width: calc(44 * var(--u)); }
@@ -156,6 +159,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scene *, .scene *::before, .scene *::after { animation: none !important; }
+  .strip-wrap { transition: none; }
   .flake { top: var(--y); transform: none; }
   .glint { opacity: 0.8; }
 }

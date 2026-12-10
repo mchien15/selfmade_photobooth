@@ -1,3 +1,4 @@
+import { ThemePicker } from '../season/theme-picker'
 import { WaxSeal } from './wax-seal'
 
 const STEPS = ['Chụp ảnh', 'Chỉnh ảnh', 'Lưu ảnh']
@@ -12,7 +13,11 @@ const Check = () => (
 export function AppHeader({ step }: { step: 1 | 2 | 3 }) {
   return (
     <header className="app-header flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pb-1 pt-3 lg:h-16 lg:flex-nowrap lg:justify-start lg:px-8 lg:py-0">
-      <p className="flex items-center gap-2 font-display text-lg font-semibold lg:text-xl"><WaxSeal className="size-7 drop-shadow-sm" />mai’s corner</p>
+      <div className="flex items-center gap-1">
+        <p className="flex items-center gap-2 font-display text-lg font-semibold lg:text-xl"><WaxSeal className="size-7 drop-shadow-sm" />mai’s corner</p>
+        <ThemePicker compact className="ml-1" />
+      </div>
+      <span aria-hidden="true" className="h-5 w-px bg-line max-lg:hidden" />
       <ol aria-label="Các bước" className="flex items-center gap-2 text-sm max-lg:hidden">
         {STEPS.map((name, i) => {
           const n = i + 1
