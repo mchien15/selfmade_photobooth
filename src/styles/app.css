@@ -98,6 +98,13 @@ body {
     border-top: 1px solid var(--color-line);
     background: var(--color-surface);
   }
+  .chip-row {
+    padding-inline-end: 1.5rem;
+    scroll-padding-inline-end: 1.5rem;
+  }
+  .chip-row:not([data-end]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
   .dock-space {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }

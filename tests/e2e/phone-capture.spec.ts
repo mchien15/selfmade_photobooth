@@ -120,6 +120,24 @@ test.describe('phone shutter', () => {
     expect(await page.locator('aside').boundingBox()).toBeNull()
   })
 
+  test('chip row fades at the edge and scrolls its last chip fully into view', async ({ page }) => {
+    await openCapture(page)
+    const row = page.getByText('Đèn màn hình').locator('xpath=ancestor::div[contains(@class,"overflow-x-auto")][1]')
+    const fade = () => row.evaluate((e) => getComputedStyle(e).maskImage)
+    expect(await fade()).not.toBe('none')
+    await row.evaluate((e) => { e.scrollLeft = e.scrollWidth })
+    await expect.poll(fade).toBe('none')
+    const rowBox = (await row.boundingBox())!
+    const last = row.locator('> :last-child')
+    const box = (await last.boundingBox())!
+    expect(rowBox.x + rowBox.width - (box.x + box.width)).toBeGreaterThanOrEqual(12)
+    const inLast = await last.evaluate((e) => {
+      const r = e.getBoundingClientRect()
+      return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    })
+    expect(inLast).toBe(true)
+  })
+
   test('flip button toggles mirror', async ({ page }) => {
     await openCapture(page)
     const flip = page.getByRole('group', { name: 'Điều khiển máy ảnh' }).getByRole('button', { name: 'Lật ảnh' })
