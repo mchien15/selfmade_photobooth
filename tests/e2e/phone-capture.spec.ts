@@ -1,6 +1,8 @@
+import { expectCountdownSeen, forgetCountdown, recordCountdown } from './countdown-seen'
 import { expect, test, type Page } from '@playwright/test'
 
 async function openCapture(page: Page, query = '') {
+  await recordCountdown(page)
   await page.goto(`/?season=none${query}`)
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeEnabled()
@@ -36,8 +38,9 @@ test.describe('phone shutter', () => {
     const before = await checkedFrame(page)
     const { x, y } = await centre(page, /^Chụp$/)
     expect(await topButtonAt(page, x, y)).toBe('Chụp')
+    await forgetCountdown(page)
     await page.touchscreen.tap(x, y)
-    await expect(countdownText(page)).toContainText(/\d/)
+    await expectCountdownSeen(page)
     expect(await checkedFrame(page)).toBe(before)
   })
 
@@ -87,8 +90,9 @@ test.describe('phone shutter', () => {
   test('shutter becomes a stop button during the countdown', async ({ page }) => {
     await openCapture(page)
     await page.getByRole('radio', { name: '3 giây' }).tap()
+    await forgetCountdown(page)
     await page.getByRole('button', { name: /^Chụp$/ }).tap()
-    await expect(countdownText(page)).toContainText(/\d/)
+    await expectCountdownSeen(page)
     const { x, y } = await centre(page, 'Dừng đếm')
     await page.touchscreen.tap(x, y)
     await expect(countdownText(page)).toHaveText('')

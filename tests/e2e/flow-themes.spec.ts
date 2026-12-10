@@ -6,7 +6,9 @@ const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buff
 
 type Box = { x: number; y: number; width: number; height: number }
 const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-const boxes = async (loc: Locator) => (await Promise.all((await loc.all()).map((l) => l.boundingBox()))).filter((b): b is Box => !!b)
+/** All rects in one step: a per-element boundingBox() on a snapshot waits forever for one that hides in between (the 8 s light tip, a status). */
+const boxes = (loc: Locator): Promise<Box[]> =>
+  loc.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map(({ x, y, width, height }) => ({ x, y, width, height })))
 /** Result is a fixed scene: it never scrolls, so check that the lockup and both links sit fully inside the viewport. */
 async function expectLockupInView(page: Page) {
   const vp = page.viewportSize()!

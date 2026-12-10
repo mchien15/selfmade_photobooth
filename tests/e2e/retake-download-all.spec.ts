@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { expectCountdownSeen, forgetCountdown, recordCountdown } from './countdown-seen'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Small colored PNGs for the slots the test does not shoot. */
@@ -17,7 +18,11 @@ async function photos(page: Page, count: number) {
 
 test.skip(({ isMobile }) => isMobile, 'the fake camera does not play on the iPhone project')
 
+// Two real 3 s countdowns, software WebGL and a download: 20 to 30 s on the 2-core CI runner, so the default 30 s had no margin.
+test.beforeEach(() => test.slow())
+
 test('retaken photo is still in the download-all zip', async ({ page }) => {
+  await recordCountdown(page)
   await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await page.getByRole('radio', { name: '3 giây' }).click()
@@ -36,8 +41,9 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   await retake.click() // countdown again for the same slot
   await expect(keep).toBeFocused({ timeout: 20_000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible()
+  await forgetCountdown(page)
   await keep.click() // keeps it and starts the next countdown
-  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await expectCountdownSeen(page, '3')
   await page.keyboard.press('Escape')
   await page.locator('input[type=file]').setInputFiles(await photos(page, 3)) // fills slots 2 to 4
   await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
