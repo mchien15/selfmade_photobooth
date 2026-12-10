@@ -55,27 +55,23 @@ jobs:
       fail-fast: false
       matrix:
         # The four laptop full-flow tests each keep the main thread about 95% busy for 60 to 70 s on the software-GL runner,
-        # so they get their own jobs and the rest is sharded.
+        # so they get their own jobs and the rest is sharded. Keep the job count under 20: GitHub runs at most 20 at a time.
         include:
           - { shard: full-flow-1440, args: '--project=laptop-1440 --grep "full flow"' }
           - { shard: full-flow-1366, args: '--project=laptop-1366 --grep "full flow"' }
           - { shard: full-flow-iphone, args: '--project=iphone --grep "full flow"' }
-          - { shard: 1, args: '--grep-invert "full flow" --shard=1/16' }
-          - { shard: 2, args: '--grep-invert "full flow" --shard=2/16' }
-          - { shard: 3, args: '--grep-invert "full flow" --shard=3/16' }
-          - { shard: 4, args: '--grep-invert "full flow" --shard=4/16' }
-          - { shard: 5, args: '--grep-invert "full flow" --shard=5/16' }
-          - { shard: 6, args: '--grep-invert "full flow" --shard=6/16' }
-          - { shard: 7, args: '--grep-invert "full flow" --shard=7/16' }
-          - { shard: 8, args: '--grep-invert "full flow" --shard=8/16' }
-          - { shard: 9, args: '--grep-invert "full flow" --shard=9/16' }
-          - { shard: 10, args: '--grep-invert "full flow" --shard=10/16' }
-          - { shard: 11, args: '--grep-invert "full flow" --shard=11/16' }
-          - { shard: 12, args: '--grep-invert "full flow" --shard=12/16' }
-          - { shard: 13, args: '--grep-invert "full flow" --shard=13/16' }
-          - { shard: 14, args: '--grep-invert "full flow" --shard=14/16' }
-          - { shard: 15, args: '--grep-invert "full flow" --shard=15/16' }
-          - { shard: 16, args: '--grep-invert "full flow" --shard=16/16' }
+          - { shard: 1, args: '--grep-invert "full flow" --shard=1/12' }
+          - { shard: 2, args: '--grep-invert "full flow" --shard=2/12' }
+          - { shard: 3, args: '--grep-invert "full flow" --shard=3/12' }
+          - { shard: 4, args: '--grep-invert "full flow" --shard=4/12' }
+          - { shard: 5, args: '--grep-invert "full flow" --shard=5/12' }
+          - { shard: 6, args: '--grep-invert "full flow" --shard=6/12' }
+          - { shard: 7, args: '--grep-invert "full flow" --shard=7/12' }
+          - { shard: 8, args: '--grep-invert "full flow" --shard=8/12' }
+          - { shard: 9, args: '--grep-invert "full flow" --shard=9/12' }
+          - { shard: 10, args: '--grep-invert "full flow" --shard=10/12' }
+          - { shard: 11, args: '--grep-invert "full flow" --shard=11/12' }
+          - { shard: 12, args: '--grep-invert "full flow" --shard=12/12' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
