@@ -82,6 +82,8 @@ export interface PersonSegmenter {
   segmentStill?(source: ImageBitmap | HTMLCanvasElement, region?: CropRect): Promise<PersonMask | null>
   /** Start loading what segmentStill needs, so the first shot does not wait for a download. `frame` is the camera frame size. */
   prepareStill?(frame: Size): void
+  /** Stop preview inference until the returned function is called (a shot is being taken). Stacks. */
+  pause?(): () => void
   close(): void
 }
 

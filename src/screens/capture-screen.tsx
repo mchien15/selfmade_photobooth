@@ -15,6 +15,7 @@ import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
 import { maskMatchesFrame, prefetchSegmentation } from '../segmentation/longpipe-models'
+import { hasPerson } from '../segmentation/mask-cleanup'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { CornerDecor } from '../season/corner-decor'
 import { ShutterSparkle } from '../season/shutter-sparkle'
@@ -39,6 +40,9 @@ const FLASH_LIGHT = '#fff6ee'
 const PREVIEW_WIDTH = 720
 /** Longest wait for the best-quality mask of a still. */
 const STILL_MASK_WAIT_MS = 2500
+/** Longest wait for the segmenter itself to load when a photo comes in before it is ready. */
+const SEGMENTER_WAIT_MS = 10_000
+const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms))
 const COUNTDOWNS = [3, 5, 10] as const
 const TABS = [
   { id: 'frame', label: 'Khung', title: 'Chọn khung', unit: 'khung' },
@@ -289,17 +293,21 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   /** The still's own mask: the segmenter's best-quality path when it has one. */
   async function stillMask(image: ImageBitmap): Promise<PersonMask | null> {
-    const segmenter = segmenterRef.current
-    if (!segmenter) return null
-    if (!segmenter.segmentStill) return segmenter.segment(image, performance.now())
+    // The segmenter may still be loading (a camera-less visitor uploads right after picking a backdrop): wait for it, within reason.
+    const segmenter = segmenterRef.current ?? (await Promise.race([createPersonSegmenter().catch(() => null), after(SEGMENTER_WAIT_MS)]))
+    if (!segmenter) {
+      setSegmenterFailed(true) // the "Chưa tải được phông ảo" status: the photo keeps its real background
+      return null
+    }
     // A slow or stalled model download must not hold the photo: after 2.5 s use the newest preview mask, if it fits the photo.
-    const late = new Promise<null>((done) => setTimeout(() => done(null), STILL_MASK_WAIT_MS))
-    const mask = await Promise.race([segmenter.segmentStill(image), late])
+    const best = segmenter.segmentStill ? await Promise.race([segmenter.segmentStill(image), after(STILL_MASK_WAIT_MS)]) : segmenter.segment(image, performance.now())
     const preview = maskRef.current
-    return mask ?? (preview && maskMatchesFrame(preview, image) ? preview : null)
+    const mask = best ?? (preview && maskMatchesFrame(preview, image) ? preview : null)
+    return mask && hasPerson(mask) ? mask : null // nobody found: keep the real photo rather than a bare backdrop
   }
 
   async function takeShot() {
+    const resumePreview = segmenterRef.current?.pause?.() // no preview inference during the flash wait, the grab and the still's own mask
     try {
       const video = videoRef.current!
       // The saved photo is the zoom region itself, so every later crop (strip, review, export) starts from what the preview showed.
@@ -336,6 +344,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask, particles: particles.snapshot(), slotAspect: aspect },
       })
     } finally {
+      resumePreview?.()
       setTaking(false)
     }
   }

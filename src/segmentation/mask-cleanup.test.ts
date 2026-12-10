@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanMask, smoothAlpha } from './mask-cleanup'
+import { cleanMask, hasPerson, smoothAlpha } from './mask-cleanup'
 
 const W = 40
 const H = 40
@@ -47,4 +47,13 @@ test('smoothing blends still pixels and follows motion', () => {
   const out = smoothAlpha(prev, next)
   expect(out[0]).toBe(110)
   expect(out[1]).toBe(250)
+})
+
+test.each([
+  ['an empty mask', draw([]), false],
+  ['faint noise only', draw([[0, 0, 40, 40, 100]]), false],
+  ['a sliver under 1.5 percent', draw([[0, 0, 4, 5]]), false], // 20 of 1600 px = 1.25%
+  ['a person over 1.5 percent', draw([[10, 5, 20, 30]]), true],
+])('hasPerson: %s', (_name, data, expected) => {
+  expect(hasPerson({ data, width: W, height: H })).toBe(expected)
 })

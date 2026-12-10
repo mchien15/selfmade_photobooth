@@ -1,4 +1,5 @@
 import { fastCountdown } from './fast-countdown'
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
@@ -224,6 +225,29 @@ test.describe('virtual backdrop and camera gaps', () => {
     await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
     // Without the 2.5 s wait the photo would hold for the 30 s model download timeout. CI runners are slow, so the bound here is loose.
     await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 15_000 })
+  })
+
+  test('uploaded photos get the chosen backdrop when the camera is blocked', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+      const w = window as unknown as { __runs: number }
+      w.__runs = 0
+      const post = Worker.prototype.postMessage as (this: Worker, ...a: unknown[]) => void
+      Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) {
+        if ((a[0] as { type?: string } | null)?.type === 'run') w.__runs++
+        return post.apply(this, a)
+      } as typeof Worker.prototype.postMessage
+    })
+    await page.goto('/?season=none')
+    await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+    await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
+    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio').nth(1).check({ force: true })
+    // Straight away, before the cutout model has loaded: the photos must wait for it, not skip it.
+    const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buffer: readFileSync(`src/season/assets/teddy-${(i % 3) + 1}.webp`) })
+    await page.locator('input[type=file]').setInputFiles([0, 1, 2, 3].map(photo))
+    await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible({ timeout: 30_000 })
+    expect(await page.evaluate(() => (window as unknown as { __runs: number }).__runs)).toBeGreaterThanOrEqual(4)
   })
 
   test('says so when the camera has no picture', async ({ page }) => {
