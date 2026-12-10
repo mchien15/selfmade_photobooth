@@ -2,6 +2,7 @@ import type { CropRect, PersonMask, Size } from '../contracts'
 import { createFailureMemory, pickModel, type ModelChoice } from './longpipe-models'
 import { smoothAlpha } from './mask-cleanup'
 import type { LoadedPersonSegmenter, SegmenterVariant } from './person-segmenter'
+import { createRunGate } from './run-gate'
 import type { WorkerReply, WorkerRequest } from './longpipe-worker'
 
 type Source = HTMLVideoElement | ImageBitmap | HTMLCanvasElement
@@ -65,6 +66,7 @@ export async function createLongpipeSegmenter(variant: SegmenterVariant, onClose
   let running = false
   let latest: PersonMask | null = null
   let latestModel = ''
+  const gate = createRunGate()
 
   const sourceSize = (source: Source): Size =>
     source instanceof HTMLVideoElement ? { width: source.videoWidth, height: source.videoHeight } : { width: source.width, height: source.height }
@@ -99,7 +101,7 @@ export async function createLongpipeSegmenter(variant: SegmenterVariant, onClose
       if (latestModel !== model.name) latest = null // made for the other orientation: do not draw it
       if (!running) {
         if (!loaded.has(model.name)) void loadModel(model).catch(fail)
-        else {
+        else if (gate.tryStart()) {
           running = true
           infer(source, frame, model)
             .then((mask) => {
@@ -117,14 +119,18 @@ export async function createLongpipeSegmenter(variant: SegmenterVariant, onClose
       const frame = regionOf(source, region)
       if (closed || !(frame.width >= 1 && frame.height >= 1)) return null
       const model = pickModel(frame, { still: true })
+      const resume = gate.pause() // the still gets the worker to itself
       try {
         await loadModel(model)
         return await infer(source, frame, model)
       } catch (error) {
         fail(error)
         return null
+      } finally {
+        resume()
       }
     },
+    pause: () => gate.pause(),
     prepareStill(frame) {
       if (!closed) void loadModel(pickModel(frame, { still: true })).catch(fail)
     },

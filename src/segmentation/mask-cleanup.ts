@@ -72,3 +72,13 @@ export function cleanMask(alpha: Uint8Array, w: number, h: number): Uint8Array {
 export function smoothAlpha(prev: Uint8Array, next: Uint8Array): Uint8Array {
   return next.map((v, i) => (Math.abs(v - prev[i]) > MOTION ? v : (v + prev[i] + 1) >> 1))
 }
+
+/** Under this share of the area above alpha 0.5, the mask found nobody. */
+const MIN_PERSON_AREA = 0.015
+
+/** Whether a mask holds a person. A backdrop over an empty mask would leave only the backdrop in the photo. */
+export function hasPerson(mask: { data: Uint8Array; width: number; height: number }): boolean {
+  let count = 0
+  for (const v of mask.data) if (v >= THRESHOLD) count++
+  return count >= mask.width * mask.height * MIN_PERSON_AREA
+}
