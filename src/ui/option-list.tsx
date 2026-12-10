@@ -1,18 +1,20 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 export interface Option {
   id: string
   label: string
   /** Read by screen readers after the label ("3 lần chụp"). */
   hint?: string
-  /** Short mark in the card corner, e.g. the shot count. */
-  badge?: string
+  /** Small muted line under the name, e.g. "3 tấm". */
+  meta?: string
   /** Painted picture of the option, drawn when the card nears the screen. Without it the option is a text pill. */
   thumb?: () => Promise<string>
+  /** Width / height of the picture when it is a whole print (a frame): shown uncropped on the stage. Without it the picture fills the stage. */
+  printAspect?: number
 }
 
 /** Fetches the picture only when the card is close to the visible area. */
-function LazyThumb({ load, badge }: { load: () => Promise<string>; badge?: string }) {
+function LazyThumb({ load, printAspect }: { load: () => Promise<string>; printAspect?: number }) {
   const box = useRef<HTMLSpanElement>(null)
   const latest = useRef(load)
   latest.current = load
@@ -36,10 +38,24 @@ function LazyThumb({ load, badge }: { load: () => Promise<string>; badge?: strin
       watcher.disconnect()
     }
   }, [])
+  // The stage is a tinted well, concentric with the card (card 20px - padding 8px). A print is sized by explicit math
+  // (78% of the stage, scaled down by its aspect against the stage's), never by max-height on a grid child: Safari and Chrome differ there.
   return (
-    <span ref={box} className="relative grid aspect-[4/5] lg:aspect-square place-items-center overflow-hidden rounded-xl bg-bg">
-      {src && <img src={src} alt="" className="max-h-full max-w-full object-contain" />}
-      {badge && <span className="absolute bottom-1.5 right-1.5 rounded-full bg-surface px-2 text-xs font-semibold tabular-nums">{badge}</span>}
+    <span
+      ref={box}
+      style={printAspect ? ({ '--print': printAspect } as CSSProperties) : undefined}
+      className="relative block aspect-[4/5] [--stage:0.8] lg:aspect-square lg:[--stage:1] overflow-hidden rounded-[10px] bg-[color-mix(in_oklab,var(--color-surface),var(--color-kraft)_12%)] shadow-[inset_0_1px_3px_rgb(110_70_30/0.12)]"
+    >
+      {src &&
+        (printAspect ? (
+          <img
+            src={src}
+            alt=""
+            className="absolute left-1/2 top-1/2 w-[calc(78%*min(1,var(--print)/var(--stage)))] -translate-x-1/2 -translate-y-1/2 rounded-[2px] shadow-[0_1px_2px_rgb(0_0_0/0.18),0_6px_14px_-4px_rgb(0_0_0/0.28)]"
+          />
+        ) : (
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ))}
     </span>
   )
 }
@@ -61,10 +77,13 @@ export function OptionList({ options, value, onChange, label, className = 'flex 
           />
         )
         return o.thumb ? (
-          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 rounded-[20px] bg-surface p-2 ring-1 ring-line has-checked:bg-rose has-checked:ring-[1.5px] has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
+          <label key={o.id} className="relative flex cursor-pointer flex-col gap-2 group rounded-[20px] bg-surface p-2.5 shadow-[0_1px_3px_rgb(0_0_0/0.07)] has-checked:bg-rose has-checked:shadow-none has-checked:ring-[1.5px] has-checked:ring-rose-ring has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
             {input}
-            <LazyThumb load={o.thumb} badge={o.badge} />
-            <span className="line-clamp-2 px-1 pb-0.5 text-sm font-medium leading-tight">{o.label}</span>
+            <LazyThumb load={o.thumb} printAspect={o.printAspect} />
+            <span className="px-1 pb-0.5 leading-tight">
+              <span className="line-clamp-2 text-sm text-muted group-has-checked:font-medium group-has-checked:text-text">{o.label}</span>
+              {o.meta && <span className="mt-0.5 block text-xs text-muted">{o.meta}</span>}
+            </span>
           </label>
         ) : (
           <label key={o.id} className="relative cursor-pointer rounded-full border border-line bg-surface px-4 py-2 text-sm has-checked:border-rose-ring has-checked:bg-rose has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-text">
