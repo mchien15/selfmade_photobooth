@@ -91,10 +91,19 @@ export function App() {
   const latest = useRef({ session, view })
   latest.current = { session, view }
   const reloadDepth = useRef<number>(history.state?.i ?? 0) // state outlives a reload, the session does not
+  const settling = useRef(false) // popstates of our own rewind are not user navigation
+  // Go back `n` entries, then rewrite the entry we land on.
+  const rewind = (n: number, state: { view: View; i: number } | null) => {
+    settling.current = true
+    addEventListener('popstate', () => {
+      history.replaceState(state, '')
+      settling.current = false
+    }, { once: true })
+    history.go(-n)
+  }
   useEffect(() => {
     if (reloadDepth.current > 0) {
-      addEventListener('popstate', () => history.replaceState({ view: 'start', i: 0 }, ''), { once: true })
-      history.go(-reloadDepth.current)
+      rewind(reloadDepth.current, startStep() === 'start' ? { view: 'start', i: 0 } : null) // the in-app browser has no start screen
       reloadDepth.current = 0
       return
     }
@@ -102,14 +111,13 @@ export function App() {
     if (!view || at?.view === view) return // arrived by popstate: the entry already exists
     if (!at?.view) history.replaceState({ view, i: 0 }, '')
     else if (RANK[view] > RANK[at.view]) history.pushState({ view, i: at.i + 1 }, '')
-    else {
-      const back = Math.min(RANK[at.view] - RANK[view], at.i) // the in-app path starts at review: never leave the page
-      if (back > 0) history.go(-back)
-      else history.replaceState({ view, i: at.i }, '')
-    }
+    else if (RANK[at.view] - RANK[view] <= at.i) history.go(RANK[view] - RANK[at.view])
+    else if (at.i === 0) history.replaceState({ view, i: 0 }, '')
+    else rewind(at.i, { view, i: 0 }) // the in-app path starts mid-flow: reuse its first entry, never leave the page
   }, [view])
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
+      if (settling.current) return
       const to = e.state?.view as View | undefined
       const { session: s, view: now } = latest.current
       if (!to || !now) return

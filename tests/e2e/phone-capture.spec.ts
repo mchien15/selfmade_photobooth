@@ -269,3 +269,33 @@ test.describe('history stays in step with the screens', () => {
     await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
   })
 })
+
+test.describe('history inside an in-app browser', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Zalo' })
+  test.skip(({ isMobile }) => !isMobile, 'phone only')
+  const historyState = (page: Page) => page.evaluate(() => history.state)
+
+  async function toResult(page: Page) {
+    await page.goto('/?season=none')
+    await page.locator('input[type=file]').first().setInputFiles(await fourPhotos(page))
+    await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+    await expect(page.getByRole('button', { name: /Chụp lại từ đầu/ })).toBeVisible()
+  }
+
+  test('new set then a partial upload stays on the page', async ({ page }) => {
+    await toResult(page)
+    await page.getByRole('button', { name: /Chụp lại từ đầu/ }).click()
+    await page.locator('input[type=file]').first().setInputFiles((await fourPhotos(page)).slice(0, 1))
+    await page.waitForTimeout(1000)
+    expect(page.url()).toContain('localhost')
+    await expect.poll(() => historyState(page)).toEqual({ view: 'capture', i: 0 })
+  })
+
+  test('reload keeps the in-app screen and writes no start entry', async ({ page }) => {
+    await toResult(page)
+    await page.reload()
+    await expect(page.locator('input[type=file]').first()).toBeAttached()
+    await expect(page.getByRole('button', { name: 'Bắt đầu chụp' })).toHaveCount(0)
+    await expect.poll(() => historyState(page)).toBeNull()
+  })
+})
