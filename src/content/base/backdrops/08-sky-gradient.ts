@@ -3,7 +3,7 @@ import { paintBlotches, paintSoft } from '../paint-utils'
 
 const backdrop: BackdropDef = {
   id: 'sky-gradient',
-  name: 'Gradient trời xanh tím',
+  name: 'Trời xanh tím',
   suggestedPresetId: 'clear',
   paint(ctx, size) {
     paintSoft(ctx, size, (ctx, size) => {

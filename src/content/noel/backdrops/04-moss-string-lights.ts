@@ -4,7 +4,7 @@ import { vignette } from '../paint-helpers'
 
 const backdrop: BackdropDef = {
   id: 'moss-string-lights',
-  name: 'Rêu dây đèn',
+  name: 'Xanh rêu dây đèn',
   suggestedPresetId: 'warm-film',
   paint(ctx, { width, height }) {
     ctx.fillStyle = '#2F4A33'

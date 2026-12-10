@@ -43,7 +43,7 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
 
   // 4 kept + 1 retaken photo.
-  const button = page.getByRole('button', { name: 'Tải 5 ảnh lẻ' })
+  const button = page.getByRole('button', { name: 'Tải riêng 5 tấm' })
   await expect(button).toBeEnabled({ timeout: 15000 })
   const download = page.waitForEvent('download')
   await button.click()
@@ -58,12 +58,12 @@ test('new set empties the discarded list', async ({ page }) => {
   await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
-  await page.getByRole('button', { name: 'Chụp lại ô 1' }).click()
+  await page.getByRole('button', { name: 'Chụp lại tấm 1' }).click()
   await page.locator('input[type=file]').setInputFiles(await photos(page, 1)) // replaces slot 1: 1 discarded
   await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
-  await expect(page.getByRole('button', { name: 'Tải 5 ảnh lẻ' })).toBeEnabled({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Chụp bộ mới' }).click()
+  await expect(page.getByRole('button', { name: 'Tải riêng 5 tấm' })).toBeEnabled({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Chụp lại từ đầu' }).click()
   await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
   await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
-  await expect(page.getByRole('button', { name: 'Tải 4 ảnh lẻ' })).toBeEnabled({ timeout: 15000 })
+  await expect(page.getByRole('button', { name: 'Tải riêng 4 tấm' })).toBeEnabled({ timeout: 15000 })
 })

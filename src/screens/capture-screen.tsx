@@ -366,7 +366,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <div className={`-m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
               <label className="pill">
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
-                Lật gương
+                Lật ảnh
               </label>
               <label className="pill">
                 <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="input-cover" />
@@ -418,7 +418,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   }}
                 />
                 {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
-                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông, đang chọn Không đổi phông.</p>}
+                {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông ảo, đang dùng nền thật.</p>}
               </>
             )}
             {tab === 'color' && (

@@ -65,7 +65,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             {sheet.status === 'error' && (
               <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
                 <div>
-                  <p>Không in được ảnh, thử lại</p>
+                  <p>Chưa tạo được ảnh, bấm để thử lại</p>
                   <button type="button" onClick={retry} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
                 </div>
               </div>
@@ -129,8 +129,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           </section>
           <StickerTray stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
           <section className="flex flex-col gap-1">
-            <h2 className="section-label">Chụp lại một ô</h2>
-            <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>
+            <h2 className="section-label">Chụp lại một tấm</h2>
+            <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại tấm đó, các tấm khác giữ nguyên.</p>
             <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
         </div>
@@ -138,7 +138,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="min-h-11 rounded-full bg-accent px-8 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
             Xong, lưu ảnh
           </button>
-          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onRestart} className="link-button">Chụp lại từ đầu <span aria-hidden="true">→</span></button>
         </div>
       </aside>
       </div>

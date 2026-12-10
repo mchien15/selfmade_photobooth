@@ -30,7 +30,7 @@ export function ShotStrip({ frame, shots, activeIndex, onSelect }: { frame: Fram
             <button
               type="button"
               data-filled={shot ? 'true' : 'false'}
-              aria-label={shot ? `Chụp lại ô ${i + 1}` : `Ô ${i + 1}`}
+              aria-label={shot ? `Chụp lại tấm ${i + 1}` : `Tấm ${i + 1}`}
               aria-current={i === activeIndex}
               onClick={() => onSelect(i)}
               style={{ aspectRatio: aspect }}

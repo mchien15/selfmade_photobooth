@@ -45,7 +45,7 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   const filled = page.locator('[data-filled="true"]')
-  // Exact name: filled strip slots are named "Chụp lại ô N". An empty countdown text is not "ready" (count 0 is still busy); an enabled shutter is.
+  // Exact name: filled strip slots are named "Chụp lại tấm N". An empty countdown text is not "ready" (count 0 is still busy); an enabled shutter is.
   const shutter = page.getByRole('button', { name: /^Chụp( Space)?$/ })
   const pressWhenReady = async (key: string) => {
     await expect(shutter).toBeEnabled()
@@ -92,7 +92,7 @@ test('Space shoots after a picker, pill or toggle has focus', async ({ page }, i
   await expect(countdown).toContainText('3')
   await page.keyboard.press('Escape')
   await expect(countdown).toHaveText('')
-  const mirror = page.getByRole('checkbox', { name: 'Lật gương' })
+  const mirror = page.getByRole('checkbox', { name: 'Lật ảnh' })
   const before = await mirror.isChecked()
   await mirror.click()
   await page.keyboard.press('Space')

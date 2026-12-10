@@ -48,8 +48,8 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   const theme = currentTheme()
   const links = (
     <>
-      <button type="button" onClick={onBack} className="link-button -ml-1">Quay lại chỉnh <span aria-hidden="true">→</span></button>
-      <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
+      <button type="button" onClick={onBack} className="link-button -ml-1"><span aria-hidden="true">←</span> Chỉnh lại ảnh</button>
+      <button type="button" onClick={onRestart} className="link-button">Chụp lại từ đầu <span aria-hidden="true">→</span></button>
     </>
   )
   const saveActions = (
@@ -66,7 +66,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
       {sheet.status === 'error' && (
         <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center text-text">
           <div>
-            <p>Không in được ảnh, thử lại</p>
+            <p>Chưa tạo được ảnh, bấm để thử lại</p>
             <button type="button" onClick={retry} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
           </div>
         </div>

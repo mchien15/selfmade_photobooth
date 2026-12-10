@@ -47,7 +47,7 @@ export function StripProgress({ frame, shots, settings, backdrop, date, activeIn
               <button
                 type="button"
                 data-filled={shots[shotIndex] ? 'true' : 'false'}
-                aria-label={shots[shotIndex] ? `Chụp lại ô ${shotIndex + 1}` : `Ô ${shotIndex + 1}`}
+                aria-label={shots[shotIndex] ? `Chụp lại tấm ${shotIndex + 1}` : `Tấm ${shotIndex + 1}`}
                 aria-current={shotIndex === activeIndex}
                 onClick={() => onSelect(shotIndex)}
                 style={box}
