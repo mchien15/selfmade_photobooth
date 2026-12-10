@@ -250,6 +250,42 @@ test.describe('virtual backdrop and camera gaps', () => {
     expect(await page.evaluate(() => (window as unknown as { __runs: number }).__runs)).toBeGreaterThanOrEqual(4)
   })
 
+  // delay 6 s: the medium model is slow but within the upload budget. delay 25 s: it is not, so the small model cuts the photo out.
+  for (const [delay, model] of [[6_000, 'medium'], [25_000, 'small']] as const) {
+    test(`uploaded photo is cut out by the ${model} model when the medium download takes ${delay / 1000} s`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+      test.setTimeout(60_000)
+      await page.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+        const w = window as unknown as { __models: string[] }
+        w.__models = []
+        const post = Worker.prototype.postMessage as (this: Worker, ...a: unknown[]) => void
+        Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) {
+          const m = a[0] as { type?: string; name?: string } | null
+          if (m?.type === 'run') w.__models.push(m.name!)
+          return post.apply(this, a)
+        } as typeof Worker.prototype.postMessage
+      })
+      await page.route('**/models/longpipe/medium-*.onnx', async (route) => {
+        await new Promise((done) => setTimeout(done, delay))
+        await route.continue().catch(() => undefined)
+      })
+      await page.goto('/?season=none')
+      await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+      await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
+      await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio').nth(1).check({ force: true })
+      const photo = readFileSync('src/season/assets/teddy-1.webp')
+      await page.locator('input[type=file]').setInputFiles({ name: 't.webp', mimeType: 'image/webp', buffer: photo })
+      const separating = page.getByRole('status').filter({ hasText: 'Đang tách nền' })
+      await expect(separating).toBeVisible()
+      await expect(separating).toBeHidden({ timeout: 45_000 })
+      const models = await page.evaluate(() => (window as unknown as { __models: string[] }).__models)
+      expect(models.some((m) => m.startsWith(model))).toBe(true)
+      if (model === 'small') expect(models.some((m) => m.startsWith('medium'))).toBe(false)
+      await expect(page.getByText('Chưa tải được phông ảo')).toHaveCount(0)
+    })
+  }
+
   test('says so when the camera has no picture', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { get: () => 0 }))
     await openCapture(page)

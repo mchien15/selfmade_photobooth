@@ -15,6 +15,7 @@ import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
 import { maskMatchesFrame, prefetchSegmentation } from '../segmentation/longpipe-models'
+import { stillMask } from '../segmentation/still-mask'
 import { hasPerson } from '../segmentation/mask-cleanup'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { CornerDecor } from '../season/corner-decor'
@@ -40,6 +41,7 @@ const FLASH_LIGHT = '#fff6ee'
 const PREVIEW_WIDTH = 720
 /** Longest wait for the best-quality mask of a still. */
 const STILL_MASK_WAIT_MS = 2500
+const UPLOAD_MASK_WAIT_MS = 12_000
 /** Longest wait for the segmenter itself to load when a photo comes in before it is ready. */
 const SEGMENTER_WAIT_MS = 10_000
 const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms))
@@ -100,6 +102,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
   const [segmenter, setSegmenter] = useState<PersonSegmenter | null>(null)
   const [segmenterFailed, setSegmenterFailed] = useState(false)
+  const [separating, setSeparating] = useState(false) // uploaded photos are being cut out
   const [smoothingDeferred, setSmoothingDeferred] = useState(false)
   const [tab, setTab] = useState<TabId>('frame')
   const [date] = useState(() => new Date())
@@ -291,18 +294,16 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     })
   }, [pipeline, particles, size])
 
-  /** The still's own mask: the segmenter's best-quality path when it has one. */
-  async function stillMask(image: ImageBitmap): Promise<PersonMask | null> {
+  /** The still's own mask. A camera shot waits briefly; an upload has no shutter to protect, so it waits for the big model's first download. */
+  async function stillMaskOf(image: ImageBitmap, budgetMs: number): Promise<PersonMask | null> {
     // The segmenter may still be loading (a camera-less visitor uploads right after picking a backdrop): wait for it, within reason.
     const segmenter = segmenterRef.current ?? (await Promise.race([createPersonSegmenter().catch(() => null), after(SEGMENTER_WAIT_MS)]))
     if (!segmenter) {
       setSegmenterFailed(true) // the "Chưa tải được phông ảo" status: the photo keeps its real background
       return null
     }
-    // A slow or stalled model download must not hold the photo: after 2.5 s use the newest preview mask, if it fits the photo.
-    const best = segmenter.segmentStill ? await Promise.race([segmenter.segmentStill(image), after(STILL_MASK_WAIT_MS)]) : segmenter.segment(image, performance.now())
-    const preview = maskRef.current
-    const mask = best ?? (preview && maskMatchesFrame(preview, image) ? preview : null)
+    const mask = await stillMask(segmenter, image, { budgetMs, preview: maskRef.current })
+    if (!mask) setSegmenterFailed(true)
     return mask && hasPerson(mask) ? mask : null // nobody found: keep the real photo rather than a bare backdrop
   }
 
@@ -338,7 +339,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       if (!image) return
       setFlashKey((k) => k + 1)
       // Segment the still itself: the last preview mask can be a few frames old.
-      const mask = hasBackdrop ? await stillMask(image) : null
+      const mask = hasBackdrop ? await stillMaskOf(image, STILL_MASK_WAIT_MS) : null
       dispatch({
         type: 'capture',
         shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask, particles: particles.snapshot(), slotAspect: aspect },
@@ -413,14 +414,16 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
     const slots = freeSlots(session)
+    setSeparating(hasBackdrop)
     const shotsFromPhotos: CapturedShot[] = await Promise.all(photos.slice(0, free).map(async (image, i) => ({
       shotIndex: i,
       slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
-      mask: hasBackdrop ? await stillMask(image) : null,
+      mask: hasBackdrop ? await stillMaskOf(image, UPLOAD_MASK_WAIT_MS) : null,
       particles: particles.snapshot(),
     })))
+    setSeparating(false)
     dispatch({ type: 'add-photos', shots: shotsFromPhotos })
   }
 
@@ -571,6 +574,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   }}
                 />
                 {hasBackdrop && !segmenter && <p role="status" className="text-sm text-muted">Đang chuẩn bị phông...</p>}
+                {separating && <p role="status" className="text-sm text-muted">Đang tách nền…</p>}
                 {segmenterFailed && <p role="status" className="text-sm text-muted">Chưa tải được phông ảo, đang dùng nền thật.</p>}
               </>
             )}
