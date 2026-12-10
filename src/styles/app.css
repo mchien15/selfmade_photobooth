@@ -116,13 +116,6 @@ body {
     background: var(--color-surface);
     box-shadow: 0 -6px 16px -4px rgb(59 42 38 / 0.14);
   }
-  /* Translucent over the scrolling cards where blur works; the opaque colour above stays elsewhere. */
-  @supports (backdrop-filter: blur(1px)) {
-    .dock {
-      background: color-mix(in oklab, var(--color-surface) 82%, transparent);
-      backdrop-filter: blur(14px) saturate(1.2);
-    }
-  }
   .chip-row {
     padding-inline-end: 1.5rem;
     scroll-padding-inline-end: 1.5rem;

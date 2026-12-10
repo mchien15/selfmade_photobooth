@@ -63,7 +63,7 @@ test.describe('phone shutter', () => {
       const s = getComputedStyle(e)
       return { bg: s.backgroundColor, border: s.borderTopWidth, position: s.position }
     })
-    expect(css.bg).not.toBe('rgba(0, 0, 0, 0)')
+    expect(css.bg).toMatch(/^rgb\(/) // opaque: rgba() would mean see-through
     expect(css.border).toBe('1px')
     const shutter = (await page.getByRole('button', { name: /^Chụp$/ }).boundingBox())!
     const flip = (await dock.getByRole('button', { name: 'Lật ảnh' }).boundingBox())!

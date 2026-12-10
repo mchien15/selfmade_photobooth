@@ -58,9 +58,11 @@ test.describe('phone dock', () => {
       if (screen === 'capture') await openCapture(page)
       else await openReview(page)
       const dock = page.locator('.dock')
-      const layer = await dock.evaluate((e) => { const s = getComputedStyle(e); return { shadow: s.boxShadow, border: s.borderTopWidth } })
+      const layer = await dock.evaluate((e) => { const s = getComputedStyle(e); return { shadow: s.boxShadow, border: s.borderTopWidth, bg: s.backgroundColor } })
       expect(layer.shadow !== 'none' || layer.border !== '0px').toBe(true)
       expect(layer.shadow, 'soft shadow above the dock').not.toBe('none')
+      expect(layer.border).toBe('1px')
+      expect(layer.bg, 'opaque').toMatch(/^rgb\(/)
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       const lastCard = page.locator('main label:has(input[type=radio])').last()
       const card = (await lastCard.boundingBox())!
