@@ -115,10 +115,10 @@ export async function createLongpipeSegmenter(variant: SegmenterVariant, onClose
       }
       return latest
     },
-    async segmentStill(source, region) {
+    async segmentStill(source, region, options) {
       const frame = regionOf(source, region)
       if (closed || !(frame.width >= 1 && frame.height >= 1)) return null
-      const model = pickModel(frame, { still: true })
+      const model = pickModel(frame, { still: !options?.fast })
       const resume = gate.pause() // the still gets the worker to itself
       try {
         await loadModel(model)
