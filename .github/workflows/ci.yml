@@ -54,7 +54,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        # The four laptop full-flow tests each keep the main thread about 95% busy for 60 to 70 s on the software-GL runner,
+        # so they get their own jobs and the rest is sharded.
+        include:
+          - { shard: full-flow-1440, args: '--project=laptop-1440 --grep "full flow"' }
+          - { shard: full-flow-1366, args: '--project=laptop-1366 --grep "full flow"' }
+          - { shard: full-flow-iphone, args: '--project=iphone --grep "full flow"' }
+          - { shard: 1, args: '--grep-invert "full flow" --shard=1/10' }
+          - { shard: 2, args: '--grep-invert "full flow" --shard=2/10' }
+          - { shard: 3, args: '--grep-invert "full flow" --shard=3/10' }
+          - { shard: 4, args: '--grep-invert "full flow" --shard=4/10' }
+          - { shard: 5, args: '--grep-invert "full flow" --shard=5/10' }
+          - { shard: 6, args: '--grep-invert "full flow" --shard=6/10' }
+          - { shard: 7, args: '--grep-invert "full flow" --shard=7/10' }
+          - { shard: 8, args: '--grep-invert "full flow" --shard=8/10' }
+          - { shard: 9, args: '--grep-invert "full flow" --shard=9/10' }
+          - { shard: 10, args: '--grep-invert "full flow" --shard=10/10' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -67,7 +82,7 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: pnpm run e2e --shard=${{ matrix.shard }}/12
+      - run: pnpm run e2e ${{ matrix.args }}
         env:
           E2E_PREVIEW: '1'
       - uses: actions/upload-artifact@v7
