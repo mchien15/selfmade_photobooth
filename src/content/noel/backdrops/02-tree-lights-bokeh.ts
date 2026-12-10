@@ -3,7 +3,7 @@ import { verticalGradient } from '../paint-helpers'
 
 const backdrop: BackdropDef = {
   id: 'tree-lights-bokeh',
-  name: 'Đèn cây thông nhoè',
+  name: 'Đèn thông lung linh',
   suggestedPresetId: 'warm-film',
   paint(ctx, size) {
     verticalGradient(ctx, size, [[0, '#2A1712'], [1, '#120A08']])

@@ -19,8 +19,8 @@ async function expectLockupInView(page: Page) {
   }
   inView(await page.locator('.scene-hero').boundingBox(), 'lockup')
   inView(await page.locator('.scene-actions [data-primary="true"]').boundingBox(), 'primary action')
-  inView(await page.getByRole('button', { name: /Chụp bộ mới/ }).boundingBox(), 'new set link')
-  inView(await page.getByRole('button', { name: /Quay lại chỉnh/ }).boundingBox(), 'back link')
+  inView(await page.getByRole('button', { name: /Chụp lại từ đầu/ }).boundingBox(), 'new set link')
+  inView(await page.getByRole('button', { name: /Chỉnh lại ảnh/ }).boundingBox(), 'back link')
 }
 /** On result the decor is `.deco` (scene), never over a button or a link. */
 async function expectDecorClearOfActions(page: Page) {

@@ -56,7 +56,7 @@ export const colorPresets: ColorPreset[] = [
     temperature: -3, vibrance: 5,
   },
   {
-    ...flat, id: 'classic-bw', name: 'Đen trắng cổ', defaultSmoothing: 15,
+    ...flat, id: 'classic-bw', name: 'Đen trắng cổ điển', defaultSmoothing: 15,
     curve: [[0, 0], [40, 22], [128, 128], [210, 232], [255, 255]],
     mono: true, grain: 0.025, vignette: 0.12,
   },

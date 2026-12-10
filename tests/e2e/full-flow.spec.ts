@@ -44,7 +44,7 @@ for (const season of ['noel', 'none']) {
     await page.getByRole('radio', { name: 'Khung', exact: true }).check({ force: true })
     await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: /Santa's List/ }).check({ force: true })
     await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
-    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio', { name: /Tartan đỏ rượu rêu/ }).check({ force: true })
+    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio', { name: /Caro đỏ rượu/ }).check({ force: true })
 
     if (isMobile) await page.locator('input[type=file]').setInputFiles(await photos(page, shotCount)) // the fake camera does not play on the iPhone project
     else await shootAll(page)

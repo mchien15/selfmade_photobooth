@@ -3,7 +3,7 @@ import { fillRadial, paintSoft } from '../paint-utils'
 
 const backdrop: BackdropDef = {
   id: 'spotlight',
-  name: 'Spotlight cổ điển',
+  name: 'Đèn sân khấu cổ điển',
   suggestedPresetId: 'warm-film',
   paint(ctx, size) {
     paintSoft(ctx, size, (ctx, size) => {

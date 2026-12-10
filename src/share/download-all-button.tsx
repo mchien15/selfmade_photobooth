@@ -57,7 +57,7 @@ export function DownloadAllButton({ kept, discarded, frame, settings, backdrop, 
       }
       className="tag-button"
     >
-      Tải {count} ảnh lẻ
+      Tải riêng {count} tấm
     </button>
   )
 }
