@@ -24,12 +24,26 @@ uniform sampler2D uBackdrop;
 uniform vec4 uCrop;   // x, y, w, h as 0-1 of the source frame
 uniform bool uMirror;
 uniform bool uBlend;
+uniform vec2 uMaskTexel;  // 1 / mask size
+// Joint bilateral upsample: the 3x3 mask taps count more where the photo's luma matches the center pixel, so the cutout edge follows the photo edge, not the mask blocks.
+float cutout(vec2 s) {
+  float lc = dot(texture(uSource, s).rgb, vec3(0.299, 0.587, 0.114));
+  float sum = 0.0, weights = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 q = s + vec2(float(x), float(y)) * uMaskTexel;
+    float d = dot(texture(uSource, q).rgb, vec3(0.299, 0.587, 0.114)) - lc;
+    float w = exp(-d * d * 50.0);
+    sum += texture(uMask, q).r * w;
+    weights += w;
+  }
+  return sum / weights;
+}
 void main() {
   vec2 t = vec2(uMirror ? 1.0 - vUv.x : vUv.x, 1.0 - vUv.y);
   vec2 s = uCrop.xy + t * uCrop.zw;
   vec3 person = texture(uSource, s).rgb;
   if (!uBlend) { outColor = vec4(person, 1.0); return; }
-  float m = smoothstep(0.3, 0.7, texture(uMask, s).r);
+  float m = smoothstep(0.3, 0.7, cutout(s));
   vec3 back = texture(uBackdrop, vec2(vUv.x, 1.0 - vUv.y)).rgb;
   outColor = vec4(mix(back, person, m), m);
 }`
