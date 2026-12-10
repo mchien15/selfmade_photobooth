@@ -18,6 +18,8 @@ function pageHeaders(): Record<string, string> {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5173, strictPort: true },
+  // Found only when a test first imports it, onnxruntime would make Vite reload the test page in the browser project.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
   preview: { headers: process.env.E2E_PREVIEW ? pageHeaders() : {} },
   test: {
     projects: [
