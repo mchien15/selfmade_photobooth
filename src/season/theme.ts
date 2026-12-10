@@ -33,5 +33,5 @@ export function pickTheme(search: string, random = Math.random, saved?: Theme): 
 export const currentTheme = (): Theme | undefined => known(document.documentElement.dataset.theme)
 
 /** The chosen theme (null outside Noel) and the way to change it. */
-export const ThemeContext = createContext<{ theme: Theme | null; setTheme: (t: Theme) => void }>({ theme: null, setTheme: () => {} })
+export const ThemeContext = createContext<{ theme: Theme | null; setTheme: (t: Theme, from?: HTMLElement) => void }>({ theme: null, setTheme: () => {} })
 export const useTheme = () => useContext(ThemeContext)

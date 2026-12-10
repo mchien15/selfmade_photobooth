@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import type { Theme } from './theme'
 
 type Props = { theme: Theme; selected: boolean; size: number }
@@ -9,7 +9,6 @@ const PAL: Record<Theme, { hi: string; base: string; lo: string; thread: string 
   paper: { hi: '#fffbf2', base: '#eee2cc', lo: '#c2ae8d', thread: '#8a2a35' },
   pine: { hi: '#5d8a70', base: '#2f4a3a', lo: '#172a1f', thread: '#f3e7d3' },
 }
-const shadow = 'drop-shadow(0 1.5px 1.5px rgb(0 0 0 / .35))'
 const HOLES = [[-5, -5], [5, -5], [-5, 5], [5, 5]]
 
 /** Sewn button: domed body, raised rim, dished centre, four holes; the chosen one has two parallel stitches. */
@@ -17,7 +16,7 @@ function Button({ theme, selected, size }: Props) {
   const id = useId().replace(/:/g, '')
   const c = PAL[theme]
   return (
-    <svg viewBox="-28 -28 56 56" width={size} height={size} aria-hidden="true" style={{ filter: shadow }}>
+    <svg viewBox="-28 -28 56 56" width={size} height={size} aria-hidden="true" className="swatch-svg">
       <defs>
         <radialGradient id={`${id}b`} cx=".36" cy=".3" r=".85">
           <stop offset="0" stopColor={c.hi} />
@@ -49,13 +48,17 @@ function Button({ theme, selected, size }: Props) {
           <circle cx={x} cy={y} r="2.6" fill={c.lo} />
         </g>
       ))}
-      {selected && (
-        <g strokeLinecap="round" fill="none">
-          <path d="M-5-5H5M-5 5H5" stroke="#000" strokeOpacity=".35" strokeWidth="2.2" transform="translate(.4 .8)" />
-          <path d="M-5-5H5M-5 5H5" stroke={c.thread} strokeWidth="1.8" />
-          <circle r="25.5" stroke="currentColor" strokeWidth="1.5" opacity=".85" />
-        </g>
-      )}
+      {/* Always drawn so a deselected button can fade its thread out; `.on` shows it (see theme-picker.css). Thread ends sink into the hole cores. */}
+      <g className={`stitches${selected ? ' on' : ''}`} strokeLinecap="round" fill="none">
+        {[-5, 5].map((y, i) => (
+          <g key={y} style={{ '--i': i } as CSSProperties}>
+            <path className="stitch" pathLength="1" d={`M-5 ${y}H5`} stroke="#000" strokeOpacity=".35" strokeWidth="2.2" transform="translate(.4 .8)" />
+            <path className="stitch" pathLength="1" d={`M-5 ${y}H5`} stroke={c.thread} strokeWidth="1.8" />
+          </g>
+        ))}
+        {HOLES.map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.5" fill={c.lo} />)}
+        {selected && <circle className="ring" r="25.5" stroke="currentColor" strokeWidth="1.5" opacity=".85" />}
+      </g>
     </svg>
   )
 }

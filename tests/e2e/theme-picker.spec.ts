@@ -4,11 +4,14 @@ import { readFileSync } from 'node:fs'
 const NAMES = { gift: 'Đỏ nhung', paper: 'Kem sữa', pine: 'Xanh thông' } as const
 const THEMES = ['gift', 'paper', 'pine'] as const
 const html = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme)
+/** The circular reveal covers the page (and swallows hit tests) while it runs. */
+const settled = (page: Page) => expect.poll(() => page.evaluate(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')))).toBe(true)
 const swatch = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Màu giao diện' }).locator(`label[title="${name}"]`)
 
 test('tapping a swatch re-themes the page and survives reload', async ({ page }) => {
   await page.goto('/?season=noel&theme=gift')
   for (const t of THEMES) {
+    await settled(page)
     const label = swatch(page, NAMES[t])
     // A real tap lands on this swatch, not on decor or another layer.
     const hit = await label.evaluate((el) => {
@@ -115,4 +118,31 @@ test('saved theme is on <html> before the app starts', async ({ page }) => {
   await page.goto('/?season=noel', { waitUntil: 'commit' })
   await page.waitForFunction(() => !!document.documentElement.lastElementChild)
   expect(await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, mounted: !!document.querySelector('#root > *') }))).toEqual({ theme: 'pine', mounted: false })
+})
+
+test.describe('invitation', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough'))
+  const group = (page: Page) => page.getByRole('radiogroup', { name: 'Màu giao diện' })
+
+  test('plays by default on a fresh visit', async ({ page }) => {
+    await page.goto('/?season=noel&theme=gift')
+    await expect(group(page)).toHaveAttribute('data-play', 'true', { timeout: 8000 })
+  })
+
+  test('stops after a tap and stays stopped after reload', async ({ page }) => {
+    await page.goto('/?season=noel&theme=gift')
+    await swatch(page, NAMES.paper).click()
+    expect(await page.evaluate(() => localStorage.getItem('mai-theme-hint-seen'))).toBe('1')
+    await page.mouse.move(0, 0) // the pointer inside the picker would pause it anyway
+    await page.reload()
+    await page.waitForTimeout(3500) // first play would start ~1.2 s after the strip is drawn
+    await expect(group(page)).not.toHaveAttribute('data-play', /.*/)
+  })
+
+  test('does not loop under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/?season=noel&theme=gift')
+    await page.waitForTimeout(3500)
+    await expect(group(page)).not.toHaveAttribute('data-play', /.*/)
+  })
 })
