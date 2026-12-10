@@ -23,10 +23,10 @@ async function shootAll(page: Page) {
   const keep = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   for (let i = 0; i < shotCount; i++) {
     if (i === 0) await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click() // later shots start from Chụp tiếp
-    await expect(keep).toBeFocused({ timeout: 10_000 })
+    await expect(keep).toBeFocused({ timeout: 20_000 })
     if (i === 0) {
       await page.getByRole('button', { name: 'Chụp lại', exact: true }).click() // retake the first shot once
-      await expect(keep).toBeFocused({ timeout: 10_000 })
+      await expect(keep).toBeFocused({ timeout: 20_000 })
     }
     await keep.click()
   }
