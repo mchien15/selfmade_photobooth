@@ -136,6 +136,7 @@
 /* phones: strip centred in the upper half, lockup below */
 @media (max-width: 1023.98px) {
   .scene { --head: 84px; }
+  .scene-brand { flex-wrap: wrap; row-gap: 2px; } /* the colour buttons take their own row under the name, left of the corner art */
   .scene[data-theme='gift'] { --u: calc(41dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 9dvh; --cx: calc(var(--sx) + var(--stw) + 14px); --cy: calc(var(--sy) + 14px); }
   .scene[data-theme='paper'] { --u: calc(30dvh / 437); --cap: calc(100vw - 185 * var(--u) - 24px); --sx: calc(50vw - var(--cw) / 2); --sy: 7dvh; }
   .scene[data-theme='pine'] { --u: calc(38dvh / 437); --cap: 86vw; --mx: 50vw; --sy: 10dvh; --ov: calc(50vw + var(--stw) / 2 - 100vw + min(28vw, 110px)); }

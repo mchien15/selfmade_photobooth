@@ -2,4 +2,4 @@
   Permissions-Policy: camera=(self), microphone=()
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-JOJu3W5XRAK3DQxHNv+wR8ZfNKus3pS8g705Kg+cdGY=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'

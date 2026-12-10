@@ -83,7 +83,7 @@ export function ThemePicker({ compact = false, hint = false, className = '' }: {
             className={`group relative grid cursor-pointer place-items-center rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-4px] has-[:focus-visible]:outline-current ${compact ? '-my-2.5 size-11' : 'h-14 w-[3.75rem]'}`}
           >
             <input type="radio" name="theme" value={t} checked={t === theme} onChange={(e) => choose(t, e.currentTarget.parentElement!)} className="peer sr-only" aria-label={THEME_NAMES[t]} />
-            <span className={`grid place-items-center transition duration-200 ease-out motion-reduce:transition-none peer-checked:scale-110 ${t === theme ? '' : 'opacity-70 group-hover:opacity-100'}`}>
+            <span className={`grid place-items-center transition duration-200 ease-out motion-reduce:transition-none peer-checked:scale-110 ${t === theme ? '' : 'brightness-90 group-hover:brightness-100'}`}>
               <ThemeSwatch theme={t} selected={t === theme} size={compact ? 22 : 44} />
             </span>
           </label>

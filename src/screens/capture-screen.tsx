@@ -26,6 +26,7 @@ import { ShotStrip, Thumb } from '../ui/shot-strip'
 import { SIDE_PANEL, STAGE_GRID, STAGE_PANEL } from '../ui/stage-layout'
 import { StripProgress } from '../ui/strip-progress'
 import { backdropOptions, frameOptions, presetOptions } from '../ui/thumbnails'
+import { useScrollEdges } from '../ui/scroll-edges'
 import { TipCard } from '../ui/tip-card'
 import { useWideScreen } from '../ui/use-wide-screen'
 
@@ -40,9 +41,6 @@ type TabId = (typeof TABS)[number]['id']
 
 // Cards: three columns beside the camera on laptops, one scrolling row on phones.
 const CARDS = 'grid grid-cols-3 gap-2.5 max-lg:flex max-lg:gap-3 max-lg:overflow-x-auto max-lg:p-1.5 max-lg:[&>label]:w-28 max-lg:[&>label]:shrink-0'
-
-// The chip row fades at its right edge until it is scrolled to the end (data-end), so a clipped chip reads as "more to scroll".
-const markScrollEnd = (el: HTMLElement) => el.toggleAttribute('data-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
 
 function useStoredFlag(key: string, initial: boolean): [boolean, (value: boolean) => void] {
   const [value, setValue] = useState(() => {
@@ -109,6 +107,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const streamRef = useRef<MediaStream | null>(null)
   const keepRef = useRef<HTMLButtonElement>(null)
   const chipRow = useRef<HTMLDivElement>(null)
+  const optionsRef = useRef<HTMLDivElement>(null)
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
@@ -123,19 +122,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   live.current = { settings, aspect, particles, hasBackdrop, frozen }
   streamRef.current = camera.stream
 
-  useEffect(() => {
-    const row = chipRow.current!
-    const update = () => markScrollEnd(row)
-    update()
-    const resize = new ResizeObserver(update)
-    resize.observe(row)
-    const mutation = new MutationObserver(update) // chips come and go (camera picker, upload)
-    mutation.observe(row, { childList: true, subtree: true })
-    return () => {
-      resize.disconnect()
-      mutation.disconnect()
-    }
-  }, [])
+  useScrollEdges(chipRow) // the chip row fades at its right edge until scrolled to the end
+  useScrollEdges(optionsRef)
 
   // Camera is asked for only here, after the start screen's button was pressed.
   useEffect(() => {
@@ -401,7 +389,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
             {!wide && frame && <ShotStrip frame={frame} shots={shots} activeIndex={activeShotIndex} onSelect={retake} />}
 
-            <div ref={chipRow} onScroll={(e) => markScrollEnd(e.currentTarget)} className={`chip-row -m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
+            <div ref={chipRow} className={`chip-row -m-1 flex items-center gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center lg:overflow-visible ${hideWhenPending}`}>
               <label className="pill max-lg:hidden">
                 <input type="checkbox" checked={settings.mirror} onChange={(e) => dispatch({ type: 'set-mirror', mirror: e.target.checked })} className="input-cover" />
                 Lật ảnh
@@ -430,7 +418,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </label>
             ))}
           </div>
-          <div className={`flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5 ${hideWhenPending}`}>
+          <div ref={optionsRef} data-scroll-fade className={`scroll-fade flex min-h-0 flex-col gap-3 lg:flex-1 lg:overflow-y-auto lg:p-1.5 ${hideWhenPending}`}>
             {tab === 'frame' && (
               <OptionList
                 label="Khung"
