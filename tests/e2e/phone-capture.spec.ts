@@ -52,7 +52,7 @@ test.describe('phone shutter', () => {
     expect(await topButtonAt(page, x, y)).toBe('Chụp tiếp')
   })
 
-  test('dock is a solid full-width bar with flip on the right', async ({ page }) => {
+  test('dock is a full-width layered bar with flip on the right', async ({ page }) => {
     await openCapture(page)
     const dock = page.getByRole('group', { name: 'Điều khiển máy ảnh' })
     const box = (await dock.boundingBox())!
@@ -63,7 +63,7 @@ test.describe('phone shutter', () => {
       const s = getComputedStyle(e)
       return { bg: s.backgroundColor, border: s.borderTopWidth, position: s.position }
     })
-    expect(css.bg).toMatch(/^rgb\(/)
+    expect(css.bg).not.toBe('rgba(0, 0, 0, 0)')
     expect(css.border).toBe('1px')
     const shutter = (await page.getByRole('button', { name: /^Chụp$/ }).boundingBox())!
     const flip = (await dock.getByRole('button', { name: 'Lật ảnh' }).boundingBox())!

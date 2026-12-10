@@ -83,7 +83,7 @@ export function Scene({ theme, strip, aspect, tail = false, ready = true, fullPi
       )}
       {theme === 'paper' && <Deco src={wreath} className="deco-wreath" />}
       {theme === 'pine' && <Deco src={mistletoe} className="deco-mistletoe" />}
-      <div className="scene-brand"><WaxSeal />mai’s corner{!fullPicker && <ThemePicker compact />}</div>
+      <div className="scene-brand"><WaxSeal />mai’s corner{!fullPicker && <ThemePicker compact className="max-lg:basis-full max-lg:-ml-2.5 max-lg:items-start" />}</div>
       <div className="scene-hero">{children}</div>
       <div aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0">
         {flakes.map((style, i) => <div key={i} className="flake" style={style} />)}

@@ -12,6 +12,7 @@ import { frameOptions, presetOptions } from '../ui/thumbnails'
 import { CornerDecor } from '../season/corner-decor'
 import { currentTheme } from '../season/theme'
 import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
+import { useScrollEdges } from '../ui/scroll-edges'
 import { useSheet } from '../ui/use-sheet'
 
 export const REVIEW_PREVIEW_SIZE = 900
@@ -37,6 +38,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   if (Object.entries(rest).some(([k, v]) => previewSettings.current[k as keyof SessionSettings] !== v)) previewSettings.current = { ...settings, stickers: [] }
   const { sheet, mode, retry } = useSheet({ frame, shots, settings: previewSettings.current, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const optionsRef = useRef<HTMLDivElement>(null)
+  useScrollEdges(optionsRef)
 
   useEffect(() => {
     if (sheet.status !== 'ready') return
@@ -75,7 +78,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
       </section>
 
       <aside className={SIDE_PANEL}>
-        <div className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
+        <div ref={optionsRef} data-scroll-fade className="scroll-fade flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
           <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">

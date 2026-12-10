@@ -85,6 +85,23 @@ body {
   }
 }
 
+/* Laptop: the option area scrolls, so each end that has more fades out (data-start / data-end from useScrollEdges) and the last card can scroll clear of the fade. */
+@media (min-width: 1024px) {
+  .scroll-fade {
+    padding-bottom: 2.5rem;
+    mask-image: linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  }
+  .scroll-fade[data-start] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  }
+  .scroll-fade[data-end] {
+    mask-image: linear-gradient(to bottom, transparent, #000 36px);
+  }
+  .scroll-fade[data-start][data-end] {
+    mask-image: none;
+  }
+}
+
 /* Phone: the shutter row is a solid bar fixed to the bottom; `.dock-space` on the page keeps the last card clear of it. */
 @media (max-width: 1023px) {
   .dock {
@@ -97,6 +114,14 @@ body {
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-line);
     background: var(--color-surface);
+    box-shadow: 0 -6px 16px -4px rgb(59 42 38 / 0.14);
+  }
+  /* Translucent over the scrolling cards where blur works; the opaque colour above stays elsewhere. */
+  @supports (backdrop-filter: blur(1px)) {
+    .dock {
+      background: color-mix(in oklab, var(--color-surface) 82%, transparent);
+      backdrop-filter: blur(14px) saturate(1.2);
+    }
   }
   .chip-row {
     padding-inline-end: 1.5rem;
