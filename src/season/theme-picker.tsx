@@ -41,14 +41,15 @@ export function ThemePicker({ compact = false, hint = false, className = '' }: {
   const { theme, setTheme } = useTheme()
   const [touched, setTouched] = useState(false)
   const [seen, setSeen] = useState(wasSeen)
-  const [inside, setInside] = useState(false)
+  const [pointerIn, setPointerIn] = useState(false)
+  const [focusIn, setFocusIn] = useState(false)
   const [hidden, setHidden] = useState(document.hidden)
   useEffect(() => {
     const sync = () => setHidden(document.hidden)
     document.addEventListener('visibilitychange', sync)
     return () => document.removeEventListener('visibilitychange', sync)
   }, [])
-  const { playing, redraw } = useHint(hint, inside || hidden, seen)
+  const { playing, redraw } = useHint(hint, pointerIn || focusIn || hidden, seen)
   if (!theme) return null
   const choose = (t: (typeof THEMES)[number], from: HTMLElement) => {
     setTouched(true)
@@ -69,10 +70,10 @@ export function ThemePicker({ compact = false, hint = false, className = '' }: {
         data-anim={touched || undefined}
         data-play={playing || undefined}
         data-redraw={redraw || undefined}
-        onPointerEnter={() => setInside(true)}
-        onPointerLeave={() => setInside(false)}
-        onFocus={() => setInside(true)}
-        onBlur={() => setInside(false)}
+        onPointerEnter={() => setPointerIn(true)}
+        onPointerLeave={() => setPointerIn(false)}
+        onFocus={() => setFocusIn(true)}
+        onBlur={() => setFocusIn(false)}
       >
         {THEMES.map((t, n) => (
           <label

@@ -129,20 +129,59 @@ test.describe('invitation', () => {
     await expect(group(page)).toHaveAttribute('data-play', 'true', { timeout: 8000 })
   })
 
+  /** Flags any moment the loop plays: `data-play` appears once per play (1.2 s after the strip is drawn), too short to sample. */
+  const watchPlay = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { played: boolean }
+      w.played = false
+      new MutationObserver((m) => m.some((r) => (r.target as Element).hasAttribute?.('data-play')) && (w.played = true)).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-play'] })
+    })
+  const neverPlays = async (page: Page) => {
+    await page.waitForSelector('.strip-wrap[data-ready]')
+    await page.waitForTimeout(2500)
+    expect(await page.evaluate(() => (window as unknown as { played: boolean }).played)).toBe(false)
+  }
+
   test('stops after a tap and stays stopped after reload', async ({ page }) => {
     await page.goto('/?season=noel&theme=gift')
     await swatch(page, NAMES.paper).click()
     expect(await page.evaluate(() => localStorage.getItem('mai-theme-hint-seen'))).toBe('1')
-    await page.mouse.move(0, 0) // the pointer inside the picker would pause it anyway
+    await page.mouse.move(0, 0)
+    await watchPlay(page)
     await page.reload()
-    await page.waitForTimeout(3500) // first play would start ~1.2 s after the strip is drawn
-    await expect(group(page)).not.toHaveAttribute('data-play', /.*/)
+    await neverPlays(page)
   })
 
   test('does not loop under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    await watchPlay(page)
     await page.goto('/?season=noel&theme=gift')
-    await page.waitForTimeout(3500)
-    await expect(group(page)).not.toHaveAttribute('data-play', /.*/)
+    await neverPlays(page)
   })
+
+  test('pauses while keyboard focus stays in the picker', async ({ page }) => {
+    await watchPlay(page)
+    await page.goto('/?season=noel&theme=gift')
+    await page.locator('input[value=gift]').focus()
+    await swatch(page, NAMES.pine).hover() // the pointer comes and goes while focus stays
+    await page.mouse.move(700, 400)
+    await neverPlays(page)
+  })
+})
+
+test('two quick arrow-key theme changes do not crash the tab', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  let crashed = false
+  page.on('crash', () => (crashed = true))
+  await page.goto('/?season=noel&theme=gift')
+  await page.locator('input[value=gift]').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(250) // inside the 650 ms reveal
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => html(page)).toBe('pine')
+  await page.waitForTimeout(1000)
+  expect(crashed).toBe(false)
+  expect(errors).toEqual([])
 })

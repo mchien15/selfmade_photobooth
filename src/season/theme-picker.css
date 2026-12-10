@@ -28,3 +28,4 @@ label:active .swatch-svg { transform: scale(0.94); filter: drop-shadow(0 0.5px 0
 
 /* Page re-theme: the new look is revealed in a circle (animated from script). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition { pointer-events: none; } /* taps during the reveal reach the page */
