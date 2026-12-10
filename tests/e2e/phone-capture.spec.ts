@@ -291,6 +291,17 @@ test.describe('history inside an in-app browser', () => {
     await expect.poll(() => historyState(page)).toEqual({ view: 'capture', i: 0 })
   })
 
+  test('forward onto a leftover entry stays on the page', async ({ page }) => {
+    await toResult(page)
+    await page.getByRole('button', { name: /Chụp lại từ đầu/ }).click()
+    await page.locator('input[type=file]').first().setInputFiles((await fourPhotos(page)).slice(0, 1))
+    await expect.poll(() => historyState(page)).toEqual({ view: 'capture', i: 0 })
+    await page.goForward()
+    await page.waitForTimeout(800)
+    expect(page.url()).toContain('localhost')
+    await expect.poll(() => historyState(page)).toEqual({ view: 'capture', i: 0 })
+  })
+
   test('reload keeps the in-app screen and writes no start entry', async ({ page }) => {
     await toResult(page)
     await page.reload()

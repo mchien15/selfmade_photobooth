@@ -91,12 +91,14 @@ export function App() {
   const latest = useRef({ session, view })
   latest.current = { session, view }
   const reloadDepth = useRef<number>(history.state?.i ?? 0) // state outlives a reload, the session does not
+  const entry = useRef<number>(history.state?.i ?? 0) // i of the entry we are on
   const settling = useRef(false) // popstates of our own rewind are not user navigation
   // Go back `n` entries, then rewrite the entry we land on.
   const rewind = (n: number, state: { view: View; i: number } | null) => {
     settling.current = true
     addEventListener('popstate', () => {
       history.replaceState(state, '')
+      entry.current = 0
       settling.current = false
     }, { once: true })
     history.go(-n)
@@ -110,7 +112,10 @@ export function App() {
     const at = history.state as { view: View; i: number } | null
     if (!view || at?.view === view) return // arrived by popstate: the entry already exists
     if (!at?.view) history.replaceState({ view, i: 0 }, '')
-    else if (RANK[view] > RANK[at.view]) history.pushState({ view, i: at.i + 1 }, '')
+    else if (RANK[view] > RANK[at.view]) {
+      history.pushState({ view, i: at.i + 1 }, '')
+      entry.current = at.i + 1
+    }
     else if (RANK[at.view] - RANK[view] <= at.i) history.go(RANK[view] - RANK[at.view])
     else if (at.i === 0) history.replaceState({ view, i: 0 }, '')
     else rewind(at.i, { view, i: 0 }) // the in-app path starts mid-flow: reuse its first entry, never leave the page
@@ -119,6 +124,8 @@ export function App() {
     const onPop = (e: PopStateEvent) => {
       if (settling.current) return
       const to = e.state?.view as View | undefined
+      const here = entry.current
+      entry.current = e.state?.i ?? here
       const { session: s, view: now } = latest.current
       if (!to || !now) return
       if (to === 'start') setStep('start')
@@ -128,7 +135,7 @@ export function App() {
       } else if (!s.shots.includes(null)) {
         if (s.step !== 'review') dispatch({ type: 'open-review' })
         setStep(to === 'review' ? 'session' : 'result')
-      } else history.go(RANK[now] - RANK[to]) // forward to a screen that is not ready: step back to where we were
+      } else history.go(here - e.state.i) // forward to a screen that is not ready: step back to where we were
     }
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)
