@@ -114,6 +114,23 @@ describe('createPipeline', () => {
     expect(farWorst).toBeLessThanOrEqual(1)
   })
 
+  it('cutout edge follows the photo edge, not the mask blocks', () => {
+    pipeline = createPipeline([neutral])
+    const [w, h] = [640, 480]
+    // Photo: dark left, bright person right, true edge at 52%. Mask: 16x12 blocks, edge at 50%.
+    const photo = noisyCanvas(w, h, [0, 0, 0], 0)
+    const ctx = photo.getContext('2d')!
+    ctx.fillStyle = '#808080'
+    ctx.fillRect(w * 0.52, 0, w, h)
+    const data = new Uint8Array(16 * 12)
+    for (let y = 0; y < 12; y++) data.fill(255, y * 16 + 8, y * 16 + 16)
+    const backdrop = noisyCanvas(64, 48, [255, 255, 255], 0)
+    const out = pixels(pipeline.exportImage(input(photo, { personMask: { data, width: 16, height: 12 }, backdrop }), { width: w, height: h }))
+    const red = (x: number) => out[(240 * w + x) * 4]
+    expect(red(Math.round(w * 0.51))).toBeGreaterThan(200) // dark side: plain bilinear leaves about 25 (person), the guide gives backdrop
+    expect(red(Math.round(w * 0.53))).toBeLessThan(160) // bright side stays person
+  })
+
   it('draw shows the same image as export', () => {
     pipeline = createPipeline()
     const photo = samplePhoto(800, 600)

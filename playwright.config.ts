@@ -9,6 +9,8 @@ const use = {
 export default defineConfig({
   testDir: 'tests/e2e',
   // Another checkout may own the port; a stale server must fail loudly, not be tested.
+  // The segmenter warm-up blocks the page for a few seconds after the camera starts, more with parallel software-GL workers.
+  expect: { timeout: 10_000 },
   webServer: { command: 'pnpm run dev', url: 'http://localhost:5173', reuseExistingServer: false },
   use: { baseURL: 'http://localhost:5173', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [

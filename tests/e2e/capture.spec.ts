@@ -61,24 +61,24 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   // After each shot the photo freezes and waits: Space = Chụp tiếp (keeps it, starts the next countdown), R = Chụp lại.
   const decision = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   await pressWhenReady('Space')
-  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(decision).toBeFocused({ timeout: 20_000 })
   await expect(filled).toHaveCount(1)
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // nothing advances on its own
   await page.keyboard.press('Space') // Chụp tiếp
-  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(decision).toBeFocused({ timeout: 20_000 })
   await expect(filled).toHaveCount(2)
 
   // R retakes the frozen shot: a countdown starts, the slot count stays 2 and the new shot freezes again.
   await page.keyboard.press('r')
   await expect(page.locator('[aria-live=assertive]')).toContainText('3')
-  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(decision).toBeFocused({ timeout: 20_000 })
   await expect(filled).toHaveCount(2)
 
   await page.keyboard.press('Space')
-  await expect(decision).toBeFocused({ timeout: 8000 })
+  await expect(decision).toBeFocused({ timeout: 20_000 })
   await expect(filled).toHaveCount(3)
   await page.keyboard.press('Space') // the default frame (classic-strip) takes 4 shots
-  await expect(page.getByRole('button', { name: 'Xong', exact: true })).toBeFocused({ timeout: 8000 })
+  await expect(page.getByRole('button', { name: 'Xong', exact: true })).toBeFocused({ timeout: 20_000 })
   await page.keyboard.press('Space') // Xong: no auto-advance, so review opens only now
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 })
@@ -149,7 +149,7 @@ test('strip fills as shots are taken', async ({ page }, info) => {
   await expect(current).toContainText('Chọn khung')
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
-  await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 8000 })
+  await expect(page.locator('[data-filled="true"]')).toHaveCount(1, { timeout: 20_000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // the shot waits for Chụp tiếp
   await page.getByRole('button', { name: 'Chụp tiếp' }).click()
   await expect(page.getByText('Ảnh 2/4')).toBeVisible()
@@ -174,7 +174,48 @@ test('Space while a shot is being taken starts no countdown', async ({ page }, i
   await expect(live).toHaveText('') // count is over, the photo is still being taken
   await page.locator('body').click({ position: { x: 1, y: 1 } }) // Space on a focused button does not reach the shortcut
   await page.keyboard.press('Space')
-  await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeVisible({ timeout: 20_000 })
   expect(await live.textContent()).toBe('') // no retry: a second countdown would be counting down right now
   await expect(page.getByText('Ảnh 1/4')).toBeVisible() // a late Space would have kept the shot and moved this to Ảnh 2
+})
+
+test.describe('virtual backdrop and camera gaps', () => {
+  test.skip(({ isMobile }) => isMobile, 'laptop projects only')
+
+  test('segmenter loads once the camera is live, before a backdrop is chosen', async ({ page }) => {
+    const model = page.waitForRequest(/\/models\/selfie_segmenter_landscape\.tflite/, { timeout: 15_000 })
+    await openCapture(page)
+    await model
+  })
+
+  test('a shot with a backdrop segments the captured still', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    test.slow()
+    // The segmenter draws its input onto a canvas; the preview feeds it the video, a still is an ImageBitmap.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __stillSegments: number }
+      w.__stillSegments = 0
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: [CanvasImageSource, number, number, number, number]) {
+        if (args[0] instanceof ImageBitmap && this.canvas.width <= 256) w.__stillSegments++
+        return draw.apply(this, args as never)
+      } as typeof draw
+    })
+    await openCapture(page)
+    await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
+    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio').nth(1).check({ force: true })
+    await expect(page.getByText('Đang chuẩn bị phông...')).toBeHidden({ timeout: 30_000 })
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 10_000 })
+    expect(await page.evaluate(() => (window as unknown as { __stillSegments: number }).__stillSegments)).toBeGreaterThan(0)
+  })
+
+  test('says so when the camera has no picture', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { get: () => 0 }))
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('status').filter({ hasText: 'Camera chưa có hình nên chưa chụp được. Tắt các app khác đang dùng camera rồi bấm Chụp lại.' })).toBeVisible({ timeout: 20_000 })
+  })
 })

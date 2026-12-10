@@ -26,7 +26,7 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   // The shot freezes with two buttons; the viewport still fits them.
   const retake = page.getByRole('button', { name: 'Chụp lại', exact: true })
   const keep = page.getByRole('button', { name: 'Chụp tiếp', exact: true })
-  await expect(keep).toBeFocused({ timeout: 8000 })
+  await expect(keep).toBeFocused({ timeout: 20_000 })
   await expect(retake).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
 
@@ -34,7 +34,7 @@ test('retaken photo is still in the download-all zip', async ({ page }) => {
   await page.keyboard.press('Escape') // cancelled: the same two buttons come back
   await expect(keep).toBeVisible()
   await retake.click() // countdown again for the same slot
-  await expect(keep).toBeFocused({ timeout: 8000 })
+  await expect(keep).toBeFocused({ timeout: 20_000 })
   await expect(page.getByText('Ảnh 1/4')).toBeVisible()
   await keep.click() // keeps it and starts the next countdown
   await expect(page.locator('[aria-live=assertive]')).toContainText('3')

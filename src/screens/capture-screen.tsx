@@ -77,6 +77,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   // True from the end of the countdown until the shot is stored: no new countdown may start in that gap.
   const [taking, setTaking] = useState(false)
   const [flashKey, setFlashKey] = useState(0)
+  const [noPicture, setNoPicture] = useState(false)
   const [screenLight, setScreenLight] = useStoredFlag('screenLight', false)
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
   const [segmenter, setSegmenter] = useState<PersonSegmenter | null>(null)
@@ -107,9 +108,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
+  const cutoutReady = hasBackdrop && !!segmenter // a boolean, so the warm-up finishing with no backdrop does not rebuild the snow
   const particles = useMemo(
-    () => createParticleField(particleSpecsFor(backdrop, settings.snowEnabled, hasBackdrop && !!segmenter)),
-    [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
+    () => createParticleField(particleSpecsFor(backdrop, settings.snowEnabled, cutoutReady)),
+    [backdrop, settings.snowEnabled, cutoutReady],
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
   const frozen = pending === null ? null : shots[pending]
@@ -138,19 +140,31 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     }
   }, [pipeline])
 
-  // Load the segmentation model only when a virtual backdrop is chosen.
+  // Load the segmentation model when a virtual backdrop is chosen, or ahead of time once the camera is live,
+  // so the first backdrop does not freeze the page while wasm and GL programs compile.
+  // iPhone-sized touch screens skip the early load: the extra memory is not worth risking a Safari crash.
+  // It waits out a countdown: the compile blocks the page for a moment and would stall the timer.
+  const warmUpFailedRef = useRef(false)
+  const warmUp = camera.status === 'live' && count === null && !taking && !colorOnly && !warmUpFailedRef.current && !(navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 500)
+  const warmedRef = useRef(false)
   useEffect(() => {
-    if (!hasBackdrop || segmenter || segmenterFailed) return
+    if (!(hasBackdrop || warmUp) || segmenter || segmenterFailed) return
     let cancelled = false
     createPersonSegmenter().then(
       // Never close here: the instance is shared, a later effect run may hold the same one.
       (s) => {
         if (cancelled) return
+        if (!warmedRef.current) {
+          warmedRef.current = true
+          s.segment(document.createElement('canvas'), performance.now()) // throwaway run on a blank 300x150 canvas
+        }
         segmenterRef.current = s
         setSegmenter(s)
       },
       () => {
         if (cancelled) return
+        warmUpFailedRef.current = true // no state: the next render reads it, so a failed warm-up is not retried
+        if (!hasBackdrop) return
         setSegmenterFailed(true)
         dispatch({ type: 'select-backdrop', backdrop: null })
       },
@@ -158,7 +172,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     return () => {
       cancelled = true
     }
-  }, [hasBackdrop, segmenter, segmenterFailed, dispatch])
+  }, [hasBackdrop, warmUp, segmenter, segmenterFailed, dispatch])
   useEffect(() => () => segmenterRef.current?.close(), [])
 
   useEffect(() => {
@@ -213,13 +227,14 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   async function takeShot() {
     try {
       const video = videoRef.current!
-      if (video.readyState < 2 || !video.videoWidth) return
-      const image = await createImageBitmap(video).catch(() => null)
+      const image = video.readyState < 2 || !video.videoWidth ? null : await createImageBitmap(video).catch(() => null)
+      setNoPicture(!image)
       if (!image) return
       setFlashKey((k) => k + 1)
       dispatch({
         type: 'capture',
-        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask: hasBackdrop ? maskRef.current : null, particles: particles.snapshot(), slotAspect: aspect },
+        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, // Segment the still itself: the last preview mask can be a few frames old.
+        mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? maskRef.current) : null, particles: particles.snapshot(), slotAspect: aspect },
       })
     } finally {
       setTaking(false)
@@ -228,6 +243,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   useEffect(() => {
     if (count === null) return
+    if (count > 0) setNoPicture(false) // a new countdown drops the old message
     if (count === 0) {
       setCount(null)
       setTaking(true)
@@ -329,6 +345,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   <ShutterSparkle burst={flashKey} />
                   <CountdownOverlay count={count} />
                   {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
+                  {noPicture && <p role="status" className="absolute inset-x-0 bottom-0 bg-surface p-3 text-center text-sm text-accent-text">Camera chưa có hình nên chưa chụp được. Tắt các app khác đang dùng camera rồi bấm Chụp lại.</p>}
                   {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Bấm Cho phép để bật camera</p>}
                   {cameraError && (
                     <div role="alert" className="absolute inset-0 grid place-items-center overflow-y-auto bg-surface p-4 text-center">

@@ -184,6 +184,7 @@ function createGlPipeline(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext,
       gl.uniform4f(p.u('uCrop'), crop.x / sourceSize.width, crop.y / sourceSize.height, crop.width / sourceSize.width, crop.height / sourceSize.height)
       gl.uniform1i(p.u('uMirror'), input.mirror ? 1 : 0)
       gl.uniform1i(p.u('uBlend'), blend ? 1 : 0)
+      if (blend) gl.uniform2f(p.u('uMaskTexel'), 1 / input.personMask!.width, 1 / input.personMask!.height)
     })
 
     const holiday = !!input.glow
