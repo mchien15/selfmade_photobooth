@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { fastCountdown } from './fast-countdown'
 
 const frame = JSON.parse(readFileSync('src/content/noel/frames/02-santas-list/frame.json', 'utf8')) as { width: number; height: number; slots: { shotIndex?: number }[] }
 const shotCount = new Set(frame.slots.map((s, i) => s.shotIndex ?? i)).size
@@ -35,6 +36,7 @@ async function shootAll(page: Page) {
 for (const season of ['noel', 'none']) {
   test(`full flow from start to saved jpeg (season ${season})`, async ({ page, isMobile }) => {
     test.slow() // real 3 s countdowns, slow on software WebGL
+    await fastCountdown(page)
     await page.goto(`/?season=${season}`)
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     const tip = page.getByRole('dialog', { name: 'Mẹo trước khi chụp' })

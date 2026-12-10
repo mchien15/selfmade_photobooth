@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fastCountdown } from './fast-countdown'
 
 /** Small colored PNGs (the first frame needs four), so the flow runs without waiting for countdowns. */
 async function photos(page: Page, count: number) {
@@ -71,6 +72,7 @@ test('editing a field updates the preview', async ({ page }) => {
 })
 
 test('retakes one slot from review', async ({ page, isMobile }) => {
+  await fastCountdown(page)
   await openReview(page)
   await page.getByRole('button', { name: 'Chụp lại tấm 2' }).click()
   await expect(page.getByRole('button', { name: 'Chụp lại tấm 2' })).toHaveAttribute('aria-current', 'true')

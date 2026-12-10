@@ -14,6 +14,7 @@ export default defineConfig({
   // The segmenter warm-up blocks the page for a few seconds after the camera starts, more with parallel software-GL workers.
   expect: { timeout: 10_000 },
   // CI sets E2E_PREVIEW=1 and serves the dist built by an earlier job; local runs keep the dev server.
+  reporter: process.env.CI ? [['list'], ['json', { outputFile: 'pw-results/report.json' }]] : 'list', // CI uploads the json to find slow tests
   fullyParallel: true,
   workers: process.env.CI ? 2 : undefined,
   webServer: { command: process.env.E2E_PREVIEW ? `pnpm exec vite preview --port ${port} --strictPort` : `pnpm run dev --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false },
