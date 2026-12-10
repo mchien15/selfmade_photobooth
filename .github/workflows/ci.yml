@@ -60,16 +60,22 @@ jobs:
           - { shard: full-flow-1440, args: '--project=laptop-1440 --grep "full flow"' }
           - { shard: full-flow-1366, args: '--project=laptop-1366 --grep "full flow"' }
           - { shard: full-flow-iphone, args: '--project=iphone --grep "full flow"' }
-          - { shard: 1, args: '--grep-invert "full flow" --shard=1/10' }
-          - { shard: 2, args: '--grep-invert "full flow" --shard=2/10' }
-          - { shard: 3, args: '--grep-invert "full flow" --shard=3/10' }
-          - { shard: 4, args: '--grep-invert "full flow" --shard=4/10' }
-          - { shard: 5, args: '--grep-invert "full flow" --shard=5/10' }
-          - { shard: 6, args: '--grep-invert "full flow" --shard=6/10' }
-          - { shard: 7, args: '--grep-invert "full flow" --shard=7/10' }
-          - { shard: 8, args: '--grep-invert "full flow" --shard=8/10' }
-          - { shard: 9, args: '--grep-invert "full flow" --shard=9/10' }
-          - { shard: 10, args: '--grep-invert "full flow" --shard=10/10' }
+          - { shard: 1, args: '--grep-invert "full flow" --shard=1/16' }
+          - { shard: 2, args: '--grep-invert "full flow" --shard=2/16' }
+          - { shard: 3, args: '--grep-invert "full flow" --shard=3/16' }
+          - { shard: 4, args: '--grep-invert "full flow" --shard=4/16' }
+          - { shard: 5, args: '--grep-invert "full flow" --shard=5/16' }
+          - { shard: 6, args: '--grep-invert "full flow" --shard=6/16' }
+          - { shard: 7, args: '--grep-invert "full flow" --shard=7/16' }
+          - { shard: 8, args: '--grep-invert "full flow" --shard=8/16' }
+          - { shard: 9, args: '--grep-invert "full flow" --shard=9/16' }
+          - { shard: 10, args: '--grep-invert "full flow" --shard=10/16' }
+          - { shard: 11, args: '--grep-invert "full flow" --shard=11/16' }
+          - { shard: 12, args: '--grep-invert "full flow" --shard=12/16' }
+          - { shard: 13, args: '--grep-invert "full flow" --shard=13/16' }
+          - { shard: 14, args: '--grep-invert "full flow" --shard=14/16' }
+          - { shard: 15, args: '--grep-invert "full flow" --shard=15/16' }
+          - { shard: 16, args: '--grep-invert "full flow" --shard=16/16' }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
