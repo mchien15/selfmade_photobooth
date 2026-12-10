@@ -1,5 +1,6 @@
 import { fastCountdown } from './fast-countdown'
 import { readFileSync } from 'node:fs'
+import { expectCountdownSeen, forgetCountdown, recordCountdown } from './countdown-seen'
 import { expect, test, type Page } from '@playwright/test'
 
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
@@ -43,6 +44,7 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   // Waits for five real 3 s countdowns; ~5 s each on the software-WebGL CI runner, so the default 30 s is too tight.
   test.slow()
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+  await recordCountdown(page)
   await openCapture(page)
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
@@ -54,8 +56,9 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
     await page.keyboard.press(key)
   }
 
+  await forgetCountdown(page)
   await pressWhenReady('Space')
-  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await expectCountdownSeen(page, '3')
   await page.keyboard.press('Escape')
   await expect(page.locator('[aria-live=assertive]')).toHaveText('')
   await expect(filled).toHaveCount(0)
@@ -71,8 +74,9 @@ test('captures all shots with keyboard only', async ({ page }, info) => {
   await expect(filled).toHaveCount(2)
 
   // R retakes the frozen shot: a countdown starts, the slot count stays 2 and the new shot freezes again.
+  await forgetCountdown(page)
   await page.keyboard.press('r')
-  await expect(page.locator('[aria-live=assertive]')).toContainText('3')
+  await expectCountdownSeen(page, '3')
   await expect(decision).toBeFocused({ timeout: 20_000 })
   await expect(filled).toHaveCount(2)
 
@@ -168,11 +172,12 @@ test('Space while a shot is being taken starts no countdown', async ({ page }, i
       return (original as (...a: unknown[]) => Promise<ImageBitmap>)(...args)
     }) as typeof window.createImageBitmap
   })
+  await recordCountdown(page)
   await openCapture(page)
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: /^Chụp$/ }).click()
   const live = page.locator('[aria-live=assertive]')
-  await expect(live).toContainText('1')
+  await expectCountdownSeen(page, '1')
   await expect(live).toHaveText('') // count is over, the photo is still being taken
   await page.locator('body').click({ position: { x: 1, y: 1 } }) // Space on a focused button does not reach the shortcut
   await page.keyboard.press('Space')
