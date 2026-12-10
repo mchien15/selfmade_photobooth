@@ -1,5 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
-import { createPersonSegmenter, type LoadedPersonSegmenter } from './person-segmenter'
+import { createMediaPipeSegmenter } from './mediapipe-segmenter'
+import type { LoadedPersonSegmenter } from './person-segmenter'
+
+const createPersonSegmenter = () => createMediaPipeSegmenter('landscape', () => undefined)
 
 let segmenter: LoadedPersonSegmenter | undefined
 afterEach(() => {
@@ -81,12 +84,6 @@ test('accepts equal and backward timestamps', async () => {
   expect(segmenter.segment(source, 5000)).not.toBeNull()
   expect(segmenter.segment(source, 5000)).not.toBeNull()
   expect(segmenter.segment(source, 100)).not.toBeNull()
-})
-
-test('shares one segmenter between concurrent creates', async () => {
-  const [a, b] = await Promise.all([createPersonSegmenter(), createPersonSegmenter()])
-  segmenter = a
-  expect(a).toBe(b)
 })
 
 test('returns null after close', async () => {

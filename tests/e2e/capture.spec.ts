@@ -1,3 +1,4 @@
+import { fastCountdown } from './fast-countdown'
 import { expect, test, type Page } from '@playwright/test'
 
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
@@ -183,7 +184,7 @@ test.describe('virtual backdrop and camera gaps', () => {
   test.skip(({ isMobile }) => isMobile, 'laptop projects only')
 
   test('segmenter loads once the camera is live, before a backdrop is chosen', async ({ page }) => {
-    const model = page.waitForRequest(/\/models\/selfie_segmenter_landscape\.tflite/, { timeout: 15_000 })
+    const model = page.waitForRequest(/\/models\/longpipe\/small-landscape\.onnx/, { timeout: 15_000 })
     await openCapture(page)
     await model
   })
@@ -191,15 +192,15 @@ test.describe('virtual backdrop and camera gaps', () => {
   test('a shot with a backdrop segments the captured still', async ({ page }, info) => {
     test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
     test.slow()
-    // The segmenter draws its input onto a canvas; the preview feeds it the video, a still is an ImageBitmap.
+    // The segmenter resizes its input with createImageBitmap; the preview feeds it the video, a still is an ImageBitmap.
     await page.addInitScript(() => {
       const w = window as unknown as { __stillSegments: number }
       w.__stillSegments = 0
-      const draw = CanvasRenderingContext2D.prototype.drawImage
-      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: [CanvasImageSource, number, number, number, number]) {
-        if (args[0] instanceof ImageBitmap && this.canvas.width <= 256) w.__stillSegments++
-        return draw.apply(this, args as never)
-      } as typeof draw
+      const make = window.createImageBitmap.bind(window) as (...args: unknown[]) => Promise<ImageBitmap>
+      window.createImageBitmap = ((...args: unknown[]) => {
+        if (args[0] instanceof ImageBitmap && args.length > 5) w.__stillSegments++
+        return make(...args)
+      }) as typeof window.createImageBitmap
     })
     await openCapture(page)
     await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
@@ -209,6 +210,20 @@ test.describe('virtual backdrop and camera gaps', () => {
     await page.keyboard.press('Space')
     await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 10_000 })
     expect(await page.evaluate(() => (window as unknown as { __stillSegments: number }).__stillSegments)).toBeGreaterThan(0)
+  })
+
+  test('a stalled still model does not hold the photo', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await fastCountdown(page)
+    await page.route(/\/models\/longpipe\/medium-.*\.onnx/, () => undefined) // the request never gets an answer
+    await openCapture(page)
+    await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
+    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio').nth(1).check({ force: true })
+    await expect(page.getByText('Đang chuẩn bị phông...')).toBeHidden({ timeout: 30_000 })
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
+    // Without the 2.5 s wait the photo would hold for the 30 s model download timeout. CI runners are slow, so the bound here is loose.
+    await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 15_000 })
   })
 
   test('says so when the camera has no picture', async ({ page }) => {

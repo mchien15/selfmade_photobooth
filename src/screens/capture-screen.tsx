@@ -14,6 +14,7 @@ import { createPipeline } from '../pipeline/create-pipeline'
 import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
+import { maskMatchesFrame, prefetchSegmentation } from '../segmentation/longpipe-models'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { CornerDecor } from '../season/corner-decor'
 import { ShutterSparkle } from '../season/shutter-sparkle'
@@ -36,6 +37,8 @@ import { ZoomPills } from '../ui/zoom-pills'
 /** Warm near-white of the screen flash. */
 const FLASH_LIGHT = '#fff6ee'
 const PREVIEW_WIDTH = 720
+/** Longest wait for the best-quality mask of a still. */
+const STILL_MASK_WAIT_MS = 2500
 const COUNTDOWNS = [3, 5, 10] as const
 const TABS = [
   { id: 'frame', label: 'Khung', title: 'Chọn khung', unit: 'khung' },
@@ -203,7 +206,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         if (cancelled) return
         if (!warmedRef.current) {
           warmedRef.current = true
-          s.segment(document.createElement('canvas'), performance.now()) // throwaway run on a blank 300x150 canvas
+          // MediaPipe compiles its GL programs on the first run. Longpipe has nothing to warm, and a blank frame would leave an empty mask behind.
+          if (s.backend === 'mediapipe') s.segment(document.createElement('canvas'), performance.now()) // throwaway run on a blank 300x150 canvas
         }
         segmenterRef.current = s
         setSegmenter(s)
@@ -220,6 +224,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       cancelled = true
     }
   }, [hasBackdrop, warmUp, segmenter, segmenterFailed, dispatch])
+  useEffect(() => {
+    const video = videoRef.current
+    if (hasBackdrop && segmenter && video?.videoWidth) segmenter.prepareStill?.({ width: video.videoWidth, height: video.videoHeight }) // the 13 MB still model loads now, not at the shutter
+  }, [hasBackdrop, segmenter, camera.status])
+  useEffect(() => {
+    if (camera.status === 'live') void prefetchSegmentation() // warm the caches only; the session starts when a backdrop is chosen
+  }, [camera.status])
   useEffect(() => () => segmenterRef.current?.close(), [])
 
   useEffect(() => {
@@ -256,7 +267,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         // One zoom region feeds the preview crop, the segmenter and the saved shot.
         const region = zoomRegion(sourceSize, z)
         if (withBackdrop && segmenterRef.current && video.readyState >= 2) {
-          maskRef.current = segmenterRef.current.segment(video, performance.now(), region) ?? maskRef.current
+          const fresh = segmenterRef.current.segment(video, performance.now(), region)
+          // Keep the last mask through a missed frame, but never one of the other orientation (the phone was turned).
+          maskRef.current = fresh ?? (maskRef.current && maskMatchesFrame(maskRef.current, region) ? maskRef.current : null)
         } else if (!withBackdrop) maskRef.current = null
         return {
           source: video,
@@ -273,6 +286,18 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       },
     })
   }, [pipeline, particles, size])
+
+  /** The still's own mask: the segmenter's best-quality path when it has one. */
+  async function stillMask(image: ImageBitmap): Promise<PersonMask | null> {
+    const segmenter = segmenterRef.current
+    if (!segmenter) return null
+    if (!segmenter.segmentStill) return segmenter.segment(image, performance.now())
+    // A slow or stalled model download must not hold the photo: after 2.5 s use the newest preview mask, if it fits the photo.
+    const late = new Promise<null>((done) => setTimeout(() => done(null), STILL_MASK_WAIT_MS))
+    const mask = await Promise.race([segmenter.segmentStill(image), late])
+    const preview = maskRef.current
+    return mask ?? (preview && maskMatchesFrame(preview, image) ? preview : null)
+  }
 
   async function takeShot() {
     try {
@@ -304,10 +329,11 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       setNoPicture(!image)
       if (!image) return
       setFlashKey((k) => k + 1)
+      // Segment the still itself: the last preview mask can be a few frames old.
+      const mask = hasBackdrop ? await stillMask(image) : null
       dispatch({
         type: 'capture',
-        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, // Segment the still itself: the last preview mask can be a few frames old.
-        mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? maskRef.current) : null, particles: particles.snapshot(), slotAspect: aspect },
+        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask, particles: particles.snapshot(), slotAspect: aspect },
       })
     } finally {
       setTaking(false)
@@ -378,14 +404,14 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
     const slots = freeSlots(session)
-    const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
+    const shotsFromPhotos: CapturedShot[] = await Promise.all(photos.slice(0, free).map(async (image, i) => ({
       shotIndex: i,
       slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
-      mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? null) : null,
+      mask: hasBackdrop ? await stillMask(image) : null,
       particles: particles.snapshot(),
-    }))
+    })))
     dispatch({ type: 'add-photos', shots: shotsFromPhotos })
   }
 

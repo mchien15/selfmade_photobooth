@@ -131,6 +131,27 @@ describe('createPipeline', () => {
     expect(red(Math.round(w * 0.53))).toBeLessThan(160) // bright side stays person
   })
 
+  it('saved photo drops the room-colour halo on soft edges, live preview keeps it', () => {
+    pipeline = createPipeline([neutral])
+    const [w, h] = [640, 480]
+    // Blue person left of 50%, white room right of it; the soft mask edge (46%-58%) lets the white show through.
+    const photo = noisyCanvas(w, h, [255, 255, 255], 0)
+    photo.getContext('2d')!.drawImage(noisyCanvas(w / 2, h, [30, 60, 200], 0), 0, 0)
+    const data = new Uint8Array(64 * 48)
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) data[y * 64 + x] = Math.round(255 * Math.min(1, Math.max(0, (0.58 - (x + 0.5) / 64) / 0.12)))
+    const backdrop = noisyCanvas(64, 48, [0, 0, 0], 0)
+    const run = input(photo, { personMask: { data, width: 64, height: 48 }, backdrop })
+    const red = (c: HTMLCanvasElement) => pixels(c)[(240 * w + Math.round(w * 0.52)) * 4]
+    const saved = red(pipeline.exportImage(run, { width: w, height: h }))
+    pipeline.draw(run, { width: w, height: h })
+    const live = document.createElement('canvas')
+    live.width = w
+    live.height = h
+    live.getContext('2d')!.drawImage(pipeline.canvas, 0, 0)
+    expect(red(live)).toBeGreaterThan(70)
+    expect(saved).toBeLessThan(60)
+  })
+
   it('draw shows the same image as export', () => {
     pipeline = createPipeline()
     const photo = samplePhoto(800, 600)

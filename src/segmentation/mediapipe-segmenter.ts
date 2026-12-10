@@ -1,0 +1,84 @@
+import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision'
+import type { PersonMask } from '../contracts'
+import type { LoadedPersonSegmenter, SegmenterVariant } from './person-segmenter'
+
+const MODELS: Record<SegmenterVariant, string> = {
+  landscape: '/models/selfie_segmenter_landscape.tflite',
+  square: '/models/selfie_segmenter.tflite',
+}
+
+/** Sources are shrunk to this width before segmenting: the model input is 256 px wide anyway. */
+const MAX_WIDTH = 256
+
+/** MediaPipe selfie segmenter, the fallback when onnxruntime cannot start. Loads wasm and model from our own origin. */
+export async function createMediaPipeSegmenter(variant: SegmenterVariant, onClose: () => void): Promise<LoadedPersonSegmenter> {
+  const start = performance.now()
+  const fileset = await FilesetResolver.forVisionTasks('/mediapipe')
+  const create = (delegate: 'GPU' | 'CPU') =>
+    ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODELS[variant], delegate },
+      runningMode: 'VIDEO',
+      outputConfidenceMasks: true,
+      outputCategoryMask: false,
+    })
+  let native: ImageSegmenter
+  let delegate: 'gpu' | 'cpu' = 'gpu'
+  try {
+    native = await create('GPU')
+  } catch {
+    delegate = 'cpu'
+    native = await create('CPU')
+  }
+  // selfie_segmenter labels are ["background", "person"]; fall back to the last mask.
+  const personIndex = Math.max(0, native.getLabels().indexOf('person'))
+  let lastTimestamp = -1
+  let closed = false
+  const small = document.createElement('canvas')
+  const smallCtx = small.getContext('2d')!
+
+  const self: LoadedPersonSegmenter = {
+    backend: 'mediapipe',
+    variant,
+    delegate,
+    loadMs: performance.now() - start,
+    lastError: null,
+    segment(source, timestampMs, region) {
+      if (closed) return null
+      // VIDEO mode throws on equal or backward timestamps (e.g. uploaded photos between video frames).
+      lastTimestamp = Math.max(timestampMs, lastTimestamp + 1)
+      try {
+        const sw = source instanceof HTMLVideoElement ? source.videoWidth : source.width
+        const sh = source instanceof HTMLVideoElement ? source.videoHeight : source.height
+        if (!sw || !sh) return null
+        // Reused canvas, same aspect as the source: a small mask means little garbage per frame.
+        const r = region ?? { x: 0, y: 0, width: sw, height: sh }
+        small.width = Math.min(MAX_WIDTH, Math.round(r.width))
+        small.height = Math.max(1, Math.round((small.width * r.height) / r.width))
+        smallCtx.drawImage(source, r.x, r.y, r.width, r.height, 0, 0, small.width, small.height)
+        const result = native.segmentForVideo(small, lastTimestamp)
+        try {
+          const mask = result.confidenceMasks?.[Math.min(personIndex, result.confidenceMasks.length - 1)]
+          if (!mask) return null
+          const probability = mask.getAsFloat32Array()
+          const data = new Uint8Array(probability.length)
+          for (let i = 0; i < data.length; i++) data[i] = probability[i] * 255 + 0.5
+          const person: PersonMask = { data, width: mask.width, height: mask.height }
+          return person
+        } finally {
+          result.close()
+        }
+      } catch (error) {
+        self.lastError = error instanceof Error ? error.message : String(error)
+        return null
+      }
+    },
+    close() {
+      if (closed) return
+      closed = true
+      onClose()
+      small.width = 0
+      native.close()
+    },
+  }
+  return self
+}

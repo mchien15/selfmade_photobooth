@@ -1,3 +1,4 @@
 allowBuilds:
   esbuild: true
   workerd: true
+  protobufjs: false # onnxruntime-web dependency; its install script only checks versions

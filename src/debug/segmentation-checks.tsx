@@ -34,14 +34,16 @@ export function SegmentationChecks() {
     try {
       const segmenter = await createPersonSegmenter({ variant })
       const frame = sampleFrame()
-      let last: PersonMask | null = segmenter.segment(frame, performance.now())
+      // segmentStill waits for the result (live segment() returns the previous frame's mask), so it times a real run.
+      const run1 = async () => (segmenter.segmentStill ? segmenter.segmentStill(frame) : segmenter.segment(frame, performance.now()))
+      let last: PersonMask | null = await run1()
       const start = performance.now()
-      for (let i = 0; i < RUNS; i++) last = segmenter.segment(frame, performance.now())
+      for (let i = 0; i < RUNS; i++) last = await run1()
       const avg = (performance.now() - start) / RUNS
       setMask(last)
       setReport(
         [
-          `model: ${segmenter.variant}`,
+          `model: ${segmenter.backend} ${segmenter.variant}`,
           `delegate: ${segmenter.delegate}`,
           `load: ${segmenter.loadMs.toFixed(0)} ms`,
           `segment: ${avg.toFixed(1)} ms avg of ${RUNS} (${frame.width}x${frame.height} canvas source)`,
