@@ -33,11 +33,11 @@ export function describeCameraError(
     case 'no-api':
       return inApp
         ? openInBrowser
-        : { message: 'Trình duyệt không cho dùng camera (cần HTTPS). Hãy mở bằng Safari hoặc Chrome, hoặc chọn ảnh từ máy.', action: 'upload' }
+        : { message: 'Trình duyệt không cho dùng camera (cần HTTPS). Hãy mở bằng Safari hoặc Chrome, hoặc tải ảnh lên.', action: 'upload' }
     case 'not-allowed':
       return inApp ? openInBrowser : { message: NOT_ALLOWED[env.os], action: 'upload' }
     case 'not-found':
-      return { message: 'Không tìm thấy camera. Hãy chọn ảnh từ máy.', action: 'upload' }
+      return { message: 'Không tìm thấy camera. Hãy tải ảnh lên.', action: 'upload' }
     case 'not-readable':
       return { message: 'Hãy tắt app khác đang dùng camera (Zoom, cuộc gọi Messenger...) rồi thử lại.', action: 'retry' }
     default:

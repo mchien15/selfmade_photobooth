@@ -121,6 +121,14 @@ test.describe('phone shutter', () => {
   })
 
   test('chip row fades at the edge and scrolls its last chip fully into view', async ({ page }) => {
+    // Two cameras add the picker chip, so the row is wider than the phone.
+    await page.addInitScript(() => {
+      const real = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices)
+      navigator.mediaDevices.enumerateDevices = async () => [
+        ...(await real()).filter((d) => d.kind !== 'videoinput'),
+        ...['Front Camera', 'Back Camera'].map((label, i) => ({ kind: 'videoinput', deviceId: `cam${i}`, label, groupId: '', toJSON: () => ({}) }) as MediaDeviceInfo),
+      ]
+    })
     await openCapture(page)
     const row = page.getByText('Đèn flash', { exact: true }).locator('xpath=ancestor::div[contains(@class,"overflow-x-auto")][1]')
     const fade = () => row.evaluate((e) => getComputedStyle(e).maskImage)

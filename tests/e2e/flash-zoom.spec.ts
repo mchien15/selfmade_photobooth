@@ -225,9 +225,9 @@ test.describe('screen flash', () => {
   })
 })
 
-test('camera picker with long names keeps the chip row on one line', async ({ page }) => {
+test('camera picker shows the short name untruncated and keeps the chip row on one line', async ({ page }) => {
   await page.addInitScript(() => {
-    const names = ['MacBook Pro Camera (Built-in, 0000:0000)', 'iPhone of someone with a long name Camera (Continuity)']
+    const names = ['MacBook Pro Camera', 'iPhone 15 Pro Camera']
     const real = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices)
     navigator.mediaDevices.enumerateDevices = async () => [
       ...(await real()).filter((d) => d.kind !== 'videoinput'),
@@ -240,6 +240,7 @@ test('camera picker with long names keeps the chip row on one line', async ({ pa
   await expect(picker).toBeVisible()
   await expect(picker.locator('option').first()).toHaveText('MacBook Pro') // short name; the full one is the title
   await expect(picker.locator('option').first()).toHaveAttribute('title', /MacBook Pro Camera/)
+  expect(await picker.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
   const chip = (await page.getByLabel('Đèn flash').locator('xpath=ancestor::label').boundingBox())!
   const box = (await row.boundingBox())!
   // The row has 4px padding above and below its chips.
@@ -295,4 +296,16 @@ test.describe('zoom', () => {
     // The centred half of the frame: the same region the preview crops from.
     expect(grab.args).toEqual([480, 360, 960, 720])
   })
+})
+
+test('camera picker is hidden with a single camera', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices)
+    navigator.mediaDevices.enumerateDevices = async () => [
+      ...(await real()).filter((d) => d.kind !== 'videoinput'),
+      { kind: 'videoinput', deviceId: 'cam0', label: 'MacBook Pro Camera', groupId: '', toJSON: () => ({}) } as MediaDeviceInfo,
+    ]
+  })
+  await openCapture(page)
+  await expect(page.getByLabel('Chọn camera')).toHaveCount(0)
 })

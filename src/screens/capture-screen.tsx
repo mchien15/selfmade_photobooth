@@ -458,7 +458,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                         {cameraError.action === 'open-in-browser' && env.escapeUrl && (
                           <a href={env.escapeUrl} className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Mở bằng trình duyệt</a>
                         )}
-                        <p className="mt-3 text-sm text-muted">Hoặc chọn ảnh từ máy.</p>
+                        <p className="mt-3 text-sm text-muted">Hoặc tải ảnh lên.</p>
                       </div>
                     </div>
                   )}

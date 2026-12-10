@@ -17,7 +17,7 @@ export function CameraPicker({
         <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
         <circle cx="12" cy="13" r="3.2" />
       </svg>
-      <select aria-label="Chọn camera" value={deviceId ?? ''} onChange={(e) => onChange(e.target.value)} className="h-10 max-w-[6.5rem] min-[1400px]:max-w-[8.5rem] truncate rounded-full bg-bg pl-9 pr-2 text-sm">
+      <select aria-label="Chọn camera" value={deviceId ?? ''} onChange={(e) => onChange(e.target.value)} className="h-10 max-w-40 truncate rounded-full bg-bg pl-9 pr-2 text-sm">
         {devices.map((d, i) => (
           <option key={d.deviceId} value={d.deviceId} title={d.label}>
             {shortCameraLabel(d.label) || `Camera ${i + 1}`}
