@@ -49,6 +49,12 @@ test('returns person mask for video frame', async () => {
   expect(next.data.buffer).not.toBe(mask.data.buffer)
 })
 
+test('segments only the given region', async () => {
+  segmenter = await createPersonSegmenter()
+  const mask = segmenter.segment(frame(), 500, { x: 140, y: 0, width: 360, height: 360 })!
+  expect(mask.width / mask.height).toBeCloseTo(1, 1)
+})
+
 test('downsizes large sources to model width', async () => {
   segmenter = await createPersonSegmenter()
   const big = document.createElement('canvas')

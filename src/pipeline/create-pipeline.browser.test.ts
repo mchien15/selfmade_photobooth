@@ -165,6 +165,18 @@ describe('createPipeline', () => {
     expect(rightSmooth.std[0]).toBeGreaterThan(rightRaw.std[0] * 0.97)
   })
 
+  it('mask covers only its region of the frame', () => {
+    pipeline = createPipeline([neutral])
+    const person = noisyCanvas(256, 192, [30, 60, 200], 0)
+    const backdrop = noisyCanvas(256, 192, SKIN, 0)
+    // The mask was made from the left half of the frame: its person half is the left quarter of the frame.
+    const maskRegion = { x: 0, y: 0, width: 128, height: 192 }
+    const out = pipeline.exportImage(input(person, { personMask: halfMask(), maskRegion, backdrop }), { width: 256, height: 192 })
+    expect(stats(out, 8, 16, 50, 176).mean[2]).toBeGreaterThan(190)
+    expect(Math.abs(stats(out, 80, 16, 120, 176).mean[0] - SKIN[0])).toBeLessThan(6)
+    expect(Math.abs(stats(out, 160, 16, 240, 176).mean[0] - SKIN[0])).toBeLessThan(6)
+  })
+
   it('mirror flips the person side', () => {
     pipeline = createPipeline([neutral])
     const person = noisyCanvas(256, 192, [30, 60, 200], 0)

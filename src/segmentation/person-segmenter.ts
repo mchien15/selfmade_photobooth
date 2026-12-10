@@ -64,7 +64,7 @@ async function load(variant: SegmenterVariant): Promise<LoadedPersonSegmenter> {
     delegate,
     loadMs: performance.now() - start,
     lastError: null,
-    segment(source, timestampMs) {
+    segment(source, timestampMs, region) {
       if (closed) return null
       // VIDEO mode throws on equal or backward timestamps (e.g. uploaded photos between video frames).
       lastTimestamp = Math.max(timestampMs, lastTimestamp + 1)
@@ -72,10 +72,11 @@ async function load(variant: SegmenterVariant): Promise<LoadedPersonSegmenter> {
         const sw = source instanceof HTMLVideoElement ? source.videoWidth : source.width
         const sh = source instanceof HTMLVideoElement ? source.videoHeight : source.height
         if (!sw || !sh) return null
+        const r = region ?? { x: 0, y: 0, width: sw, height: sh }
         // Reused canvas, same aspect as the source: a small mask means little garbage per frame.
-        small.width = Math.min(MAX_WIDTH, sw)
-        small.height = Math.max(1, Math.round((small.width * sh) / sw))
-        smallCtx.drawImage(source, 0, 0, small.width, small.height)
+        small.width = Math.min(MAX_WIDTH, Math.round(r.width))
+        small.height = Math.max(1, Math.round((small.width * r.height) / r.width))
+        smallCtx.drawImage(source, r.x, r.y, r.width, r.height, 0, 0, small.width, small.height)
         const result = native.segmentForVideo(small, lastTimestamp)
         try {
           const mask = result.confidenceMasks?.[Math.min(personIndex, result.confidenceMasks.length - 1)]

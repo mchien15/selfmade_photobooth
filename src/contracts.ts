@@ -38,7 +38,7 @@ export interface CropRect {
 export type PresetId = 'warm-film' | 'rosy-bright' | 'clear' | 'classic-bw'
 
 /**
- * Soft person mask for the WHOLE source frame (same aspect as PipelineInput.sourceSize): not cropped, not mirrored.
+ * Soft person mask for the whole source frame (same aspect as PipelineInput.sourceSize), or for PipelineInput.maskRegion when that is set. Not cropped, not mirrored.
  * 0-255, 255 = person. Row-major, length width*height.
  * Owned by the caller: a producer never reuses or mutates the buffer after returning it.
  */
@@ -57,6 +57,8 @@ export interface PipelineInput {
   /** 0-100 */
   smoothing: number
   personMask: PersonMask | null
+  /** Part of the source (pixels) that `personMask` covers; the whole frame when absent. Set when the segmenter ran on the zoomed region. */
+  maskRegion?: CropRect
   /** Canvas with backdrop and back particles already painted, or null. */
   backdrop: HTMLCanvasElement | null
   /** Phase 14 */
@@ -74,7 +76,8 @@ export interface ImagePipeline {
 
 export interface PersonSegmenter {
   /** Returns a new mask the caller may keep (CapturedShot.mask), or null. */
-  segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number): PersonMask | null
+  /** `region` (source pixels) limits the segmenter to that part of the source; the mask then covers only it. */
+  segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number, region?: CropRect): PersonMask | null
   close(): void
 }
 
