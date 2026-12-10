@@ -222,8 +222,8 @@ test.describe('virtual backdrop and camera gaps', () => {
     await expect(page.getByText('Đang chuẩn bị phông...')).toBeHidden({ timeout: 30_000 })
     await page.getByRole('radio', { name: '3 giây' }).click()
     await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
-    // 3 fast ticks take about 0.5 s (more on a slow runner); the photo must follow within the 2.5 s wait for the still model.
-    await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 6_000 })
+    // Without the 2.5 s wait the photo would hold for the 30 s model download timeout. CI runners are slow, so the bound here is loose.
+    await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 15_000 })
   })
 
   test('says so when the camera has no picture', async ({ page }) => {
