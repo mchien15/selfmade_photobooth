@@ -221,7 +221,7 @@ test.describe('virtual backdrop and camera gaps', () => {
     await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio').nth(1).check({ force: true })
     await expect(page.getByText('Đang chuẩn bị phông...')).toBeHidden({ timeout: 30_000 })
     await page.getByRole('radio', { name: '3 giây' }).click()
-    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click()
     // 3 fast ticks take about 0.5 s (more on a slow runner); the photo must follow within the 2.5 s wait for the still model.
     await expect(page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })).toBeFocused({ timeout: 6_000 })
   })
