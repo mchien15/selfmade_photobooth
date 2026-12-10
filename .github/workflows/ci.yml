@@ -32,6 +32,9 @@ jobs:
 
   browser-unit:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble # keep in step with @playwright/test; ships chromium and its system libs
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -40,18 +43,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: pw
-        run: echo "v=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:browser
 
   e2e:
     needs: build
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble # keep in step with @playwright/test; ships chromium and its system libs
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -64,13 +63,6 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: pw
-        run: echo "v=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
-      - run: pnpm exec playwright install --with-deps chromium
       - uses: actions/download-artifact@v5
         with:
           name: dist
@@ -79,10 +71,12 @@ jobs:
         env:
           E2E_PREVIEW: '1'
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
-          name: test-results-${{ matrix.shard }}
-          path: test-results/
+          name: e2e-results-${{ matrix.shard }}
+          path: |
+            test-results/
+            pw-results/
           retention-days: 7
           if-no-files-found: ignore
 
