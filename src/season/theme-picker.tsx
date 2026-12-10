@@ -1,7 +1,7 @@
 import { ThemeSwatch } from './picker-swatches'
 import { THEME_NAMES, THEMES, useTheme } from './theme'
 
-/** Radiogroup "Màu giao diện". Full: swatches with the chosen name below. Compact: tiny swatches for the header. Renders nothing outside Noel. */
+/** Radiogroup "Màu giao diện": each name is the radio label and the hover title. Full: big swatches. Compact: small swatches for the header. Renders nothing outside Noel. */
 export function ThemePicker({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   const { theme, setTheme } = useTheme()
   if (!theme) return null
@@ -21,7 +21,6 @@ export function ThemePicker({ compact = false, className = '' }: { compact?: boo
           </label>
         ))}
       </div>
-      {!compact && <p className="-mt-0.5 font-display text-[13px] leading-none opacity-90">{THEME_NAMES[theme]}</p>}
     </div>
   )
 }

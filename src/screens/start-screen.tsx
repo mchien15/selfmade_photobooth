@@ -110,7 +110,7 @@ function Greeting({ theme, onStart }: { theme: Theme; onStart: () => void }) {
       <p className="scene-rule">&amp; a happy new year</p>
       <button type="button" onClick={onStart} className="scene-cta">Bắt đầu chụp</button>
       {/* Above the greeting on phones (the empty band under the strip), under the button on laptops (out of the flow, so the lockup does not move). */}
-      <ThemePicker className="mb-3 max-lg:order-first lg:absolute lg:left-1/2 lg:top-[calc(100%+2.5dvh)] lg:mb-0 lg:-translate-x-1/2" />
+      <ThemePicker className="max-lg:order-first max-lg:mb-[2.2dvh] lg:absolute lg:left-1/2 lg:top-[calc(100%+2dvh)] lg:-translate-x-1/2" />
     </>
   )
 }
