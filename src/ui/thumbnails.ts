@@ -113,7 +113,7 @@ export async function presetThumbnail(id: PresetId): Promise<string> {
 }
 
 export const frameOptions = (frames: LoadedFrame[]): Option[] =>
-  frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp`, badge: String(shotCount(f)), thumb: () => frameThumbnail(f) }))
+  frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp`, meta: `${shotCount(f)} tấm`, printAspect: f.width / f.height, thumb: () => frameThumbnail(f) }))
 
 export const backdropOptions = (backdrops: BackdropDef[]): Option[] => [
   { id: NO_BACKDROP, label: 'Nền thật', thumb: () => backdropThumbnail(null) },
