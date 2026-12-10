@@ -204,3 +204,68 @@ test('Chỉnh lại ảnh link goes back one screen', async ({ page }) => {
   await page.goBack()
   await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeVisible()
 })
+
+async function toReview(page: Page) {
+  await openCapture(page)
+  await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+}
+const shutter = (page: Page) => page.getByRole('button', { name: /^Chụp$/ })
+const start = (page: Page) => page.getByRole('button', { name: 'Bắt đầu chụp' })
+
+test.describe('history stays in step with the screens', () => {
+  test('retake from review, then back', async ({ page }) => {
+    await toReview(page)
+    await page.getByRole('button', { name: 'Chụp lại tấm 2' }).click()
+    await page.getByRole('button', { name: 'Xong' }).click()
+    await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+    await page.goBack()
+    await expect(shutter(page)).toBeVisible()
+    await page.goBack()
+    await expect(start(page)).toBeVisible()
+  })
+
+  test('new set from review or result, then one back reaches start', async ({ page }) => {
+    await toReview(page)
+    await page.getByRole('button', { name: /Chụp lại từ đầu/ }).click()
+    await expect(shutter(page)).toBeVisible()
+    await page.goBack()
+    await expect(start(page)).toBeVisible()
+    await start(page).click()
+    await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+    await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+    await page.getByRole('button', { name: /Chụp lại từ đầu/ }).click()
+    await expect(shutter(page)).toBeVisible()
+    await page.goBack()
+    await expect(start(page)).toBeVisible()
+  })
+
+  test('reload on review opens start and starts no camera', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __gum: number }
+      w.__gum = 0
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = (c) => (w.__gum++, original(c))
+    })
+    await toReview(page)
+    await page.reload()
+    await expect(start(page)).toBeVisible()
+    await expect.poll(() => page.evaluate(() => history.state?.i)).toBe(0)
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => (window as unknown as { __gum: number }).__gum)).toBe(0)
+    await page.goBack() // leaves the app: there is no dead entry to step through
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe('about:blank')
+  })
+
+  test('forward after backing out of result reaches review again', async ({ page }) => {
+    await toReview(page)
+    await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+    await expect(page.getByRole('button', { name: /Chụp lại từ đầu/ })).toBeVisible()
+    for (let i = 0; i < 3; i++) await page.goBack()
+    await expect(start(page)).toBeVisible()
+    await page.goForward()
+    await page.goForward()
+    await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+  })
+})

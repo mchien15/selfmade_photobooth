@@ -32,6 +32,7 @@ function loadTheme() {
 }
 
 type View = 'start' | 'capture' | 'review' | 'result'
+const RANK: Record<View, number> = { start: 0, capture: 1, review: 2, result: 3 }
 const viewOf = (step: Step, sessionStep: 'capture' | 'review'): View | null =>
   step === 'session' ? sessionStep : step === 'start' || step === 'result' ? step : null
 
@@ -84,14 +85,28 @@ export function App() {
     dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, i) => ({ shotIndex: i, image, mirror: false, mask: null, particles: null, slotAspect: frame && slotAspect(frame, slots[i]) })) })
     setStep('session')
   }
-  // Browser back and the iOS swipe go one screen back: each forward move pushes an entry, popstate steps the screen back.
+  // Browser back and the iOS swipe go one screen back. history.state is { view, i }: i counts our entries, the first is 0.
+  // Moving to a later screen pushes an entry; moving to an earlier one rewinds to that screen's entry, so no dead entries pile up.
   const view = viewOf(step, session.step)
   const latest = useRef({ session, view })
   latest.current = { session, view }
+  const reloadDepth = useRef<number>(history.state?.i ?? 0) // state outlives a reload, the session does not
   useEffect(() => {
-    if (!view || history.state?.view === view) return // arrived by popstate: the entry already exists
-    if (history.state?.view) history.pushState({ view }, '')
-    else history.replaceState({ view }, '')
+    if (reloadDepth.current > 0) {
+      addEventListener('popstate', () => history.replaceState({ view: 'start', i: 0 }, ''), { once: true })
+      history.go(-reloadDepth.current)
+      reloadDepth.current = 0
+      return
+    }
+    const at = history.state as { view: View; i: number } | null
+    if (!view || at?.view === view) return // arrived by popstate: the entry already exists
+    if (!at?.view) history.replaceState({ view, i: 0 }, '')
+    else if (RANK[view] > RANK[at.view]) history.pushState({ view, i: at.i + 1 }, '')
+    else {
+      const back = Math.min(RANK[at.view] - RANK[view], at.i) // the in-app path starts at review: never leave the page
+      if (back > 0) history.go(-back)
+      else history.replaceState({ view, i: at.i }, '')
+    }
   }, [view])
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
@@ -102,8 +117,10 @@ export function App() {
       else if (to === 'capture') {
         setStep('session')
         if (s.step === 'review') dispatch({ type: 'retake', index: s.shots.length - 1 }) // every shot stays; any slot can be retaken
-      } else if (s.step === 'review') setStep(to === 'review' ? 'session' : 'result')
-      else history.replaceState({ view: now }, '') // forward to a screen that is not ready: stay
+      } else if (!s.shots.includes(null)) {
+        if (s.step !== 'review') dispatch({ type: 'open-review' })
+        setStep(to === 'review' ? 'session' : 'result')
+      } else history.go(RANK[now] - RANK[to]) // forward to a screen that is not ready: step back to where we were
     }
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)

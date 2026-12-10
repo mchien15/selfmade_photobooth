@@ -61,6 +61,7 @@ export type CaptureAction =
   | { type: 'retake'; index: number; decide?: boolean }
   /** Keep the pending shot and move on to the next empty slot, or to review. */
   | { type: 'keep' }
+  | { type: 'open-review' }
   /** A countdown was cancelled: if the selected slot still holds its photo, ask keep or retake again. */
   | { type: 'cancel-retake' }
   | { type: 'compress-discarded'; bitmap: ImageBitmap; blob: Blob }
@@ -159,6 +160,8 @@ export function captureSessionReducer(state: CaptureSessionState, action: Captur
       return { ...state, activeShotIndex: action.index, step: 'capture', pending: action.decide && state.shots[action.index] ? action.index : null }
     case 'keep':
       return state.pending === null ? state : withShots({ ...state, pending: null }, state.shots)
+    case 'open-review':
+      return state.shots.includes(null) ? state : { ...state, step: 'review', pending: null }
     case 'cancel-retake':
       return state.shots[state.activeShotIndex] ? { ...state, pending: state.activeShotIndex } : state
     case 'compress-discarded':
