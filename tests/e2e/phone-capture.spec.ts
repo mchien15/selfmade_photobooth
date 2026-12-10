@@ -75,6 +75,51 @@ test.describe('phone shutter', () => {
     expect(cards.y + cards.height).toBeLessThanOrEqual(box.y + 0.5)
   })
 
+  test('dock keeps a quiet outline where the last shot will show', async ({ page }) => {
+    await openCapture(page)
+    const left = page.getByRole('group', { name: 'Điều khiển máy ảnh' }).locator('> div').first()
+    await expect(left).toHaveAttribute('aria-hidden', 'true')
+    const box = (await left.locator('> span').boundingBox())!
+    expect(box.height).toBeGreaterThan(40)
+    expect(await left.locator('> span').evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('1px')
+  })
+
+  test('shutter becomes a stop button during the countdown', async ({ page }) => {
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).tap()
+    await page.getByRole('button', { name: /^Chụp$/ }).tap()
+    await expect(countdownText(page)).toContainText(/\d/)
+    const { x, y } = await centre(page, 'Dừng đếm')
+    await page.touchscreen.tap(x, y)
+    await expect(countdownText(page)).toHaveText('')
+    await page.waitForTimeout(3500)
+    await expect(page.locator('[data-filled="true"]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeEnabled()
+  })
+
+  test('review has the same solid dock and the last card clears it', async ({ page }) => {
+    await openCapture(page)
+    await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+    await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+    const box = (await page.getByRole('button', { name: 'Xong, lưu ảnh' }).locator('xpath=ancestor::div[contains(@class,"dock")]').boundingBox())!
+    expect([box.x, box.width, box.y + box.height]).toEqual([0, 390, 844])
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const last = page.getByRole('button', { name: /^Chụp lại tấm/ }).last()
+    const { x, y } = await centre(page, /^Chụp lại tấm 4$/)
+    expect(await topButtonAt(page, x, y)).toBeDefined()
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.getAttribute('aria-label'), [x, y])).toBe('Chụp lại tấm 4')
+    expect((await last.boundingBox())!.y + (await last.boundingBox())!.height).toBeLessThanOrEqual(box.y)
+  })
+
+  test('deciding on a shot leaves no empty panel', async ({ page }) => {
+    test.slow()
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp$/ }).click()
+    await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeEnabled({ timeout: 10_000 })
+    expect(await page.locator('aside').boundingBox()).toBeNull()
+  })
+
   test('flip button toggles mirror', async ({ page }) => {
     await openCapture(page)
     const flip = page.getByRole('group', { name: 'Điều khiển máy ảnh' }).getByRole('button', { name: 'Lật ảnh' })

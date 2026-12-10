@@ -276,14 +276,17 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     keepRef.current?.focus({ preventScroll: true })
     stageRef.current?.scrollIntoView({ block: 'nearest' }) // the photo and the two buttons are on screen together
   }, [pending])
+  function cancelCountdown() {
+    if (count === null) return
+    setCount(null)
+    dispatch({ type: 'cancel-retake' })
+  }
+  // A phone has no Esc: during the countdown the shutter itself stops it.
+  const stopping = !wide && count !== null
   useShortcuts({
     onShoot: pending === null ? startCountdown : keep,
     onKeep: keep,
-    onCancel: () => {
-      if (count === null) return
-      setCount(null)
-      dispatch({ type: 'cancel-retake' })
-    },
+    onCancel: cancelCountdown,
     onRetake: () => {
       const target = retakeTarget(session)
       if (target !== null) retake(target)
@@ -321,7 +324,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       <CornerDecor place="page" />
       <AppHeader step={1} />
 
-      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-start'}`}>
+      <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-center'}`}>
         <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
           <CornerDecor place="stage" />
           {wide && frame && (
@@ -333,7 +336,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
             <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
               <div
                 style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
-                className="preview-box grid place-items-center rounded-[20px] p-3 [--preview-max:32dvh] lg:min-h-0 lg:flex-1 lg:p-5"
+                className={`preview-box grid place-items-center rounded-[20px] p-3 lg:min-h-0 lg:flex-1 lg:p-5 ${pending === null ? '[--preview-max:32dvh]' : '[--preview-max:50dvh]'}`}
               >
                 <div
                   ref={stageRef}
@@ -396,7 +399,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           </div>
         </section>
 
-        <aside className={SIDE_PANEL}>
+        <aside className={`${SIDE_PANEL} ${pending === null ? '' : 'max-lg:contents!'}`}>
           <div className="flex items-baseline gap-3 max-lg:sr-only">
             <h2 className="font-display text-3xl font-semibold short:text-2xl">{activeTab.title}</h2>
             <p className="meta">{counts[tab]} {activeTab.unit}</p>
@@ -461,19 +464,20 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           {pending === null ? (
             <div role="group" aria-label="Điều khiển máy ảnh" className="dock flex shrink-0 items-center gap-4 max-lg:grid-cols-[1fr_auto_1fr] max-lg:gap-3">
               <div aria-hidden="true" className="flex min-w-0 justify-start lg:hidden">
-                {frame && lastShotIndex >= 0 && (
-                  <span style={{ aspectRatio: slotAspect(frame, lastShotIndex) }} className="block h-14 overflow-hidden rounded-lg bg-surface">
-                    <Thumb shot={shots[lastShotIndex]!} aspect={slotAspect(frame, lastShotIndex)} />
-                  </span>
-                )}
+                <span style={{ aspectRatio: frame ? slotAspect(frame, Math.max(lastShotIndex, 0)) : 1.5 }} className={`block h-14 overflow-hidden rounded-lg ${lastShotIndex >= 0 ? 'bg-surface' : 'border border-line'}`}>
+                  {frame && lastShotIndex >= 0 && <Thumb shot={shots[lastShotIndex]!} aspect={slotAspect(frame, lastShotIndex)} />}
+                </span>
               </div>
               <button
                 type="button"
-                disabled={!canShoot}
-                onClick={startCountdown}
+                disabled={!stopping && !canShoot}
+                aria-label={stopping ? 'Dừng đếm' : undefined}
+                onClick={stopping ? cancelCountdown : startCountdown}
                 className="grid size-20 shrink-0 place-items-center rounded-full border-2 border-text p-1.5 transition-transform active:scale-95 disabled:opacity-40 lg:size-28 short:size-[4.5rem]"
               >
-                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">Chụp</span>
+                <span className="grid size-full place-items-center rounded-full bg-accent text-lg font-semibold text-accent-text">
+                  {stopping ? <span aria-hidden="true" className="size-6 rounded-[4px] bg-accent-text" /> : 'Chụp'}
+                </span>
               </button>
               <kbd className="hint-fine rounded-lg bg-surface px-3 py-1.5 text-sm font-medium max-lg:hidden">Space</kbd>
               <div className="flex justify-end lg:hidden">
