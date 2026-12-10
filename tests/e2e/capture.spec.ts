@@ -93,16 +93,19 @@ test('Space shoots after a picker, pill or toggle has focus', async ({ page }, i
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   const countdown = page.locator('[aria-live=assertive]')
-  await page.getByRole('radio', { name: '10 giây' }).click() // "3" lasts one second: a slow CI runner can miss it between polls
+  // Each number shows for one second, so a slow runner can miss any single one between polls (the first poll can come after "10" is gone).
+  // A 10 s countdown shows some number for 10 s: assert one is running, not which.
+  const running = /^\d+$/
+  await page.getByRole('radio', { name: '10 giây' }).click()
   await page.keyboard.press('Space')
-  await expect(countdown).toContainText('10')
+  await expect(countdown).toHaveText(running)
   await page.keyboard.press('Escape')
   await expect(countdown).toHaveText('')
   const mirror = page.getByRole('checkbox', { name: 'Lật ảnh' })
   const before = await mirror.isChecked()
   await mirror.click()
   await page.keyboard.press('Space')
-  await expect(countdown).toContainText('10')
+  await expect(countdown).toHaveText(running)
   await expect(mirror).toBeChecked({ checked: !before }) // only the click toggled it
 })
 
