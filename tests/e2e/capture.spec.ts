@@ -89,16 +89,16 @@ test('Space shoots after a picker, pill or toggle has focus', async ({ page }, i
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   const countdown = page.locator('[aria-live=assertive]')
-  await page.getByRole('radio', { name: '3 giây' }).click()
+  await page.getByRole('radio', { name: '10 giây' }).click() // "3" lasts one second: a slow CI runner can miss it between polls
   await page.keyboard.press('Space')
-  await expect(countdown).toContainText('3')
+  await expect(countdown).toContainText('10')
   await page.keyboard.press('Escape')
   await expect(countdown).toHaveText('')
   const mirror = page.getByRole('checkbox', { name: 'Lật ảnh' })
   const before = await mirror.isChecked()
   await mirror.click()
   await page.keyboard.press('Space')
-  await expect(countdown).toContainText('3')
+  await expect(countdown).toContainText('10')
   await expect(mirror).toBeChecked({ checked: !before }) // only the click toggled it
 })
 
@@ -248,6 +248,67 @@ test.describe('virtual backdrop and camera gaps', () => {
     await page.locator('input[type=file]').setInputFiles([0, 1, 2, 3].map(photo))
     await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible({ timeout: 30_000 })
     expect(await page.evaluate(() => (window as unknown as { __runs: number }).__runs)).toBeGreaterThanOrEqual(4)
+  })
+
+  test('uploaded photos show the backdrop in the photo slot, not the original background', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    test.setTimeout(90_000)
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+    })
+    // A drawn portrait on a plain wall: the model reads it as a person. Never a real photo.
+    const drawn = async () => {
+      await page.goto('/')
+      const url = await page.evaluate(() => {
+        const c = document.createElement('canvas')
+        c.width = 480
+        c.height = 640
+        const g = c.getContext('2d')!
+        g.fillStyle = '#d8c9a8'
+        g.fillRect(0, 0, 480, 640)
+        g.fillStyle = '#2f4f8f' // shoulders
+        g.beginPath(); g.moveTo(40, 640); g.quadraticCurveTo(60, 400, 240, 390); g.quadraticCurveTo(420, 400, 440, 640); g.fill()
+        g.fillStyle = '#e0ac8c' // neck and face
+        g.fillRect(205, 330, 70, 80)
+        g.beginPath(); g.ellipse(240, 250, 95, 120, 0, 0, Math.PI * 2); g.fill()
+        g.fillStyle = '#2b1d14' // hair, eyes, mouth
+        g.beginPath(); g.ellipse(240, 170, 100, 70, 0, Math.PI, 0); g.fill()
+        g.fillRect(200, 240, 22, 8); g.fillRect(258, 240, 22, 8); g.fillRect(215, 310, 50, 6)
+        return c.toDataURL('image/png')
+      })
+      return { name: 'drawn.png', mimeType: 'image/png', buffer: Buffer.from(url.split(',')[1], 'base64') }
+    }
+    const portrait = await drawn()
+    const photo = () => portrait
+    /** Pixels down the left edge of slot 1 (80..560 x 270..910 of the 1200x1800 sheet), where the teddy photo has only background. */
+    async function leftEdgeOfSlot1(withBackdrop: boolean) {
+      await page.goto('/?season=noel')
+      await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+      await page.getByRole('radio', { name: 'Khung', exact: true }).check({ force: true })
+      await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: /Santa's List/ }).check({ force: true })
+      if (withBackdrop) {
+        await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
+        await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio', { name: /Caro đỏ rượu/ }).check({ force: true })
+      }
+      await page.locator('input[type=file]').setInputFiles([0, 1, 2, 3].map(photo))
+      const canvas = page.locator('canvas[aria-label="Ảnh xem trước"]') // the review screen opens when the slots are full
+      await expect(canvas).toBeVisible({ timeout: 30_000 })
+      return canvas.evaluate((el) => {
+        const c = el as HTMLCanvasElement
+        const ctx = c.getContext('2d')!
+        const x = Math.round(((80 + 12) / 1200) * c.width)
+        return Array.from({ length: 8 }, (_, i) => Array.from(ctx.getImageData(x, Math.round(((290 + i * 80) / 1800) * c.height), 1, 1).data.slice(0, 3)))
+      })
+    }
+    // The medium model arrives after the old 2.5 s race, as on a first visit over a slow connection.
+    await page.route('**/models/longpipe/medium-*.onnx', async (route) => {
+      await new Promise((done) => setTimeout(done, 4_000))
+      await route.continue().catch(() => undefined)
+    })
+    const original = await leftEdgeOfSlot1(false)
+    const withBackdrop = await leftEdgeOfSlot1(true)
+    const differing = withBackdrop.filter((px, i) => px.some((v, k) => Math.abs(v - original[i][k]) > 40)).length
+    expect(differing).toBeGreaterThanOrEqual(5) // the cut-out photo shows the backdrop where the original showed the teddy photo's wall
   })
 
   // delay 6 s: the medium model is slow but within the upload budget. delay 25 s: it is not, so the small model cuts the photo out.

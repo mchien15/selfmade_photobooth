@@ -17,6 +17,9 @@ async function photos(page: Page, count: number) {
 
 test.skip(({ isMobile }) => isMobile, 'the fake camera does not play on the iPhone project')
 
+// Two real 3 s countdowns, software WebGL and a download: 20 to 30 s on the 2-core CI runner, so the default 30 s had no margin.
+test.beforeEach(() => test.slow())
+
 test('retaken photo is still in the download-all zip', async ({ page }) => {
   await page.goto('/?season=none')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
