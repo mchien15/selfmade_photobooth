@@ -3,7 +3,7 @@ import { drawPlaid } from '../../motifs'
 
 const backdrop: BackdropDef = {
   id: 'pink-gingham',
-  name: 'Gingham hồng kem',
+  name: 'Caro hồng kem',
   suggestedPresetId: 'rosy-bright',
   paint(ctx, { width, height }) {
     const step = width * 0.1 // checks ~0.5 of a face width
