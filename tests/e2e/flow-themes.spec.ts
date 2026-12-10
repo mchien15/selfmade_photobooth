@@ -6,7 +6,9 @@ const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buff
 
 type Box = { x: number; y: number; width: number; height: number }
 const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-const boxes = async (loc: Locator) => (await Promise.all((await loc.all()).map((l) => l.boundingBox()))).filter((b): b is Box => !!b)
+/** All rects in one step: a per-element boundingBox() on a snapshot waits forever for one that hides in between (the 8 s light tip, a status). */
+const boxes = (loc: Locator): Promise<Box[]> =>
+  loc.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map(({ x, y, width, height }) => ({ x, y, width, height })))
 /** Result is a fixed scene: it never scrolls, so check that the lockup and both links sit fully inside the viewport. */
 async function expectLockupInView(page: Page) {
   const vp = page.viewportSize()!
@@ -19,8 +21,8 @@ async function expectLockupInView(page: Page) {
   }
   inView(await page.locator('.scene-hero').boundingBox(), 'lockup')
   inView(await page.locator('.scene-actions [data-primary="true"]').boundingBox(), 'primary action')
-  inView(await page.getByRole('button', { name: /Chụp bộ mới/ }).boundingBox(), 'new set link')
-  inView(await page.getByRole('button', { name: /Quay lại chỉnh/ }).boundingBox(), 'back link')
+  inView(await page.getByRole('button', { name: /Chụp lại từ đầu/ }).boundingBox(), 'new set link')
+  inView(await page.getByRole('button', { name: /Chỉnh lại ảnh/ }).boundingBox(), 'back link')
 }
 /** On result the decor is `.deco` (scene), never over a button or a link. */
 async function expectDecorClearOfActions(page: Page) {
@@ -37,7 +39,7 @@ async function openCapture(page: Page, theme: string) {
 /** Fills every slot with teddy photos (the file input takes as many as there are free slots). */
 async function openReview(page: Page, theme: string, frame?: RegExp, shots = 3) {
   await openCapture(page, theme)
-  if (frame) await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: frame }).check({ force: true })
+  if (frame) await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: frame }).check()
   await page.locator('input[type=file]').setInputFiles(Array.from({ length: shots }, (_, i) => photo(i)))
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 }
@@ -276,11 +278,10 @@ test.describe('compose failure', () => {
   }
 })
 
-test('screen light on a phone does not widen the page while the countdown runs', async ({ page }, info) => {
+test('flash on a phone does not widen the page while the countdown runs', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone', 'one phone project is enough')
   await openCapture(page, 'paper')
   await page.getByRole('radio', { name: '10 giây' }).click()
-  await page.getByText('Đèn màn hình').click()
   await page.getByRole('button', { name: /^Chụp/ }).click()
   await expect(page.locator('main.bg-screen-light')).toBeVisible()
   // innerWidth would grow with a widened layout on mobile, so compare with the real device width.

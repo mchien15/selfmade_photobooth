@@ -35,10 +35,9 @@ test.describe('in-app browser screen', () => {
           expect(b!.y + b!.height).toBeLessThanOrEqual(h)
           boxes.push(b!)
         }
-        for (const d of await page.locator('.deco').all()) {
-          const db = await d.boundingBox() // null when the decor is hidden on this size
-          if (db) for (const b of boxes) expect(overlap(db, b), JSON.stringify({ db, b })).toBe(false)
-        }
+        // One atomic read; a zero-size rect is decor hidden on this size.
+        const decor = await page.locator('.deco').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map(({ x, y, width, height }) => ({ x, y, width, height })))
+        for (const db of decor) for (const b of boxes) expect(overlap(db, b), JSON.stringify({ db, b })).toBe(false)
         const colors = await page.evaluate(() => {
           const rgb = (s: string) => s.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number)
           const cs = (sel: string) => getComputedStyle(document.querySelector(sel)!)

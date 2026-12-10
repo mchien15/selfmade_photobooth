@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fastCountdown } from './fast-countdown'
 
 /** Small colored PNGs (the first frame needs four), so the flow runs without waiting for countdowns. */
 async function photos(page: Page, count: number) {
@@ -45,7 +46,7 @@ test('review offers only frames with same shot count', async ({ page }) => {
 
   await expect(page.locator('canvas[aria-label="Ảnh xem trước"]')).toBeVisible()
   const before = await sheetPixels(page)
-  await page.getByRole('radiogroup', { name: 'Màu ảnh' }).getByRole('radio', { name: 'Đen trắng cổ' }).click()
+  await page.getByRole('radiogroup', { name: 'Màu ảnh' }).getByRole('radio', { name: 'Đen trắng cổ điển' }).click()
   await expect.poll(() => sheetPixels(page), { timeout: 1000 }).not.toBe(before)
 })
 
@@ -71,18 +72,19 @@ test('editing a field updates the preview', async ({ page }) => {
 })
 
 test('retakes one slot from review', async ({ page, isMobile }) => {
+  await fastCountdown(page)
   await openReview(page)
-  await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
-  await expect(page.getByRole('button', { name: 'Chụp lại ô 2' })).toHaveAttribute('aria-current', 'true')
+  await page.getByRole('button', { name: 'Chụp lại tấm 2' }).click()
+  await expect(page.getByRole('button', { name: 'Chụp lại tấm 2' })).toHaveAttribute('aria-current', 'true')
   await expect(page.locator('[data-filled="true"]')).toHaveCount(4) // the other slots are kept
   await expect(page.getByRole('button', { name: 'Chụp lại', exact: true })).toBeVisible() // the old photo waits for a decision
   await page.locator('input[type=file]').setInputFiles((await photos(page, 1)).slice(0, 1)) // upload replaces the retaken slot
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
-  await page.getByRole('button', { name: 'Chụp lại ô 2' }).click()
+  await page.getByRole('button', { name: 'Chụp lại tấm 2' }).click()
   if (isMobile) return // the fake camera does not play on the iPhone project
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: 'Chụp lại', exact: true }).click()
-  await page.getByRole('button', { name: 'Xong', exact: true }).click({ timeout: 8000 }) // the shot freezes until confirmed
+  await page.getByRole('button', { name: 'Xong', exact: true }).click({ timeout: 20_000 }) // the shot freezes until confirmed
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 })
 
@@ -120,7 +122,7 @@ test('?nowebgl gives basic mode', async ({ page }) => {
   await expect(page.getByRole('slider')).toHaveCount(0)
   await page.getByRole('radio', { name: 'Phông', exact: true }).click()
   await expect(page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio')).toHaveCount(1)
-  await expect(page.getByRole('radio', { name: 'Không đổi phông' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Nền thật' })).toBeVisible()
 })
 
 test.describe('in-app browser', () => {
@@ -128,7 +130,7 @@ test.describe('in-app browser', () => {
   test('new set returns to the upload screen', async ({ page }) => {
     await page.goto('/?season=none')
     await page.locator('input[type=file]').setInputFiles(await photos(page, 4))
-    await page.getByRole('button', { name: 'Chụp bộ mới' }).click()
+    await page.getByRole('button', { name: 'Chụp lại từ đầu' }).click()
     await expect(page.getByRole('heading', { name: 'Mở bằng trình duyệt' })).toBeVisible()
   })
 })

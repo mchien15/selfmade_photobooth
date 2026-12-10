@@ -4,7 +4,7 @@ import { vignette } from '../paint-helpers'
 
 const backdrop: BackdropDef = {
   id: 'tartan-burgundy',
-  name: 'Tartan đỏ rượu rêu',
+  name: 'Caro đỏ rượu',
   suggestedPresetId: 'warm-film',
   paint(ctx, { width, height }) {
     const step = width * 0.16 // ~0.8 of a face width: 4-5 checks across a head

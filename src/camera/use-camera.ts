@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CameraErrorKind } from '../contracts'
+import type { BrowserEnvironment, CameraErrorKind } from '../contracts'
+import { detectBrowserEnvironment } from './browser-environment'
 import { toCameraErrorKind } from './camera-errors'
 
 type Status = 'idle' | 'starting' | 'live' | 'error'
 
-/** No aspectRatio, min or exact: they make Safari and some webcams refuse. */
-const IDEAL_SIZE = { width: { ideal: 1920 }, height: { ideal: 1080 } }
+/**
+ * No aspectRatio, min or exact: they make Safari and some webcams refuse.
+ * iPhone and iPad get 4:3, their widest selfie view (the video then arrives portrait; trust videoWidth/videoHeight). Macs keep 16:9.
+ * An iPad with a desktop user agent reports as a touch Mac.
+ */
+export function idealSize(env: Pick<BrowserEnvironment, 'os' | 'isTouch'> = detectBrowserEnvironment()) {
+  const apple = env.os === 'ios' || (env.os === 'macos' && env.isTouch)
+  return { width: { ideal: 1920 }, height: { ideal: apple ? 1440 : 1080 } }
+}
 
 /** Stops the old tracks first (WebKit bug 259364), then opens a new stream. Retries with plain `video: true` when the constraints are refused. */
 export async function openStream(previous: MediaStream | null, video: MediaTrackConstraints): Promise<MediaStream> {
@@ -107,8 +115,8 @@ export function useCamera(options: { onError?: (error: unknown) => void } = {}):
     [],
   )
 
-  const start = useCallback(() => open({ ...IDEAL_SIZE, facingMode: 'user' }), [open])
-  const switchDevice = useCallback((deviceId: string) => open({ ...IDEAL_SIZE, deviceId: { exact: deviceId } }), [open])
+  const start = useCallback(() => open({ ...idealSize(), facingMode: 'user' }), [open])
+  const switchDevice = useCallback((deviceId: string) => open({ ...idealSize(), deviceId: { exact: deviceId } }), [open])
   const stop = useCallback(() => {
     generation.current++
     current.current?.getTracks().forEach((t) => t.stop())

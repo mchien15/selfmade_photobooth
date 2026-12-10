@@ -21,6 +21,7 @@ export function OpenInBrowserScreen({
 }) {
   const sample = useMemo(() => (packs ? pickSample(packs) : null), [packs])
   const [copied, setCopied] = useState(false)
+  const [drawn, setDrawn] = useState(false)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(location.href)
@@ -50,7 +51,7 @@ export function OpenInBrowserScreen({
   const copyLabel = copied ? 'Đã copy link' : 'Copy link'
   if (theme && sample) {
     return (
-      <Scene theme={theme} aspect={sample.frame.width / sample.frame.height} tail className="scene-inapp" strip={<SampleStrip pack={sample.pack} frame={sample.frame} noel />}>
+      <Scene theme={theme} aspect={sample.frame.width / sample.frame.height} tail ready={drawn} className="scene-inapp" strip={<SampleStrip pack={sample.pack} frame={sample.frame} noel onDrawn={setDrawn} />}>
         <div aria-hidden="true" className="scene-greeting"><GreetingTitle theme={theme} /></div>
         <h1 className="scene-rule">Mở bằng trình duyệt</h1>
         <p className="inapp-msg">{message}</p>

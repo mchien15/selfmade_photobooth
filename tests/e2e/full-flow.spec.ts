@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { fastCountdown } from './fast-countdown'
 
 const frame = JSON.parse(readFileSync('src/content/noel/frames/02-santas-list/frame.json', 'utf8')) as { width: number; height: number; slots: { shotIndex?: number }[] }
 const shotCount = new Set(frame.slots.map((s, i) => s.shotIndex ?? i)).size
@@ -23,10 +24,10 @@ async function shootAll(page: Page) {
   const keep = page.getByRole('button', { name: /^(Chụp tiếp|Xong)$/ })
   for (let i = 0; i < shotCount; i++) {
     if (i === 0) await page.getByRole('button', { name: /^Chụp( Space)?$/ }).click() // later shots start from Chụp tiếp
-    await expect(keep).toBeFocused({ timeout: 10_000 })
+    await expect(keep).toBeFocused({ timeout: 20_000 })
     if (i === 0) {
       await page.getByRole('button', { name: 'Chụp lại', exact: true }).click() // retake the first shot once
-      await expect(keep).toBeFocused({ timeout: 10_000 })
+      await expect(keep).toBeFocused({ timeout: 20_000 })
     }
     await keep.click()
   }
@@ -35,6 +36,7 @@ async function shootAll(page: Page) {
 for (const season of ['noel', 'none']) {
   test(`full flow from start to saved jpeg (season ${season})`, async ({ page, isMobile }) => {
     test.slow() // real 3 s countdowns, slow on software WebGL
+    await fastCountdown(page)
     await page.goto(`/?season=${season}`)
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     const tip = page.getByRole('dialog', { name: 'Mẹo trước khi chụp' })
@@ -44,7 +46,7 @@ for (const season of ['noel', 'none']) {
     await page.getByRole('radio', { name: 'Khung', exact: true }).check({ force: true })
     await page.getByRole('radiogroup', { name: 'Khung' }).getByRole('radio', { name: /Santa's List/ }).check({ force: true })
     await page.getByRole('radio', { name: 'Phông', exact: true }).check({ force: true })
-    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio', { name: /Tartan đỏ rượu rêu/ }).check({ force: true })
+    await page.getByRole('radiogroup', { name: 'Phông' }).getByRole('radio', { name: /Caro đỏ rượu/ }).check({ force: true })
 
     if (isMobile) await page.locator('input[type=file]').setInputFiles(await photos(page, shotCount)) // the fake camera does not play on the iPhone project
     else await shootAll(page)

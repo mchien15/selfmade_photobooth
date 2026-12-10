@@ -12,6 +12,7 @@ import { frameOptions, presetOptions } from '../ui/thumbnails'
 import { CornerDecor } from '../season/corner-decor'
 import { currentTheme } from '../season/theme'
 import { SIDE_PANEL, STAGE_GRID, STAGE_MAT, STAGE_PANEL } from '../ui/stage-layout'
+import { useScrollEdges } from '../ui/scroll-edges'
 import { useSheet } from '../ui/use-sheet'
 
 export const REVIEW_PREVIEW_SIZE = 900
@@ -37,6 +38,8 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   if (Object.entries(rest).some(([k, v]) => previewSettings.current[k as keyof SessionSettings] !== v)) previewSettings.current = { ...settings, stickers: [] }
   const { sheet, mode, retry } = useSheet({ frame, shots, settings: previewSettings.current, backdrop, date, longEdge: REVIEW_PREVIEW_SIZE, delayMs: REVIEW_DEBOUNCE_MS })
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const optionsRef = useRef<HTMLDivElement>(null)
+  useScrollEdges(optionsRef)
 
   useEffect(() => {
     if (sheet.status !== 'ready') return
@@ -51,9 +54,9 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   const isNoel = packs.find((p) => p.frames.includes(frame))?.season === 'noel'
 
   return (
-    <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${theme ? 'field' : ''}`}>
+    <main data-theme={theme} className={`dock-space flex min-h-dvh flex-col lg:h-dvh ${theme ? 'field' : ''}`}>
       <CornerDecor place="page" />
-      <AppHeader step={3} />
+      <AppHeader step={2} />
       <div className={STAGE_GRID}>
       <section className={STAGE_PANEL}>
         <CornerDecor place="stage" />
@@ -65,7 +68,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             {sheet.status === 'error' && (
               <div role="alert" className="absolute inset-0 grid place-items-center p-4 text-center">
                 <div>
-                  <p>Không in được ảnh, thử lại</p>
+                  <p>Chưa tạo được ảnh, bấm để thử lại</p>
                   <button type="button" onClick={retry} className="mt-3 rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Thử lại</button>
                 </div>
               </div>
@@ -75,7 +78,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
       </section>
 
       <aside className={SIDE_PANEL}>
-        <div className="flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
+        <div ref={optionsRef} data-scroll-fade className="scroll-fade flex min-h-0 flex-col gap-5 lg:flex-1 lg:overflow-y-auto lg:p-1.5">
           <h1 className="sr-only">Chỉnh ảnh</h1>
           {sameCount.length > 1 && (
             <section aria-labelledby="frame-label" className="flex flex-col gap-2">
@@ -129,16 +132,16 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
           </section>
           <StickerTray stickers={settings.stickers} onChange={(stickers) => dispatch({ type: 'set-stickers', stickers })} />
           <section className="flex flex-col gap-1">
-            <h2 className="section-label">Chụp lại một ô</h2>
-            <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại ô đó, các ô khác giữ nguyên.</p>
+            <h2 className="section-label">Chụp lại một tấm</h2>
+            <p className="text-sm text-muted">Bấm vào ảnh nhỏ để chụp lại tấm đó, các tấm khác giữ nguyên.</p>
             <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+        <div role="group" aria-label="Lưu ảnh" className="dock flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:grid-cols-[auto_1fr] max-lg:gap-x-3">
           <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="min-h-11 rounded-full bg-accent px-8 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
             Xong, lưu ảnh
           </button>
-          <button type="button" onClick={onRestart} className="link-button">Chụp bộ mới <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onRestart} className="link-button">Chụp lại từ đầu <span aria-hidden="true">→</span></button>
         </div>
       </aside>
       </div>

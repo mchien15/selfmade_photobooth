@@ -41,6 +41,11 @@ it('backdrop thumbnail is painted', async () => {
   expect((await pixels(await backdropThumbnail(red))).at(5, 5)).toEqual([255, 0, 0])
 })
 
+it('real-room thumbnail shows a person on a plain wall', async () => {
+  const img = await pixels(await backdropThumbnail(null))
+  expect(img.at(img.width / 2, img.height * 0.42)).not.toEqual(img.at(4, 4))
+})
+
 it('preset thumbnails run the same sample through each preset', async () => {
   const mono = await pixels(await presetThumbnail('classic-bw'))
   const warm = await pixels(await presetThumbnail('warm-film'))

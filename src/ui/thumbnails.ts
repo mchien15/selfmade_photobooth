@@ -41,8 +41,18 @@ export const frameThumbnail = (frame: LoadedFrame, colorwayId = frame.colorways[
     ),
   )
 
+/** "Your real room": the sample person in front of a plain, softly lit wall (radial gradients, since Safari lacks canvas blur). */
+function drawRoom(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const wall = ctx.createRadialGradient(w * 0.35, h * 0.3, 0, w * 0.5, h * 0.5, w * 0.85)
+  wall.addColorStop(0, '#efe6d9')
+  wall.addColorStop(1, '#cdbfae')
+  ctx.fillStyle = wall
+  ctx.fillRect(0, 0, w, h)
+  drawPerson(ctx, w, h)
+}
+
 const backdropUrls = keyedCache<string>()
-/** Null = the real room: an empty tile. */
+/** Null = the real room: the sample person on a plain wall. */
 export const backdropThumbnail = (backdrop: BackdropDef | null) =>
   backdropUrls(backdrop?.id ?? NO_BACKDROP, () =>
     enqueue(async () => {
@@ -51,22 +61,15 @@ export const backdropThumbnail = (backdrop: BackdropDef | null) =>
       const copy = document.createElement('canvas') // the painted canvas is shared: never free it
       copy.width = size.width
       copy.height = size.height
-      if (painted) copy.getContext('2d')!.drawImage(painted, 0, 0)
+      const ctx = copy.getContext('2d')!
+      if (painted) ctx.drawImage(painted, 0, 0)
+      else drawRoom(ctx, size.width, size.height)
       return toUrl(copy)
     }),
   )
 
-/** Flat blocks with tones the presets treat differently: skin, lips, sky, foliage, a grey ramp. */
-function samplePhoto(): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = THUMB_WIDTH
-  c.height = Math.round((THUMB_WIDTH * 5) / 4)
-  const ctx = c.getContext('2d')!
-  const { width: w, height: h } = c
-  ctx.fillStyle = '#9ec3dc'
-  ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = '#5f8a4f'
-  ctx.fillRect(0, h * 0.7, w, h * 0.3)
+/** Shoulders, head and lips as flat shapes: the sample person shared by the colour previews and the "real room" card. */
+function drawPerson(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#6a5a52'
   ctx.beginPath()
   ctx.ellipse(w / 2, h * 1.02, w * 0.3, h * 0.38, 0, 0, Math.PI * 2)
@@ -79,6 +82,20 @@ function samplePhoto(): HTMLCanvasElement {
   ctx.beginPath()
   ctx.ellipse(w / 2, h * 0.55, w * 0.06, h * 0.025, 0, 0, Math.PI * 2)
   ctx.fill()
+}
+
+/** Flat blocks with tones the presets treat differently: skin, lips, sky, foliage, a grey ramp. */
+function samplePhoto(): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = THUMB_WIDTH
+  c.height = Math.round((THUMB_WIDTH * 5) / 4)
+  const ctx = c.getContext('2d')!
+  const { width: w, height: h } = c
+  ctx.fillStyle = '#9ec3dc'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#5f8a4f'
+  ctx.fillRect(0, h * 0.7, w, h * 0.3)
+  drawPerson(ctx, w, h)
   for (let i = 0; i < 8; i++) {
     const v = Math.round((i / 7) * 255)
     ctx.fillStyle = `rgb(${v} ${v} ${v})`
@@ -113,10 +130,10 @@ export async function presetThumbnail(id: PresetId): Promise<string> {
 }
 
 export const frameOptions = (frames: LoadedFrame[]): Option[] =>
-  frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp`, badge: String(shotCount(f)), thumb: () => frameThumbnail(f) }))
+  frames.map((f) => ({ id: f.id, label: f.name, hint: `${shotCount(f)} lần chụp`, meta: `${shotCount(f)} tấm`, printAspect: f.width / f.height, thumb: () => frameThumbnail(f) }))
 
 export const backdropOptions = (backdrops: BackdropDef[]): Option[] => [
-  { id: NO_BACKDROP, label: 'Không đổi phông', thumb: () => backdropThumbnail(null) },
+  { id: NO_BACKDROP, label: 'Nền thật', thumb: () => backdropThumbnail(null) },
   ...backdrops.map((b) => ({ id: b.id, label: b.name, thumb: () => backdropThumbnail(b) })),
 ]
 

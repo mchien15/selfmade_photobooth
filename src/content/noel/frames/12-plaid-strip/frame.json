@@ -53,7 +53,7 @@
   "colorways": [
     {
       "id": "tartan",
-      "name": "Tartan đỏ rêu",
+      "name": "Caro đỏ rêu",
       "colors": {
         "plaidBase": "#7A1E2A",
         "plaidStripe": "#1F4A35",
@@ -67,7 +67,7 @@
     },
     {
       "id": "gingham",
-      "name": "Gingham hồng",
+      "name": "Caro hồng",
       "colors": {
         "plaidBase": "#FBE4E8",
         "plaidStripe": "#E87A93",

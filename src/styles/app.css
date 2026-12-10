@@ -85,6 +85,49 @@ body {
   }
 }
 
+/* Laptop: the option area scrolls, so each end that has more fades out (data-start / data-end from useScrollEdges) and the last card can scroll clear of the fade. */
+@media (min-width: 1024px) {
+  .scroll-fade {
+    padding-bottom: 2.5rem;
+    mask-image: linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  }
+  .scroll-fade[data-start] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  }
+  .scroll-fade[data-end] {
+    mask-image: linear-gradient(to bottom, transparent, #000 36px);
+  }
+  .scroll-fade[data-start][data-end] {
+    mask-image: none;
+  }
+}
+
+/* Phone: the shutter row is a solid bar fixed to the bottom; `.dock-space` on the page keeps the last card clear of it. */
+@media (max-width: 1023px) {
+  .dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    min-height: calc(6.5rem + env(safe-area-inset-bottom));
+    align-items: center;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+    box-shadow: 0 -6px 16px -4px rgb(59 42 38 / 0.14);
+  }
+  .chip-row {
+    padding-inline-end: 1.5rem;
+    scroll-padding-inline-end: 1.5rem;
+  }
+  .chip-row:not([data-end]) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .dock-space {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 .hint-fine {
   display: none;
 }
@@ -98,8 +141,18 @@ body {
   animation: countdown-pop 0.9s ease-out;
   text-shadow: 0 2px 24px rgb(59 42 38 / 0.35);
 }
-.flash {
-  animation: flash 0.35s ease-out forwards;
+/* Screen flash at the shutter: warm near-white, a little brighter toward the top like a light above eye level. On at once, fades out. */
+.stage-panel.stage-lit {
+  background: linear-gradient(to bottom, #fff, #fff6ee 55%) !important;
+}
+.flash-overlay {
+  background: linear-gradient(to bottom, #fff, #fff6ee 55%);
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.flash-overlay[data-on='true'] {
+  opacity: 1;
+  transition: none;
 }
 @keyframes countdown-pop {
   from {
@@ -107,18 +160,12 @@ body {
     transform: scale(1.4);
   }
 }
-@keyframes flash {
-  from {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .countdown-number,
-  .flash {
+  .countdown-number {
     animation: none;
+  }
+  .flash-overlay {
+    transition: none;
   }
 }
 

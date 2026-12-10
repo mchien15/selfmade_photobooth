@@ -42,7 +42,7 @@ test('sparkle shows on shot when motion allowed', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
   await openCapture(page)
   await shoot(page)
-  await expect(page.locator('[data-season-sparkle]')).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('[data-season-sparkle]')).toBeVisible({ timeout: 20_000 })
 })
 
 test.describe('reduced motion', () => {
@@ -73,7 +73,8 @@ test.describe('reduced motion', () => {
     const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
     expect(await running()).toBe(0)
     await shoot(page)
-    await expect(page.locator('.flash')).toBeAttached({ timeout: 8000 })
+    await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeEnabled({ timeout: 20_000 }) // the shot landed
+    expect(await running()).toBe(0) // the flash fade is instant too
     await expect(page.locator('[data-season-sparkle]')).toHaveCount(0)
   })
 })

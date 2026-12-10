@@ -3,6 +3,7 @@ import './field.css'
 import './scene.css'
 import { WaxSeal } from '../ui/wax-seal'
 import type { Theme } from './theme'
+import { ThemePicker } from './theme-picker'
 import bow from './assets/bow-satin.webp'
 import mistletoe from './assets/mistletoe.webp'
 import ribbonH from './assets/ribbon-h.webp'
@@ -49,7 +50,7 @@ function ambient(theme: Theme) {
 const Deco = ({ src, className }: { src: string; className: string }) => <img src={src} alt="" data-decor className={`deco ${className}`} />
 
 /** Noel scene shared by start and result: field, strip, theme decor, ambient motion. `strip` fills a box of `aspect` (width / height); `children` is the lockup beside or below it. `ready` (default true) lets the paper theme print the strip out of its slot. */
-export function Scene({ theme, strip, aspect, tail = false, ready = true, className = '', children }: { theme: Theme; strip: ReactNode; aspect: number; tail?: boolean; ready?: boolean; className?: string; children: ReactNode }) {
+export function Scene({ theme, strip, aspect, tail = false, ready = true, fullPicker = false, className = '', children }: { theme: Theme; strip: ReactNode; aspect: number; tail?: boolean; ready?: boolean; fullPicker?: boolean; className?: string; children: ReactNode }) {
   const { bokeh, glints, flakes } = useMemo(() => ambient(theme), [theme])
   const stripWrap = (
     <div className="strip-wrap" data-ready={ready || undefined}>
@@ -82,7 +83,7 @@ export function Scene({ theme, strip, aspect, tail = false, ready = true, classN
       )}
       {theme === 'paper' && <Deco src={wreath} className="deco-wreath" />}
       {theme === 'pine' && <Deco src={mistletoe} className="deco-mistletoe" />}
-      <p className="scene-brand"><WaxSeal />mai’s corner</p>
+      <div className="scene-brand"><WaxSeal />mai’s corner{!fullPicker && <ThemePicker compact className="max-lg:basis-full max-lg:-ml-2.5 max-lg:items-start" />}</div>
       <div className="scene-hero">{children}</div>
       <div aria-hidden="true" data-season-snow className="pointer-events-none absolute inset-0">
         {flakes.map((style, i) => <div key={i} className="flake" style={style} />)}

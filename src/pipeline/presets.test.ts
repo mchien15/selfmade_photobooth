@@ -7,7 +7,7 @@ describe('colorPresets', () => {
       ['warm-film', 'Film ấm', 10],
       ['rosy-bright', 'Trắng hồng', 45],
       ['clear', 'Trong trẻo', 20],
-      ['classic-bw', 'Đen trắng cổ', 15],
+      ['classic-bw', 'Đen trắng cổ điển', 15],
     ])
   })
 

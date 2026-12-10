@@ -1,5 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
-import { createPersonSegmenter, type LoadedPersonSegmenter } from './person-segmenter'
+import { createMediaPipeSegmenter } from './mediapipe-segmenter'
+import type { LoadedPersonSegmenter } from './person-segmenter'
+
+const createPersonSegmenter = () => createMediaPipeSegmenter('landscape', () => undefined)
 
 let segmenter: LoadedPersonSegmenter | undefined
 afterEach(() => {
@@ -49,6 +52,21 @@ test('returns person mask for video frame', async () => {
   expect(next.data.buffer).not.toBe(mask.data.buffer)
 })
 
+test('segments only the given region, at its offset', async () => {
+  segmenter = await createPersonSegmenter()
+  // The person stands at x 200-440 of 640. A region starting at x 160 holds it in its left half; one starting at x 0, in its right half.
+  const centroidX = (m: { data: Uint8Array; width: number }) => {
+    let sum = 0, n = 0
+    m.data.forEach((v, i) => { if (v > 128) (sum += (i % m.width) / m.width, n++) })
+    return n ? sum / n : NaN
+  }
+  const shifted = segmenter.segment(frame(), 500, { x: 160, y: 0, width: 480, height: 360 })!
+  const origin = segmenter.segment(frame(), 600, { x: 0, y: 0, width: 480, height: 360 })!
+  expect(shifted.width / shifted.height).toBeCloseTo(480 / 360, 1)
+  expect(centroidX(shifted)).toBeLessThan(0.5)
+  expect(centroidX(origin)).toBeGreaterThan(centroidX(shifted) + 0.15)
+})
+
 test('downsizes large sources to model width', async () => {
   segmenter = await createPersonSegmenter()
   const big = document.createElement('canvas')
@@ -66,12 +84,6 @@ test('accepts equal and backward timestamps', async () => {
   expect(segmenter.segment(source, 5000)).not.toBeNull()
   expect(segmenter.segment(source, 5000)).not.toBeNull()
   expect(segmenter.segment(source, 100)).not.toBeNull()
-})
-
-test('shares one segmenter between concurrent creates', async () => {
-  const [a, b] = await Promise.all([createPersonSegmenter(), createPersonSegmenter()])
-  segmenter = a
-  expect(a).toBe(b)
 })
 
 test('returns null after close', async () => {

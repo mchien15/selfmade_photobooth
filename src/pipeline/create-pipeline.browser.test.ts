@@ -114,6 +114,44 @@ describe('createPipeline', () => {
     expect(farWorst).toBeLessThanOrEqual(1)
   })
 
+  it('cutout edge follows the photo edge, not the mask blocks', () => {
+    pipeline = createPipeline([neutral])
+    const [w, h] = [640, 480]
+    // Photo: dark left, bright person right, true edge at 52%. Mask: 16x12 blocks, edge at 50%.
+    const photo = noisyCanvas(w, h, [0, 0, 0], 0)
+    const ctx = photo.getContext('2d')!
+    ctx.fillStyle = '#808080'
+    ctx.fillRect(w * 0.52, 0, w, h)
+    const data = new Uint8Array(16 * 12)
+    for (let y = 0; y < 12; y++) data.fill(255, y * 16 + 8, y * 16 + 16)
+    const backdrop = noisyCanvas(64, 48, [255, 255, 255], 0)
+    const out = pixels(pipeline.exportImage(input(photo, { personMask: { data, width: 16, height: 12 }, backdrop }), { width: w, height: h }))
+    const red = (x: number) => out[(240 * w + x) * 4]
+    expect(red(Math.round(w * 0.51))).toBeGreaterThan(200) // dark side: plain bilinear leaves about 25 (person), the guide gives backdrop
+    expect(red(Math.round(w * 0.53))).toBeLessThan(160) // bright side stays person
+  })
+
+  it('saved photo drops the room-colour halo on soft edges, live preview keeps it', () => {
+    pipeline = createPipeline([neutral])
+    const [w, h] = [640, 480]
+    // Blue person left of 50%, white room right of it; the soft mask edge (46%-58%) lets the white show through.
+    const photo = noisyCanvas(w, h, [255, 255, 255], 0)
+    photo.getContext('2d')!.drawImage(noisyCanvas(w / 2, h, [30, 60, 200], 0), 0, 0)
+    const data = new Uint8Array(64 * 48)
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) data[y * 64 + x] = Math.round(255 * Math.min(1, Math.max(0, (0.58 - (x + 0.5) / 64) / 0.12)))
+    const backdrop = noisyCanvas(64, 48, [0, 0, 0], 0)
+    const run = input(photo, { personMask: { data, width: 64, height: 48 }, backdrop })
+    const red = (c: HTMLCanvasElement) => pixels(c)[(240 * w + Math.round(w * 0.52)) * 4]
+    const saved = red(pipeline.exportImage(run, { width: w, height: h }))
+    pipeline.draw(run, { width: w, height: h })
+    const live = document.createElement('canvas')
+    live.width = w
+    live.height = h
+    live.getContext('2d')!.drawImage(pipeline.canvas, 0, 0)
+    expect(red(live)).toBeGreaterThan(70)
+    expect(saved).toBeLessThan(60)
+  })
+
   it('draw shows the same image as export', () => {
     pipeline = createPipeline()
     const photo = samplePhoto(800, 600)
@@ -146,6 +184,18 @@ describe('createPipeline', () => {
     // skin-colored backdrop must stay unsmoothed
     const rightSmooth = stats(out(100), 156, 16, 240, 176)
     expect(rightSmooth.std[0]).toBeGreaterThan(rightRaw.std[0] * 0.97)
+  })
+
+  it('mask covers only its region of the frame', () => {
+    pipeline = createPipeline([neutral])
+    const person = noisyCanvas(256, 192, [30, 60, 200], 0)
+    const backdrop = noisyCanvas(256, 192, SKIN, 0)
+    // The mask was made from the left half of the frame: its person half is the left quarter of the frame.
+    const maskRegion = { x: 0, y: 0, width: 128, height: 192 }
+    const out = pipeline.exportImage(input(person, { personMask: halfMask(), maskRegion, backdrop }), { width: 256, height: 192 })
+    expect(stats(out, 8, 16, 50, 176).mean[2]).toBeGreaterThan(190)
+    expect(Math.abs(stats(out, 80, 16, 120, 176).mean[0] - SKIN[0])).toBeLessThan(6)
+    expect(Math.abs(stats(out, 160, 16, 240, 176).mean[0] - SKIN[0])).toBeLessThan(6)
   })
 
   it('mirror flips the person side', () => {

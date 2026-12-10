@@ -38,7 +38,7 @@ export interface CropRect {
 export type PresetId = 'warm-film' | 'rosy-bright' | 'clear' | 'classic-bw'
 
 /**
- * Soft person mask for the WHOLE source frame (same aspect as PipelineInput.sourceSize): not cropped, not mirrored.
+ * Soft person mask for the whole source frame (same aspect as PipelineInput.sourceSize), or for PipelineInput.maskRegion when that is set. Not cropped, not mirrored.
  * 0-255, 255 = person. Row-major, length width*height.
  * Owned by the caller: a producer never reuses or mutates the buffer after returning it.
  */
@@ -57,6 +57,8 @@ export interface PipelineInput {
   /** 0-100 */
   smoothing: number
   personMask: PersonMask | null
+  /** Part of the source (pixels) that `personMask` covers; the whole frame when absent. Set when the segmenter ran on the zoomed region. */
+  maskRegion?: CropRect
   /** Canvas with backdrop and back particles already painted, or null. */
   backdrop: HTMLCanvasElement | null
   /** Phase 14 */
@@ -74,7 +76,14 @@ export interface ImagePipeline {
 
 export interface PersonSegmenter {
   /** Returns a new mask the caller may keep (CapturedShot.mask), or null. */
-  segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number): PersonMask | null
+  /** `region` (source pixels) limits the segmenter to that part of the source; the mask then covers only it. */
+  segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number, region?: CropRect): PersonMask | null
+  /** Best-quality mask for one still (the saved shot). Absent: use segment(). `region` as in segment(). `fast`: the small preview model, for when the best one is late. */
+  segmentStill?(source: ImageBitmap | HTMLCanvasElement, region?: CropRect, options?: { fast?: boolean }): Promise<PersonMask | null>
+  /** Start loading what segmentStill needs, so the first shot does not wait for a download. `frame` is the camera frame size. */
+  prepareStill?(frame: Size): void
+  /** Stop preview inference until the returned function is called (a shot is being taken). Stacks. */
+  pause?(): () => void
   close(): void
 }
 
@@ -290,7 +299,7 @@ export interface SessionSettings {
   stickers: PlacedSticker[]
 }
 
-/** Backdrop id meaning "real room" (no segmentation). Display name "Không đổi phông". */
+/** Backdrop id meaning "real room" (no segmentation). Display name "Nền thật". */
 export const NO_BACKDROP = 'none'
 export const DEFAULT_COUNTDOWN = 5
 export const DEFAULT_PRESET: PresetId = 'warm-film'

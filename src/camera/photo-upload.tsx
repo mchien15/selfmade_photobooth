@@ -29,7 +29,7 @@ export function PhotoUpload({ onPhotos, className = 'pill' }: { onPhotos: (photo
       }}
       className={`${className} ${over ? 'bg-line' : ''}`}
     >
-      Chọn ảnh từ máy
+      Tải ảnh lên
       <input
         type="file"
         accept="image/*"
