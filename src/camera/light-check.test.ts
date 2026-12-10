@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideLightHint, holdHint } from './light-check'
+import { decideLightHint, holdHint, lightHintText } from './light-check'
 
 describe('decideLightHint', () => {
   it.each([
@@ -27,5 +27,13 @@ describe('holdHint', () => {
     expect(s.shown).toBeNull()
     s = holdHint(s, 'backlit', 1500)
     expect(s.shown).toBeNull() // new condition restarts the 1 s
+  })
+})
+
+describe('lightHintText', () => {
+  it('only suggests the flash when it is off', () => {
+    expect(lightHintText('dark', false)).toContain('bật đèn flash')
+    expect(lightHintText('dark', true)).not.toContain('flash')
+    expect(lightHintText('backlit', true)).toContain('sau lưng')
   })
 })

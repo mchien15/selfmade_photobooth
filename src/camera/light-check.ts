@@ -11,9 +11,10 @@ const HOLD_MS = 1000
 /** Pixels of a mask class needed before its mean counts: a sliver is noise. */
 const MIN_AREA = 0.02
 
-export const LIGHT_HINT_TEXT: Record<LightHint, string> = {
-  dark: 'Phòng hơi tối, bật đèn flash hoặc thêm đèn',
-  backlit: 'Đèn đang ở sau lưng, quay mặt về phía sáng',
+/** The dark-room hint only offers the flash while it is off. */
+export function lightHintText(hint: LightHint, flashOn: boolean): string {
+  if (hint === 'backlit') return 'Đèn đang ở sau lưng, quay mặt về phía sáng'
+  return flashOn ? 'Phòng hơi tối, thêm đèn hoặc quay mặt về phía sáng' : 'Phòng hơi tối, bật đèn flash hoặc thêm đèn'
 }
 
 /** `person` is the mean luma of the person (the whole frame when no backdrop is on), `background` the mean outside the mask or null. */

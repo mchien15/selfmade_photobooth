@@ -4,7 +4,7 @@ import { describeCameraError } from '../camera/camera-errors'
 import { CameraPicker } from '../camera/camera-picker'
 import { PhotoUpload } from '../camera/photo-upload'
 import { shootWithFlash, waitForExposure } from '../camera/flash-shot'
-import { decideLightHint, frameBrightness, holdHint, LIGHT_HINT_TEXT, measureLight, type HoldState, type LightHint } from '../camera/light-check'
+import { decideLightHint, frameBrightness, holdHint, lightHintText, measureLight, type HoldState, type LightHint } from '../camera/light-check'
 import { useCamera } from '../camera/use-camera'
 import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { type CapturedShot, type PersonMask, type PresetId, type PersonSegmenter, type SeasonPack, type Size } from '../contracts'
@@ -279,7 +279,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       const video = videoRef.current!
       // The saved photo is the zoom region itself, so every later crop (strip, review, export) starts from what the preview showed.
       const grab = () => {
-        if (video.readyState < 2 || !video.videoWidth) return Promise.resolve(null)
+        // A dead track or a paused video still shows its last frame: that is not a photo of now.
+        const trackLive = streamRef.current?.getVideoTracks()[0]?.readyState === 'live'
+        if (!trackLive || video.paused || video.readyState < 2 || !video.videoWidth) return Promise.resolve(null)
         const r = zoomRegion({ width: video.videoWidth, height: video.videoHeight }, live.current.zoom)
         return createImageBitmap(video, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)).catch(() => null)
       }
@@ -288,10 +290,14 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         ? await shootWithFlash({
             lightOn: () => {
               setFlashOn(true)
-              return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+              // Two frames let the overlay paint; a hidden tab runs no frames, so do not wait longer than 100 ms.
+              return new Promise((done) => {
+                setTimeout(done, 100)
+                requestAnimationFrame(() => requestAnimationFrame(() => done()))
+              })
             },
             lightOff: () => setFlashOn(false),
-            settle: () => waitForExposure(video, () => frameBrightness(video, zoomRegion({ width: video.videoWidth, height: video.videoHeight }, live.current.zoom))),
+            settle: () => waitForExposure(video, () => frameBrightness(video, zoomRegion({ width: video.videoWidth, height: video.videoHeight }, live.current.zoom)), performance.now()),
             grab,
           })
         : await grab()
@@ -312,6 +318,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     if (count === null) return
     if (count > 0) setNoPicture(false) // a new countdown drops the old message
     if (!flashTipSeen) setFlashTipSeen(true) // the idle tip has done its job once a countdown starts
+    if (count === 0 && document.hidden) {
+      // Nobody is looking: a photo taken now would surprise them later.
+      setCount(null)
+      dispatch({ type: 'cancel-retake' })
+      return
+    }
     if (count === 0) {
       setCount(null)
       setTaking(true)
@@ -382,6 +394,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const lit = screenLight && count !== null
   // One-time tip, shown while idle so it never sits over a countdown or the shot label and timer.
   const flashTipOpen = screenLight && !flashTipSeen && idle && pending === null
+  // The tip sits over the picture: it goes away by itself.
+  useEffect(() => {
+    if (!flashTipOpen) return
+    const timer = setTimeout(() => setFlashTipSeen(true), 8000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFlashTipSeen is a fresh function each render
+  }, [flashTipOpen])
   const lastShotIndex = shots.findLastIndex(Boolean)
   const activeTab = TABS.find((t) => t.id === tab)!
   const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
@@ -417,10 +436,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
                   <ShutterSparkle burst={flashKey} />
                   <CountdownOverlay count={count} />
-                  <ZoomPills levels={levels} value={zoom} onChange={setZoomChoice} />
+                  <ZoomPills levels={pending === null ? levels : []} value={zoom} onChange={setZoomChoice} />
                   {(flashTipOpen || (lightHint && count === null)) && (
                     <p role="status" className="absolute inset-x-2 top-12 z-10 mx-auto flex w-fit max-w-full items-center rounded-2xl bg-text/60 py-1.5 pl-3.5 text-sm text-bg">
-                      <span>{flashTipOpen ? 'Tăng độ sáng màn hình để đèn flash rõ hơn' : LIGHT_HINT_TEXT[lightHint!]}</span>
+                      <span>{flashTipOpen ? 'Tăng độ sáng màn hình để đèn flash rõ hơn' : lightHintText(lightHint!, screenLight)}</span>
                       {flashTipOpen && (
                         <button type="button" aria-label="Đóng mẹo" onClick={() => setFlashTipSeen(true)} className="grid size-11 shrink-0 place-items-center rounded-full text-lg leading-none">×</button>
                       )}

@@ -4,6 +4,8 @@ interface Grab {
   args: number[]
   flashOn: string | null
   opacity: string
+  /** Red of the middle pixel of the grabbed bitmap. */
+  pixel?: number
 }
 declare global {
   interface Window {
@@ -12,15 +14,24 @@ declare global {
 }
 
 /** Replaces the camera with a canvas stream: edges red, centre grey (so a crop shows in the pixels), at the given brightness. */
-async function useStubCamera(page: Page, { width, height, level = 1 }: { width: number; height: number; level?: number }) {
+async function useStubCamera(page: Page, { width, height, level = 1, latencyMs = -1 }: { width: number; height: number; level?: number; latencyMs?: number }) {
   await page.addInitScript(
-    ([w, h, k]) => {
+    ([w, h, base, latency]) => {
       navigator.mediaDevices.getUserMedia = async () => {
         const c = document.createElement('canvas')
         c.width = w
         c.height = h
         const ctx = c.getContext('2d')!
+        // With a latency, the picture only gets bright `latency` ms after the overlay went on, like a camera that delivers late frames.
+        const history: [number, boolean][] = []
         const paint = () => {
+          let k = base
+          if (latency >= 0) {
+            const now = performance.now()
+            history.push([now, document.querySelector('.flash-overlay')?.getAttribute('data-on') === 'true'])
+            const seen = history.findLast(([t]) => t <= now - latency)
+            k = base * (seen?.[1] ? 1 : 0.45)
+          }
           const g = ctx.createLinearGradient(0, 0, w, 0)
           g.addColorStop(0, `rgb(${255 * k},${90 * k},${90 * k})`)
           g.addColorStop(0.5, `rgb(${120 * k},${120 * k},${120 * k})`)
@@ -37,11 +48,20 @@ async function useStubCamera(page: Page, { width, height, level = 1 }: { width: 
       window.createImageBitmap = ((...args: unknown[]) => {
         const overlay = document.querySelector('.flash-overlay')
         // Only the shutter grab passes a video element.
-        if (overlay && args[0] instanceof HTMLVideoElement) window.__grabs.push({ args: args.slice(1) as number[], flashOn: overlay.getAttribute('data-on'), opacity: getComputedStyle(overlay).opacity })
-        return original(...args)
+        const grab: Grab = { args: args.slice(1) as number[], flashOn: overlay?.getAttribute('data-on') ?? null, opacity: overlay ? getComputedStyle(overlay).opacity : '' }
+        if (overlay && args[0] instanceof HTMLVideoElement) window.__grabs.push(grab)
+        const result = original(...args)
+        void result.then((bmp) => {
+          const c = document.createElement('canvas')
+          c.width = c.height = 1
+          const ctx = c.getContext('2d')!
+          ctx.drawImage(bmp, bmp.width / 2, bmp.height / 2, 1, 1, 0, 0, 1, 1)
+          grab.pixel = ctx.getImageData(0, 0, 1, 1).data[0]
+        })
+        return result
       }) as typeof window.createImageBitmap
     },
-    [width, height, level],
+    [width, height, level, latencyMs],
   )
 }
 
@@ -97,6 +117,72 @@ test.describe('screen flash', () => {
     await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false')
   })
 
+  test('grabs a lit frame even when the camera delivers frames 200 ms late', async ({ page }) => {
+    test.slow()
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await useStubCamera(page, { width: 1280, height: 720, latencyMs: 200 })
+    await openCapture(page)
+    await shoot(page)
+    const [grab] = await page.evaluate(() => window.__grabs)
+    // Unlit centre pixel is 120 * 0.45 = 54, lit is 120.
+    expect(grab.pixel).toBeGreaterThan(100)
+  })
+
+  test('paused video during the countdown does not leave the screen white', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await useStubCamera(page, { width: 1280, height: 720 })
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp/ }).click()
+    await page.evaluate(() => document.querySelector('video')!.pause())
+    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'true')
+    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: 2000 })
+    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+    expect(await page.evaluate(() => window.__grabs.length)).toBe(0)
+  })
+
+  test('ended camera during the countdown shows the error, not a white screen', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await useStubCamera(page, { width: 1280, height: 720 })
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp/ }).click()
+    await page.evaluate(() => (document.querySelector('video')!.srcObject as MediaStream).getTracks().forEach((t) => { t.stop(); t.dispatchEvent(new Event('ended')) }))
+    await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false', { timeout: 6000 })
+    await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()
+    expect(await page.locator('.flash-overlay').evaluate((e) => getComputedStyle(e).opacity)).toBe('0')
+  })
+
+  test('countdown that ends in a hidden tab is cancelled', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await useStubCamera(page, { width: 1280, height: 720 })
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp/ }).click()
+    await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }))
+    await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled({ timeout: 6000 })
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => window.__grabs.length)).toBe(0)
+    await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toHaveCount(0)
+  })
+
+  test('tip goes away by itself after 8 seconds', async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one project is enough')
+    await openCapture(page)
+    const tip = page.getByText('Tăng độ sáng màn hình để đèn flash rõ hơn')
+    await expect(tip).toBeVisible()
+    await expect(tip).toBeHidden({ timeout: 10_000 })
+  })
+
+  test('zoom pills are gone while the shot is held for review', async ({ page }) => {
+    test.slow()
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await useStubCamera(page, { width: 1920, height: 1440 })
+    await openCapture(page)
+    await shoot(page)
+    await expect(page.getByRole('radiogroup', { name: 'Thu phóng' })).toHaveCount(0)
+  })
+
   test('shows its tip at idle, once, away from the other controls', async ({ page }) => {
     test.slow()
     await useStubCamera(page, { width: 1920, height: 1440 })
@@ -150,7 +236,10 @@ test('camera picker with long names keeps the chip row on one line', async ({ pa
   })
   await openCapture(page)
   const row = page.locator('.chip-row')
-  await expect(page.getByLabel('Chọn camera')).toBeVisible()
+  const picker = page.getByLabel('Chọn camera')
+  await expect(picker).toBeVisible()
+  await expect(picker.locator('option').first()).toHaveText('MacBook Pro') // short name; the full one is the title
+  await expect(picker.locator('option').first()).toHaveAttribute('title', /MacBook Pro Camera/)
   const chip = (await page.getByLabel('Đèn flash').locator('xpath=ancestor::label').boundingBox())!
   const box = (await row.boundingBox())!
   // The row has 4px padding above and below its chips.
@@ -162,7 +251,7 @@ test.describe('light check', () => {
     await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1')) // the tip would take the chip's place
     await useStubCamera(page, { width: 1280, height: 720, level: 0.3 })
     await openCapture(page)
-    await expect(page.getByText('Phòng hơi tối, bật đèn flash hoặc thêm đèn')).toBeVisible({ timeout: 8000 })
+    await expect(page.getByText('Phòng hơi tối, thêm đèn hoặc quay mặt về phía sáng')).toBeVisible({ timeout: 8000 })
   })
 
   test('stays quiet in a bright room', async ({ page }) => {
