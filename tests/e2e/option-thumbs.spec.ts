@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('frame prints sit whole inside their stage with no badge on the art', async ({ page }) => {
+  test.setTimeout(150_000) // 20 thumbnails are drawn one at a time; CI with software GL takes ~1-3 s each
   await page.goto('/?season=noel&theme=gift')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
@@ -11,7 +12,7 @@ test('frame prints sit whole inside their stage with no badge on the art', async
     const card = cards.nth(i)
     await card.scrollIntoViewIfNeeded()
     const img = card.locator('img')
-    await expect(img).toBeVisible()
+    await expect(img).toBeVisible({ timeout: 30_000 })
     await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0)
     const m = await img.evaluate((e: HTMLImageElement) => {
       const print = e.getBoundingClientRect()
