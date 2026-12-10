@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openCurrent, openStream } from './use-camera'
+import { idealSize, openCurrent, openStream } from './use-camera'
 
 const fakeStream = (log: string[], name: string) =>
   ({ getTracks: () => [{ stop: () => log.push(`stop ${name}`) }] }) as unknown as MediaStream
@@ -45,5 +45,16 @@ describe('openCurrent', () => {
     release()
     expect(await pending).toBeNull()
     expect(log).toEqual(['stop late'])
+  })
+})
+
+describe('idealSize', () => {
+  it.each([
+    ['iPhone', { os: 'ios', isTouch: true }, { width: { ideal: 1920 }, height: { ideal: 1440 } }],
+    ['iPad with desktop UA', { os: 'macos', isTouch: true }, { width: { ideal: 1920 }, height: { ideal: 1440 } }],
+    ['Mac', { os: 'macos', isTouch: false }, { width: { ideal: 1920 }, height: { ideal: 1080 } }],
+    ['Windows', { os: 'windows', isTouch: false }, { width: { ideal: 1920 }, height: { ideal: 1080 } }],
+  ] as const)('asks for 4:3 only on iPhone and iPad: %s', (_name, env, size) => {
+    expect(idealSize(env)).toEqual(size)
   })
 })

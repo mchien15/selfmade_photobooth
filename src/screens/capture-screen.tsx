@@ -3,11 +3,13 @@ import { detectBrowserEnvironment } from '../camera/browser-environment'
 import { describeCameraError } from '../camera/camera-errors'
 import { CameraPicker } from '../camera/camera-picker'
 import { PhotoUpload } from '../camera/photo-upload'
+import { shootWithFlash, waitForExposure } from '../camera/flash-shot'
+import { decideLightHint, frameBrightness, holdHint, lightHintText, measureLight, type HoldState, type LightHint } from '../camera/light-check'
 import { useCamera } from '../camera/use-camera'
 import { paintBackdrop } from '../backdrops/paint-backdrop'
 import { type CapturedShot, type PersonMask, type PresetId, type PersonSegmenter, type SeasonPack, type Size } from '../contracts'
 import { paperColor, slotAspect } from '../frames/frames'
-import { coverCrop } from '../lib/crop'
+import { coverCrop, zoomCoverCrop, zoomLevels, zoomRegion } from '../lib/crop'
 import { createPipeline } from '../pipeline/create-pipeline'
 import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
@@ -29,7 +31,10 @@ import { backdropOptions, frameOptions, presetOptions } from '../ui/thumbnails'
 import { useScrollEdges } from '../ui/scroll-edges'
 import { TipCard } from '../ui/tip-card'
 import { useWideScreen } from '../ui/use-wide-screen'
+import { ZoomPills } from '../ui/zoom-pills'
 
+/** Warm near-white of the screen flash. */
+const FLASH_LIGHT = '#fff6ee'
 const PREVIEW_WIDTH = 720
 const COUNTDOWNS = [3, 5, 10] as const
 const TABS = [
@@ -79,7 +84,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const [taking, setTaking] = useState(false)
   const [flashKey, setFlashKey] = useState(0)
   const [noPicture, setNoPicture] = useState(false)
-  const [screenLight, setScreenLight] = useStoredFlag('screenLight', false)
+  const [screenLight, setScreenLight] = useStoredFlag('flash', true)
+  const [flashTipSeen, setFlashTipSeen] = useStoredFlag('flashTipSeen', false)
+  const [flashOn, setFlashOn] = useState(false)
+  const [zoomChoice, setZoomChoice] = useState(1)
+  const [videoSize, setVideoSize] = useState<Size | null>(null)
+  const [lightHint, setLightHint] = useState<LightHint | null>(null)
   const [tipSeen, setTipSeen] = useStoredFlag('reactionsTipSeen', false)
   const [segmenter, setSegmenter] = useState<PersonSegmenter | null>(null)
   const [segmenterFailed, setSegmenterFailed] = useState(false)
@@ -118,8 +128,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
   const frozen = pending === null ? null : shots[pending]
-  const live = useRef({ settings, aspect, particles, hasBackdrop, frozen })
-  live.current = { settings, aspect, particles, hasBackdrop, frozen }
+  const levels = useMemo(() => (videoSize ? zoomLevels(videoSize) : [1]), [videoSize])
+  const zoom = levels.includes(zoomChoice) ? zoomChoice : 1
+  const live = useRef({ settings, aspect, particles, hasBackdrop, frozen, zoom })
+  live.current = { settings, aspect, particles, hasBackdrop, frozen, zoom }
   streamRef.current = camera.stream
 
   useScrollEdges(chipRow) // the chip row fades at its right edge until scrolled to the end
@@ -133,8 +145,37 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   }, [])
 
   useEffect(() => {
-    if (videoRef.current) videoRef.current.srcObject = camera.stream
+    const video = videoRef.current!
+    video.srcObject = camera.stream
+    // videoWidth/videoHeight, not getSettings(): iOS turns a 4:3 request into a portrait frame.
+    const read = () => video.videoWidth && setVideoSize((old) => (old?.width === video.videoWidth && old.height === video.videoHeight ? old : { width: video.videoWidth, height: video.videoHeight }))
+    video.addEventListener('loadedmetadata', read)
+    video.addEventListener('resize', read)
+    return () => {
+      video.removeEventListener('loadedmetadata', read)
+      video.removeEventListener('resize', read)
+    }
   }, [camera.stream])
+
+  // Light check: about 4 samples a second while nothing else is going on.
+  const lightCheckOn = camera.status === 'live' && count === null && !taking && pending === null
+  useEffect(() => {
+    if (!lightCheckOn) return
+    const video = videoRef.current!
+    let hold: HoldState | undefined
+    const timer = setInterval(() => {
+      if (!video.videoWidth) return
+      const { hasBackdrop: withBackdrop, zoom: z } = live.current
+      const stats = measureLight(video, zoomRegion({ width: video.videoWidth, height: video.videoHeight }, z), withBackdrop ? maskRef.current : null)
+      if (!stats) return
+      hold = holdHint(hold, decideLightHint(stats), performance.now())
+      setLightHint(hold.shown)
+    }, 250)
+    return () => {
+      clearInterval(timer)
+      setLightHint(null)
+    }
+  }, [lightCheckOn])
 
   useEffect(() => {
     const stage = stageRef.current!
@@ -202,7 +243,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       size,
       onSmoothingDeferred: () => setSmoothingDeferred(true),
       getInput: () => {
-        const { settings: s, aspect: a, hasBackdrop: withBackdrop, frozen: shot } = live.current
+        const { settings: s, aspect: a, hasBackdrop: withBackdrop, frozen: shot, zoom: z } = live.current
         // After a shot the loop keeps drawing that photo through the same pipeline, so the frozen view is what the strip gets.
         if (shot) {
           const size = { width: shot.image.width, height: shot.image.height }
@@ -212,17 +253,20 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           }
         }
         const sourceSize = video.videoWidth ? { width: video.videoWidth, height: video.videoHeight } : { width: 1280, height: 720 }
+        // One zoom region feeds the preview crop, the segmenter and the saved shot.
+        const region = zoomRegion(sourceSize, z)
         if (withBackdrop && segmenterRef.current && video.readyState >= 2) {
-          maskRef.current = segmenterRef.current.segment(video, performance.now()) ?? maskRef.current
+          maskRef.current = segmenterRef.current.segment(video, performance.now(), region) ?? maskRef.current
         } else if (!withBackdrop) maskRef.current = null
         return {
           source: video,
           sourceSize,
-          crop: coverCrop(sourceSize, a),
+          crop: zoomCoverCrop(sourceSize, a, z),
           mirror: s.mirror,
           presetId: s.presetId,
           smoothing: s.smoothing,
           personMask: maskRef.current,
+          maskRegion: region,
           backdrop: backdropCanvasRef.current,
           glow: s.glow,
         }
@@ -233,7 +277,30 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   async function takeShot() {
     try {
       const video = videoRef.current!
-      const image = video.readyState < 2 || !video.videoWidth ? null : await createImageBitmap(video).catch(() => null)
+      // The saved photo is the zoom region itself, so every later crop (strip, review, export) starts from what the preview showed.
+      const grab = () => {
+        // A dead track or a paused video still shows its last frame: that is not a photo of now.
+        const trackLive = streamRef.current?.getVideoTracks()[0]?.readyState === 'live'
+        if (!trackLive || video.paused || video.readyState < 2 || !video.videoWidth) return Promise.resolve(null)
+        const r = zoomRegion({ width: video.videoWidth, height: video.videoHeight }, live.current.zoom)
+        return createImageBitmap(video, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)).catch(() => null)
+      }
+      // The light stays on until the frame is grabbed; the old code switched it off in the same render as the grab.
+      const image = screenLight
+        ? await shootWithFlash({
+            lightOn: () => {
+              setFlashOn(true)
+              // Two frames let the overlay paint; a hidden tab runs no frames, so do not wait longer than 100 ms.
+              return new Promise((done) => {
+                setTimeout(done, 100)
+                requestAnimationFrame(() => requestAnimationFrame(() => done()))
+              })
+            },
+            lightOff: () => setFlashOn(false),
+            settle: () => waitForExposure(video, () => frameBrightness(video, zoomRegion({ width: video.videoWidth, height: video.videoHeight }, live.current.zoom)), performance.now()),
+            grab,
+          })
+        : await grab()
       setNoPicture(!image)
       if (!image) return
       setFlashKey((k) => k + 1)
@@ -250,6 +317,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   useEffect(() => {
     if (count === null) return
     if (count > 0) setNoPicture(false) // a new countdown drops the old message
+    if (!flashTipSeen) setFlashTipSeen(true) // the idle tip has done its job once a countdown starts
+    if (count === 0 && document.hidden) {
+      // Nobody is looking: a photo taken now would surprise them later.
+      setCount(null)
+      dispatch({ type: 'cancel-retake' })
+      return
+    }
     if (count === 0) {
       setCount(null)
       setTaking(true)
@@ -318,6 +392,15 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
+  // One-time tip, shown while idle so it never sits over a countdown or the shot label and timer.
+  const flashTipOpen = screenLight && !flashTipSeen && idle && pending === null
+  // The tip sits over the picture: it goes away by itself.
+  useEffect(() => {
+    if (!flashTipOpen) return
+    const timer = setTimeout(() => setFlashTipSeen(true), 8000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFlashTipSeen is a fresh function each render
+  }, [flashTipOpen])
   const lastShotIndex = shots.findLastIndex(Boolean)
   const activeTab = TABS.find((t) => t.id === tab)!
   const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
@@ -331,7 +414,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       <AppHeader step={1} />
 
       <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-center'}`}>
-        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
+        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5 ${lit ? 'stage-lit' : ''}`}>
           <CornerDecor place="stage" />
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
@@ -341,19 +424,28 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
               <div
-                style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
+                style={{ backgroundColor: lit ? FLASH_LIGHT : frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
                 className={`preview-box grid place-items-center rounded-[20px] p-3 lg:min-h-0 lg:flex-1 lg:p-5 ${pending === null ? '[--preview-max:32dvh]' : '[--preview-max:50dvh]'}`}
               >
                 <div
                   ref={stageRef}
                   style={{ '--aspect': aspect } as CSSProperties}
-                  className={`preview-frame relative overflow-hidden rounded-xl bg-text ${lit ? 'ring-[length:clamp(8px,2vmin,20px)] ring-screen-light' : ''}`}
+                  className={`preview-frame relative overflow-hidden rounded-xl bg-text `}
                 >
                   <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
                   <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
                   <ShutterSparkle burst={flashKey} />
                   <CountdownOverlay count={count} />
-                  {flashKey > 0 && <div key={flashKey} className="flash pointer-events-none absolute inset-0 bg-screen-light" />}
+                  <ZoomPills levels={pending === null ? levels : []} value={zoom} onChange={setZoomChoice} />
+                  {(flashTipOpen || (lightHint && count === null)) && (
+                    <p role="status" className="absolute inset-x-2 top-12 z-10 mx-auto flex w-fit max-w-full items-center rounded-2xl bg-text/60 py-1.5 pl-3.5 text-sm text-bg">
+                      <span>{flashTipOpen ? 'Tăng độ sáng màn hình để đèn flash rõ hơn' : lightHintText(lightHint!, screenLight)}</span>
+                      {flashTipOpen && (
+                        <button type="button" aria-label="Đóng mẹo" onClick={() => setFlashTipSeen(true)} className="grid size-11 shrink-0 place-items-center rounded-full text-lg leading-none">×</button>
+                      )}
+                      {!flashTipOpen && <span className="w-3.5" />}
+                    </p>
+                  )}
                   {noPicture && <p role="status" className="absolute inset-x-0 bottom-0 bg-surface p-3 text-center text-sm text-accent-text">Camera chưa có hình nên chưa chụp được. Tắt các app khác đang dùng camera rồi bấm Chụp lại.</p>}
                   {camera.status === 'starting' && <p role="status" className="absolute inset-0 grid place-items-center text-accent-text">Bấm Cho phép để bật camera</p>}
                   {cameraError && (
@@ -366,7 +458,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                         {cameraError.action === 'open-in-browser' && env.escapeUrl && (
                           <a href={env.escapeUrl} className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-sm text-accent-text">Mở bằng trình duyệt</a>
                         )}
-                        <p className="mt-3 text-sm text-muted">Hoặc chọn ảnh từ máy.</p>
+                        <p className="mt-3 text-sm text-muted">Hoặc tải ảnh lên.</p>
                       </div>
                     </div>
                   )}
@@ -396,7 +488,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
               </label>
               <label className="pill">
                 <input type="checkbox" checked={screenLight} onChange={(e) => setScreenLight(e.target.checked)} className="input-cover" />
-                Đèn màn hình
+                Đèn flash
               </label>
               <SnowToggle enabled={settings.snowEnabled} onChange={(enabled) => dispatch({ type: 'set-snow', enabled })} />
               <CameraPicker devices={camera.devices} deviceId={camera.stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null} onChange={(id) => void camera.switchDevice(id)} />
@@ -512,6 +604,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           )}
         </aside>
       </div>
+      <div aria-hidden="true" data-on={flashOn} className="flash-overlay pointer-events-none fixed inset-0 z-50" />
     </main>
   )
 }
