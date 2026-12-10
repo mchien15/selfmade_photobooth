@@ -13,7 +13,10 @@ export default defineConfig({
   // Another checkout may own the port; a stale server must fail loudly, not be tested.
   // The segmenter warm-up blocks the page for a few seconds after the camera starts, more with parallel software-GL workers.
   expect: { timeout: 10_000 },
-  webServer: { command: `pnpm run dev --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false },
+  // CI sets E2E_PREVIEW=1 and serves the dist built by an earlier job; local runs keep the dev server.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : undefined,
+  webServer: { command: process.env.E2E_PREVIEW ? `pnpm exec vite preview --port ${port} --strictPort` : `pnpm run dev --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false },
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'laptop-1440', use: { ...use, viewport: { width: 1440, height: 800 } } },
