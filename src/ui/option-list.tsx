@@ -43,7 +43,7 @@ function LazyThumb({ load, printAspect }: { load: () => Promise<string>; printAs
   return (
     <span
       ref={box}
-      className="relative block aspect-[4/5] [--stage:0.8] lg:aspect-square lg:[--stage:1] overflow-hidden rounded-[10px] bg-[color-mix(in_oklab,var(--color-surface),var(--color-text)_7%)]"
+      className="relative block aspect-[4/5] [--stage:0.8] lg:aspect-square lg:[--stage:1] overflow-hidden rounded-[10px] bg-[color-mix(in_oklab,var(--color-surface),var(--color-kraft)_12%)] shadow-[inset_0_1px_3px_rgb(110_70_30/0.12)]"
     >
       {src &&
         (printAspect ? (

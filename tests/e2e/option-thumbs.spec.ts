@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('frame prints sit whole inside their stage with no badge on the art', async ({ page }) => {
-  await page.goto('/?season=none')
+  await page.goto('/?season=noel&theme=gift')
   await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
   await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
   const cards = page.getByRole('radiogroup', { name: 'Khung' }).locator('label')
@@ -28,5 +28,15 @@ test('frame prints sit whole inside their stage with no badge on the art', async
     // the shot count is text under the name, not a mark over the art
     expect(await card.locator('span:has(> img) > :not(img)').count()).toBe(0)
     await expect(card).toContainText(/\d tấm/)
+    // the name and count are not cut off or covered (the card's own radio overlay is fine)
+    await page.evaluate(() => { document.scrollingElement!.scrollTop = 1e6 })
+    for (const sel of ['span.line-clamp-2', 'span.text-xs']) {
+      const covered = await card.locator(sel).evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return !hit || !e.closest('label')!.contains(hit)
+      })
+      expect(covered, sel).toBe(false)
+    }
   }
 })
