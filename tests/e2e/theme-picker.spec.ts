@@ -111,7 +111,7 @@ test('strip still shows when the sample photos fail to load', async ({ page }) =
 
 test('saved theme is on <html> before the app starts', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mai-theme', 'pine'))
-  await page.route('**/src/main.tsx*', async (r) => {
+  await page.route('**/{src/main.tsx,assets/index-*.js}*', async (r) => {
     await new Promise((res) => setTimeout(res, 1500))
     await r.continue()
   })
