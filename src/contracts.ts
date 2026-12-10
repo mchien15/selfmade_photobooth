@@ -80,6 +80,8 @@ export interface PersonSegmenter {
   segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number, region?: CropRect): PersonMask | null
   /** Best-quality mask for one still (the saved shot). Absent: use segment(). `region` as in segment(). */
   segmentStill?(source: ImageBitmap | HTMLCanvasElement, region?: CropRect): Promise<PersonMask | null>
+  /** Start loading what segmentStill needs, so the first shot does not wait for a download. `frame` is the camera frame size. */
+  prepareStill?(frame: Size): void
   close(): void
 }
 

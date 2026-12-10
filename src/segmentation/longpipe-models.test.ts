@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fetchModel, pickModel, prefetchSegmentation, resetPrefetch } from './longpipe-models'
+import { createFailureMemory, fetchModel, maskMatchesFrame, pickModel, prefetchSegmentation, resetPrefetch } from './longpipe-models'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -53,4 +53,33 @@ test.each([
   await prefetchSegmentation()
   await prefetchSegmentation()
   expect(fetchMock).toHaveBeenCalledTimes(expected) // the wasm runtime and the small model
+})
+
+test('model fetch carries an abort signal so a stalled download ends', async () => {
+  vi.stubGlobal('caches', undefined)
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(new Uint8Array([1])))
+  vi.stubGlobal('fetch', fetchMock)
+  await fetchModel('/m')
+  expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal)
+})
+
+test('a failed model is remembered for 10 seconds', () => {
+  let now = 1000
+  const memory = createFailureMemory(() => now)
+  expect(memory.recently('a')).toBe(false)
+  memory.record('a')
+  now += 9_000
+  expect(memory.recently('a')).toBe(true)
+  expect(memory.recently('b')).toBe(false)
+  now += 1_500
+  expect(memory.recently('a')).toBe(false)
+})
+
+test.each([
+  [{ width: 384, height: 224 }, { width: 1280, height: 720 }, true],
+  [{ width: 224, height: 384 }, { width: 1280, height: 720 }, false],
+  [{ width: 224, height: 384 }, { width: 720, height: 1280 }, true],
+  [{ width: 384, height: 224 }, { width: 720, height: 1280 }, false],
+])('mask %j fits frame %j: %s', (mask, frame, fits) => {
+  expect(maskMatchesFrame(mask, frame)).toBe(fits)
 })

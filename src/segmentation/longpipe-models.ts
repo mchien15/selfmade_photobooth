@@ -26,14 +26,26 @@ export function pickModel(frame: Size, options: { still?: boolean } = {}): Model
   return { name, url: `/models/longpipe/${name}.onnx`, width, height }
 }
 
+/** Remembers which models failed to load, so a missing file is not requested again on every frame. */
+export function createFailureMemory(now: () => number = () => performance.now(), forMs = 10_000) {
+  const failedAt = new Map<string, number>()
+  return {
+    record: (name: string) => void failedAt.set(name, now()),
+    recently: (name: string) => name !== '' && now() - (failedAt.get(name) ?? -Infinity) < forMs,
+  }
+}
+
+/** Whether a mask has the frame's orientation: a landscape mask must not be drawn on a portrait frame. */
+export const maskMatchesFrame = (mask: Size, frame: Size) => mask.height > mask.width === frame.height > frame.width
+
 const CACHE_NAME = 'longpipe-models-v1'
 
 /** Model bytes from the Cache API, fetched from our own origin once. Without the Cache API it just fetches. */
-export async function fetchModel(url: string): Promise<ArrayBuffer> {
+export async function fetchModel(url: string, timeoutMs = 30_000): Promise<ArrayBuffer> {
   const cache = typeof caches === 'undefined' ? null : await caches.open(CACHE_NAME).catch(() => null)
   const hit = await cache?.match(url)
   if (hit) return hit.arrayBuffer()
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) }) // a stalled download must end, not hang its caller
   if (!response.ok) throw new Error(`model ${url}: HTTP ${response.status}`)
   await cache?.put(url, response.clone()).catch(() => undefined) // a full quota must not fail the load
   return response.arrayBuffer()

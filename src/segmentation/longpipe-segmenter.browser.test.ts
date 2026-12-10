@@ -34,8 +34,7 @@ async function liveMask(source: HTMLCanvasElement, region?: { x: number; y: numb
 test('runs Longpipe from same origin', async () => {
   segmenter = await createPersonSegmenter()
   expect(segmenter.backend).toBe('longpipe')
-  const urls = performance.getEntriesByType('resource').map((e) => e.name)
-  expect(urls.some((u) => u.includes('/models/longpipe/'))).toBe(true)
+  const urls = performance.getEntriesByType('resource').map((e) => e.name) // the worker's own requests are checked in the e2e
   expect(urls.filter((u) => new URL(u).origin !== location.origin)).toEqual([])
 })
 
@@ -64,6 +63,12 @@ test('still uses the medium model at its own size', async () => {
   expect([mask.width, mask.height]).toEqual([512, 320])
   const portrait = (await segmenter.segmentStill!(frame(1080, 1920)))!
   expect([portrait.width, portrait.height]).toEqual([320, 512])
+})
+
+test('mask of the other orientation is dropped, not shown', async () => {
+  segmenter = await createPersonSegmenter()
+  expect(await liveMask(frame(1280, 720))).not.toBeNull()
+  expect(segmenter.segment(frame(720, 1280), 1)).toBeNull() // the landscape mask must not be drawn on a portrait frame
 })
 
 test('shares one segmenter between concurrent creates', async () => {
