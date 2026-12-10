@@ -14,6 +14,7 @@ import { createPipeline } from '../pipeline/create-pipeline'
 import { colorPresets } from '../pipeline/presets'
 import { startPreviewLoop } from '../pipeline/preview-loop'
 import { createParticleField, particleSpecsFor } from '../particles/particle-field'
+import { prefetchSegmentation } from '../segmentation/longpipe-models'
 import { createPersonSegmenter } from '../segmentation/person-segmenter'
 import { CornerDecor } from '../season/corner-decor'
 import { ShutterSparkle } from '../season/shutter-sparkle'
@@ -220,6 +221,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       cancelled = true
     }
   }, [hasBackdrop, warmUp, segmenter, segmenterFailed, dispatch])
+  useEffect(() => {
+    if (camera.status === 'live') void prefetchSegmentation() // warm the caches only; the session starts when a backdrop is chosen
+  }, [camera.status])
   useEffect(() => () => segmenterRef.current?.close(), [])
 
   useEffect(() => {
@@ -274,6 +278,12 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     })
   }, [pipeline, particles, size])
 
+  /** The still's own mask: the segmenter's best-quality path when it has one. */
+  async function stillMask(image: ImageBitmap) {
+    const segmenter = segmenterRef.current
+    return segmenter?.segmentStill ? segmenter.segmentStill(image) : (segmenter?.segment(image, performance.now()) ?? null)
+  }
+
   async function takeShot() {
     try {
       const video = videoRef.current!
@@ -304,10 +314,11 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       setNoPicture(!image)
       if (!image) return
       setFlashKey((k) => k + 1)
+      // Segment the still itself: the last preview mask can be a few frames old.
+      const mask = hasBackdrop ? ((await stillMask(image)) ?? maskRef.current) : null
       dispatch({
         type: 'capture',
-        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, // Segment the still itself: the last preview mask can be a few frames old.
-        mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? maskRef.current) : null, particles: particles.snapshot(), slotAspect: aspect },
+        shot: { shotIndex: activeShotIndex, image, mirror: settings.mirror, mask, particles: particles.snapshot(), slotAspect: aspect },
       })
     } finally {
       setTaking(false)
@@ -378,14 +389,14 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
     const free = shots.includes(null) ? shots.filter((s) => !s).length : 1
     photos.slice(free).forEach((p) => p.close())
     const slots = freeSlots(session)
-    const shotsFromPhotos: CapturedShot[] = photos.slice(0, free).map((image, i) => ({
+    const shotsFromPhotos: CapturedShot[] = await Promise.all(photos.slice(0, free).map(async (image, i) => ({
       shotIndex: i,
       slotAspect: frame ? slotAspect(frame, slots[i]) : undefined,
       image,
       mirror: false,
-      mask: hasBackdrop ? (segmenterRef.current?.segment(image, performance.now()) ?? null) : null,
+      mask: hasBackdrop ? await stillMask(image) : null,
       particles: particles.snapshot(),
-    }))
+    })))
     dispatch({ type: 'add-photos', shots: shotsFromPhotos })
   }
 

@@ -78,6 +78,8 @@ export interface PersonSegmenter {
   /** Returns a new mask the caller may keep (CapturedShot.mask), or null. */
   /** `region` (source pixels) limits the segmenter to that part of the source; the mask then covers only it. */
   segment(source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement, timestampMs: number, region?: CropRect): PersonMask | null
+  /** Best-quality mask for one still (the saved shot). Absent: use segment(). `region` as in segment(). */
+  segmentStill?(source: ImageBitmap | HTMLCanvasElement, region?: CropRect): Promise<PersonMask | null>
   close(): void
 }
 

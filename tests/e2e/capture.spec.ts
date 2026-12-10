@@ -183,7 +183,7 @@ test.describe('virtual backdrop and camera gaps', () => {
   test.skip(({ isMobile }) => isMobile, 'laptop projects only')
 
   test('segmenter loads once the camera is live, before a backdrop is chosen', async ({ page }) => {
-    const model = page.waitForRequest(/\/models\/selfie_segmenter_landscape\.tflite/, { timeout: 15_000 })
+    const model = page.waitForRequest(/\/models\/longpipe\/small-landscape\.onnx/, { timeout: 15_000 })
     await openCapture(page)
     await model
   })
@@ -197,7 +197,7 @@ test.describe('virtual backdrop and camera gaps', () => {
       w.__stillSegments = 0
       const draw = CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: [CanvasImageSource, number, number, number, number]) {
-        if (args[0] instanceof ImageBitmap && this.canvas.width <= 256) w.__stillSegments++
+        if (args[0] instanceof ImageBitmap && this.canvas.width <= 512) w.__stillSegments++
         return draw.apply(this, args as never)
       } as typeof draw
     })
