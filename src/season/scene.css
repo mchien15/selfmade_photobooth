@@ -44,7 +44,7 @@
 .scene[data-theme='pine'] .strip-wrap { transform: rotate(2.5deg); }
 /* Nothing shows until the picture is on it: no blank paper box while it loads (slow on phones). */
 .strip-wrap { transition: opacity 0.45s ease-out; }
-.strip-wrap:not([data-ready]) { opacity: 0; }
+.scene:not(.scene-result) .strip-wrap:not([data-ready]) { opacity: 0; } /* the result keeps its composing and error text visible */
 .strip-art { position: relative; height: var(--sth); }
 .strip-ext { height: calc(80 * var(--u)); }
 .strip-wrap::after { content: ''; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.38) 50%, transparent 58%); transform: translateX(-60%); animation: scene-sweep 9s ease-in-out 1.2s infinite; pointer-events: none; }

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const NAMES = { gift: 'Đỏ nhung', paper: 'Kem sữa', pine: 'Xanh thông' } as const
 const THEMES = ['gift', 'paper', 'pine'] as const
@@ -48,4 +49,70 @@ test('strip stays hidden until the sample picture is drawn', async ({ page }) =>
     await expect(wrap.locator('canvas')).toBeVisible({ timeout: 10000 })
     await expect.poll(() => wrap.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
   }
+})
+
+const photo = (i: number) => ({ name: `t${i}.webp`, mimeType: 'image/webp', buffer: readFileSync(`src/season/assets/teddy-${(i % 3) + 1}.webp`) })
+/** Opacity of the element times that of every ancestor: what the eye sees (toBeVisible ignores opacity). */
+const seen = (loc: Locator) => loc.evaluate((el) => { let o = 1; for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o })
+
+async function toResult(page: Page, theme: string) {
+  await page.goto(`/?season=noel&theme=${theme}`)
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
+  await page.locator('input[type=file]').setInputFiles([0, 1, 2].map(photo))
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+}
+
+for (const theme of THEMES) {
+  test(`${theme} result shows composing text, error and retry at full opacity`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.toBlob = function () {} }) // compose never finishes
+    await toResult(page, theme)
+    const status = page.getByRole('status').filter({ hasText: 'Đang ghép ảnh' })
+    await expect(status).toBeVisible()
+    expect(await seen(status)).toBe(1)
+  })
+  test(`${theme} result error and retry button are not faded out`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop-1440', 'one laptop run is enough')
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null) } })
+    await toResult(page, theme)
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 15000 })
+    expect(await seen(page.getByRole('alert'))).toBe(1)
+    expect(await seen(page.getByRole('alert').getByRole('button', { name: 'Thử lại' }))).toBe(1)
+  })
+}
+
+test('switching paper to gift never shows the strip before its picture', async ({ page }) => {
+  await page.goto('/?season=noel&theme=paper')
+  await expect(page.locator('.strip-wrap canvas')).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as unknown as { emptyShown: boolean }
+    w.emptyShown = false
+    new MutationObserver(() => {
+      const wrap = document.querySelector('.strip-wrap')
+      if (wrap?.hasAttribute('data-ready') && !wrap.querySelector('canvas')) w.emptyShown = true
+    }).observe(document.body, { subtree: true, childList: true, attributes: true })
+  })
+  await swatch(page, NAMES.gift).click()
+  await expect(page.locator('main.scene')).toHaveAttribute('data-theme', 'gift')
+  await expect(page.locator('.strip-wrap canvas')).toBeVisible({ timeout: 10000 })
+  await expect.poll(() => page.locator('.strip-wrap').evaluate((e) => e.hasAttribute('data-ready'))).toBe(true)
+  expect(await page.evaluate(() => (window as unknown as { emptyShown: boolean }).emptyShown)).toBe(false)
+})
+
+test('strip still shows when the sample photos fail to load', async ({ page }) => {
+  await page.route('**/teddy-*.webp', (r) => r.abort())
+  await page.goto('/?season=noel&theme=gift')
+  await expect.poll(() => page.locator('.strip-wrap').evaluate((e) => e.hasAttribute('data-ready')), { timeout: 10000 }).toBe(true)
+})
+
+test('saved theme is on <html> before the app starts', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mai-theme', 'pine'))
+  await page.route('**/src/main.tsx*', async (r) => {
+    await new Promise((res) => setTimeout(res, 1500))
+    await r.continue()
+  })
+  await page.goto('/?season=noel', { waitUntil: 'commit' })
+  await page.waitForFunction(() => !!document.documentElement.lastElementChild)
+  expect(await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, mounted: !!document.querySelector('#root > *') }))).toEqual({ theme: 'pine', mounted: false })
 })
