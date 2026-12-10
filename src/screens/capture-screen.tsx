@@ -108,9 +108,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const pipeline = useMemo(() => createPipeline(), [])
   // 'basic' = no WebGL2: color presets only, no smoothing, no virtual backdrop.
   const colorOnly = pipeline.mode === 'basic'
+  const cutoutReady = hasBackdrop && !!segmenter // a boolean, so the warm-up finishing with no backdrop does not rebuild the snow
   const particles = useMemo(
-    () => createParticleField(particleSpecsFor(backdrop, settings.snowEnabled, hasBackdrop && !!segmenter)),
-    [backdrop, settings.snowEnabled, hasBackdrop, segmenter],
+    () => createParticleField(particleSpecsFor(backdrop, settings.snowEnabled, cutoutReady)),
+    [backdrop, settings.snowEnabled, cutoutReady],
   )
   // The preview loop reads the latest values from here, so it does not restart on every change.
   const frozen = pending === null ? null : shots[pending]
@@ -143,7 +144,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   // so the first backdrop does not freeze the page while wasm and GL programs compile.
   // iPhone-sized touch screens skip the early load: the extra memory is not worth risking a Safari crash.
   // It waits out a countdown: the compile blocks the page for a moment and would stall the timer.
-  const warmUp = camera.status === 'live' && count === null && !taking && !colorOnly && !(navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 500)
+  const warmUpFailedRef = useRef(false)
+  const warmUp = camera.status === 'live' && count === null && !taking && !colorOnly && !warmUpFailedRef.current && !(navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 500)
   const warmedRef = useRef(false)
   useEffect(() => {
     if (!(hasBackdrop || warmUp) || segmenter || segmenterFailed) return
@@ -160,7 +162,9 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
         setSegmenter(s)
       },
       () => {
-        if (cancelled || !hasBackdrop) return
+        if (cancelled) return
+        warmUpFailedRef.current = true // no state: the next render reads it, so a failed warm-up is not retried
+        if (!hasBackdrop) return
         setSegmenterFailed(true)
         dispatch({ type: 'select-backdrop', backdrop: null })
       },
@@ -239,6 +243,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
 
   useEffect(() => {
     if (count === null) return
+    if (count > 0) setNoPicture(false) // a new countdown drops the old message
     if (count === 0) {
       setCount(null)
       setTaking(true)

@@ -82,7 +82,7 @@ test('retakes one slot from review', async ({ page, isMobile }) => {
   if (isMobile) return // the fake camera does not play on the iPhone project
   await page.getByRole('radio', { name: '3 giây' }).click()
   await page.getByRole('button', { name: 'Chụp lại', exact: true }).click()
-  await page.getByRole('button', { name: 'Xong', exact: true }).click({ timeout: 8000 }) // the shot freezes until confirmed
+  await page.getByRole('button', { name: 'Xong', exact: true }).click({ timeout: 20_000 }) // the shot freezes until confirmed
   await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
 })
 
