@@ -9,7 +9,7 @@ it.each([
   ['desktop with everything', env('macos'), caps({ canShareFiles: true, canCopyImage: true }), ['download', 'copy', 'send-to-phone']],
   ['desktop without canShare', env('windows'), caps({ canCopyImage: true }), ['download', 'copy']],
   ['desktop without clipboard', env('windows'), caps({ canShareFiles: true }), ['download', 'send-to-phone']],
-  ['ios safari', env('ios'), caps({ coarsePointer: true, canShareFiles: true }), ['share', 'download']],
+  ['ios safari', env('ios'), caps({ coarsePointer: true, canShareFiles: true }), ['share']],
   ['android chrome without canShare', env('android'), caps({ coarsePointer: true }), ['download']],
   ['zalo on ios', env('ios', 'Zalo'), caps({ coarsePointer: true, canShareFiles: true }), ['share']],
   ['messenger on android', env('android', 'Messenger'), caps({ coarsePointer: true }), []],

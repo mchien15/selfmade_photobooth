@@ -87,9 +87,6 @@ export function retakeTarget({ shots, activeShotIndex }: CaptureSessionState): n
 export const freeSlots = ({ shots, activeShotIndex }: CaptureSessionState): number[] =>
   shots.includes(null) ? shots.flatMap((s, i) => (s ? [] : [i])) : [activeShotIndex]
 
-/** Step pill shown while capturing: 1 (Khung) until the first shot starts, then 2 (Chụp). */
-export const captureStepNumber = (shots: (CapturedShot | null)[], counting: boolean): 1 | 2 => (counting || shots.some(Boolean) ? 2 : 1)
-
 const taken = (shots: (CapturedShot | null)[]) => shots.filter((s) => s !== null)
 
 function withShots(state: CaptureSessionState, shots: (CapturedShot | null)[]): CaptureSessionState {

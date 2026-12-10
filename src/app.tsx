@@ -31,6 +31,10 @@ function loadTheme() {
   return theme
 }
 
+type View = 'start' | 'capture' | 'review' | 'result'
+const viewOf = (step: Step, sessionStep: 'capture' | 'review'): View | null =>
+  step === 'session' ? sessionStep : step === 'start' || step === 'result' ? step : null
+
 const startStep = (): Step => (detectBrowserEnvironment().inAppName ? 'open-in-browser' : 'start')
 
 export function App() {
@@ -80,6 +84,30 @@ export function App() {
     dispatch({ type: 'add-photos', shots: photos.slice(0, free).map((image, i) => ({ shotIndex: i, image, mirror: false, mask: null, particles: null, slotAspect: frame && slotAspect(frame, slots[i]) })) })
     setStep('session')
   }
+  // Browser back and the iOS swipe go one screen back: each forward move pushes an entry, popstate steps the screen back.
+  const view = viewOf(step, session.step)
+  const latest = useRef({ session, view })
+  latest.current = { session, view }
+  useEffect(() => {
+    if (!view || history.state?.view === view) return // arrived by popstate: the entry already exists
+    if (history.state?.view) history.pushState({ view }, '')
+    else history.replaceState({ view }, '')
+  }, [view])
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const to = e.state?.view as View | undefined
+      const { session: s, view: now } = latest.current
+      if (!to || !now) return
+      if (to === 'start') setStep('start')
+      else if (to === 'capture') {
+        setStep('session')
+        if (s.step === 'review') dispatch({ type: 'retake', index: s.shots.length - 1 }) // every shot stays; any slot can be retaken
+      } else if (s.step === 'review') setStep(to === 'review' ? 'session' : 'result')
+      else history.replaceState({ view: now }, '') // forward to a screen that is not ready: stay
+    }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [])
   const screen = (() => {
     switch (step) {
       case 'start':
@@ -91,7 +119,7 @@ export function App() {
           <CaptureScreen packs={packs} session={session} dispatch={dispatch} />
         )
       case 'result':
-        return <ResultScreen packs={packs} session={session} date={date} onBack={() => setStep('session')} onRestart={restart} />
+        return <ResultScreen packs={packs} session={session} date={date} onBack={() => history.back()} onRestart={restart} />
       case 'open-in-browser':
         return <OpenInBrowserScreen environment={detectBrowserEnvironment()} onPhotos={addPhotos} packs={packs} theme={theme} />
     }

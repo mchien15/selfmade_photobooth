@@ -53,7 +53,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
   return (
     <main data-theme={theme} className={`flex min-h-dvh flex-col lg:h-dvh ${theme ? 'field' : ''}`}>
       <CornerDecor place="page" />
-      <AppHeader step={3} />
+      <AppHeader step={2} />
       <div className={STAGE_GRID}>
       <section className={STAGE_PANEL}>
         <CornerDecor place="stage" />
@@ -134,7 +134,7 @@ export function ReviewScreen({ packs, session, dispatch, date, onDone, onRestart
             <div className="-mx-2"><ShotStrip frame={frame} shots={shots} activeIndex={-1} onSelect={(index) => dispatch({ type: 'retake', index, decide: true })} /></div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:sticky max-lg:bottom-0 max-lg:bg-bg max-lg:py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-bg max-lg:py-3">
           <button type="button" disabled={sheet.status === 'busy'} onClick={onDone} className="min-h-11 rounded-full bg-accent px-8 py-2.5 font-semibold text-accent-text hover:brightness-110 disabled:opacity-50">
             Xong, lưu ảnh
           </button>

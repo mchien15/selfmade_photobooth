@@ -87,7 +87,7 @@ export function ResultScreen({ packs, session, date, onBack, onRestart }: Props)
   }
   return (
     <main className="flex min-h-dvh flex-col lg:h-dvh">
-      <AppHeader step={4} />
+      <AppHeader step={3} />
       <div className={`${STAGE_GRID} max-lg:content-start`}>
       <section className={STAGE_PANEL}>
         <div className={`${STAGE_MAT} [--preview-max:46dvh]`}>

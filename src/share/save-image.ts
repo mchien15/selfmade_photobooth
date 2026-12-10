@@ -13,7 +13,9 @@ export function saveActions(env: BrowserEnvironment, caps: SaveCaps): SaveAction
   if (!caps.coarsePointer) {
     return ['download', ...(caps.canCopyImage ? (['copy'] as const) : []), ...(caps.canShareFiles ? (['send-to-phone'] as const) : [])]
   }
-  return [...(caps.canShareFiles ? (['share'] as const) : []), ...(env.inAppName ? [] : (['download'] as const))]
+  // Where the share sheet can save to Photos, "Tải ảnh" would only drop the file into the Files app.
+  if (caps.canShareFiles) return ['share']
+  return env.inAppName ? [] : ['download']
 }
 
 const MAX_SHARE_FILES = 10

@@ -1,0 +1,143 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function openCapture(page: Page, query = '') {
+  await page.goto(`/?season=none${query}`)
+  await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
+  await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeEnabled()
+}
+
+async function fourPhotos(page: Page) {
+  const urls = await page.evaluate(() =>
+    [0, 1, 2, 3].map(() => {
+      const c = document.createElement('canvas')
+      c.width = 320
+      c.height = 240
+      c.getContext('2d')!.fillRect(0, 0, 320, 240)
+      return c.toDataURL('image/png')
+    }),
+  )
+  return urls.map((u, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: Buffer.from(u.split(',')[1], 'base64') }))
+}
+
+const topButtonAt = (page: Page, x: number, y: number) => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.textContent?.trim(), [x, y])
+const centre = async (page: Page, name: RegExp | string) => {
+  const box = (await page.getByRole('button', { name }).boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+const countdownText = (page: Page) => page.locator('[aria-live=assertive]')
+const checkedFrame = (page: Page) => page.getByRole('radiogroup', { name: 'Khung' }).locator('input').evaluateAll((els) => els.findIndex((e) => (e as HTMLInputElement).checked))
+
+test.describe('phone shutter', () => {
+  test.skip(({ isMobile }) => !isMobile, 'phone layout')
+
+  test('tapping the shutter starts the countdown, not a frame card', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 640 })
+    await openCapture(page)
+    const before = await checkedFrame(page)
+    const { x, y } = await centre(page, /^Chụp$/)
+    expect(await topButtonAt(page, x, y)).toBe('Chụp')
+    await page.touchscreen.tap(x, y)
+    await expect(countdownText(page)).toContainText(/\d/)
+    expect(await checkedFrame(page)).toBe(before)
+  })
+
+  test('Chụp tiếp is not covered by a card', async ({ page }) => {
+    test.slow()
+    await page.setViewportSize({ width: 390, height: 640 })
+    await openCapture(page)
+    await page.getByRole('radio', { name: '3 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp$/ }).click()
+    await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeEnabled({ timeout: 10_000 })
+    const { x, y } = await centre(page, 'Chụp tiếp')
+    expect(await topButtonAt(page, x, y)).toBe('Chụp tiếp')
+  })
+
+  test('dock is a solid full-width bar with flip on the right', async ({ page }) => {
+    await openCapture(page)
+    const dock = page.getByRole('group', { name: 'Điều khiển máy ảnh' })
+    const box = (await dock.boundingBox())!
+    expect(box.x).toBe(0)
+    expect(box.width).toBe(390)
+    expect(box.y + box.height).toBe(844)
+    const css = await dock.evaluate((e) => {
+      const s = getComputedStyle(e)
+      return { bg: s.backgroundColor, border: s.borderTopWidth, position: s.position }
+    })
+    expect(css.bg).toMatch(/^rgb\(/)
+    expect(css.border).toBe('1px')
+    const shutter = (await page.getByRole('button', { name: /^Chụp$/ }).boundingBox())!
+    const flip = (await dock.getByRole('button', { name: 'Lật ảnh' }).boundingBox())!
+    expect(Math.abs(shutter.x + shutter.width / 2 - 195)).toBeLessThan(2)
+    expect(flip.x).toBeGreaterThan(shutter.x + shutter.width)
+    // Scrolled to the end, the last card row ends above the dock.
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const cards = (await page.getByRole('radiogroup', { name: 'Khung' }).boundingBox())!
+    expect(cards.y + cards.height).toBeLessThanOrEqual(box.y + 0.5)
+  })
+
+  test('flip button toggles mirror', async ({ page }) => {
+    await openCapture(page)
+    const flip = page.getByRole('group', { name: 'Điều khiển máy ảnh' }).getByRole('button', { name: 'Lật ảnh' })
+    await expect(flip).toHaveAttribute('aria-pressed', 'true')
+    await flip.tap()
+    await expect(flip).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+test('laptop shutter row stays in the page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'laptop layout')
+  await openCapture(page)
+  const dock = page.getByRole('group', { name: 'Điều khiển máy ảnh' })
+  expect(await dock.evaluate((e) => getComputedStyle(e).position)).not.toBe('fixed')
+})
+
+test('tapping an empty slot starts nothing', async ({ page }) => {
+  await openCapture(page)
+  await expect(page.getByRole('button', { name: /^Tấm \d/ })).toHaveCount(0)
+  await page.locator('[aria-label="Ảnh đã chụp"]:visible > li').nth(1).click()
+  await page.waitForTimeout(400)
+  await expect(countdownText(page)).toHaveText('')
+  await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeEnabled()
+})
+
+test('step label follows the screen, not the tab', async ({ page, isMobile }) => {
+  await openCapture(page)
+  const current = page.locator('[aria-current=step]:visible')
+  await expect(current).toContainText('Chụp ảnh')
+  if (isMobile) await expect(current).toHaveText('Bước 1/3 · Chụp ảnh')
+  await page.getByRole('radio', { name: 'Phông', exact: true }).click()
+  await expect(current).toContainText('Chụp ảnh')
+  await page.getByRole('radio', { name: 'Màu ảnh', exact: true }).click()
+  await expect(current).toContainText('Chụp ảnh')
+  await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+  await expect(current).toContainText('Chỉnh ảnh')
+  if (isMobile) await expect(current).toHaveText('Bước 2/3 · Chỉnh ảnh')
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+  await expect(current).toContainText('Lưu ảnh')
+  if (isMobile) await expect(current).toHaveText('Bước 3/3 · Lưu ảnh')
+})
+
+test('browser back goes one screen back and keeps the shots', async ({ page }) => {
+  await openCapture(page)
+  await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+  await expect(page.getByRole('button', { name: /Chụp lại từ đầu/ })).toBeVisible()
+
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeVisible()
+  await expect(page.locator('[data-filled="true"]:visible')).toHaveCount(4)
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Bắt đầu chụp' })).toBeVisible()
+})
+
+test('Chỉnh lại ảnh link goes back one screen', async ({ page }) => {
+  await openCapture(page)
+  await page.locator('input[type=file]').setInputFiles(await fourPhotos(page))
+  await page.getByRole('button', { name: 'Xong, lưu ảnh' }).click()
+  await page.getByRole('button', { name: /Chỉnh lại ảnh/ }).click()
+  await expect(page.getByRole('button', { name: 'Xong, lưu ảnh' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Chụp$/ })).toBeVisible()
+})
