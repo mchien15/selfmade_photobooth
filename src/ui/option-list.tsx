@@ -82,7 +82,7 @@ export function OptionList({ options, value, onChange, label, className = 'flex 
             <LazyThumb load={o.thumb} printAspect={o.printAspect} />
             <span className="px-1 pb-0.5 leading-tight">
               <span className="line-clamp-2 text-sm text-muted group-has-checked:font-medium group-has-checked:text-text">{o.label}</span>
-              {o.meta && <span className="mt-0.5 block text-xs text-muted/80">{o.meta}</span>}
+              {o.meta && <span className="mt-0.5 block text-xs text-muted">{o.meta}</span>}
             </span>
           </label>
         ) : (

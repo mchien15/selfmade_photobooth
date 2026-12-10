@@ -52,7 +52,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 const backdropUrls = keyedCache<string>()
-/** Null = the real room: an empty tile. */
+/** Null = the real room: the sample person on a plain wall. */
 export const backdropThumbnail = (backdrop: BackdropDef | null) =>
   backdropUrls(backdrop?.id ?? NO_BACKDROP, () =>
     enqueue(async () => {
