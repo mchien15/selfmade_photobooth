@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const port = Number(process.env.E2E_PORT ?? 5173) // one per worktree: running specs at the same time needs different ports
+
 const use = {
   ...devices['Desktop Chrome'],
   permissions: ['camera'],
@@ -11,8 +13,8 @@ export default defineConfig({
   // Another checkout may own the port; a stale server must fail loudly, not be tested.
   // The segmenter warm-up blocks the page for a few seconds after the camera starts, more with parallel software-GL workers.
   expect: { timeout: 10_000 },
-  webServer: { command: 'pnpm run dev', url: 'http://localhost:5173', reuseExistingServer: false },
-  use: { baseURL: 'http://localhost:5173', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  webServer: { command: `pnpm run dev --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false },
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'laptop-1440', use: { ...use, viewport: { width: 1440, height: 800 } } },
     { name: 'laptop-1366', use: { ...use, viewport: { width: 1366, height: 650 } } },
