@@ -78,7 +78,7 @@ test.describe('screen flash', () => {
     await openCapture(page)
     const toggle = page.getByLabel('Đèn flash')
     await expect(toggle).toBeChecked()
-    await page.getByText('Đèn flash').click()
+    await page.getByText('Đèn flash', { exact: true }).click()
     await expect(toggle).not.toBeChecked()
     await page.reload()
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
@@ -97,28 +97,69 @@ test.describe('screen flash', () => {
     await expect(page.locator('.flash-overlay')).toHaveAttribute('data-on', 'false')
   })
 
-  test('shows its tip once and does not block the shot', async ({ page }) => {
+  test('shows its tip at idle, once, away from the other controls', async ({ page }) => {
     test.slow()
+    await useStubCamera(page, { width: 1920, height: 1440 })
     await openCapture(page)
-    const tip = page.getByText('Tăng độ sáng màn hình để đèn flash rõ hơn')
+    const tip = page.getByRole('status').filter({ hasText: 'Tăng độ sáng màn hình để đèn flash rõ hơn' })
+    await expect(tip).toBeVisible()
+    const t = (await tip.boundingBox())!
+    const controls = [page.getByText(/^Ảnh \d\/\d$/), page.getByRole('radiogroup', { name: 'Đếm ngược' }), page.getByRole('radiogroup', { name: 'Thu phóng' })]
+    for (const c of controls) {
+      const r = (await c.boundingBox())!
+      const apart = t.x + t.width <= r.x || r.x + r.width <= t.x || t.y + t.height <= r.y || r.y + r.height <= t.y
+      expect(apart).toBe(true)
+    }
     await page.getByRole('radio', { name: '3 giây' }).click()
     await page.getByRole('button', { name: /^Chụp/ }).click()
-    await expect(tip).toBeVisible()
-    await page.getByRole('button', { name: 'Đóng mẹo' }).click()
-    await expect(tip).toBeHidden()
+    await expect(tip).toBeHidden() // gone as soon as the countdown starts
     await expect(page.getByRole('button', { name: 'Chụp tiếp' })).toBeEnabled({ timeout: 15_000 })
     await page.reload()
     await page.getByRole('button', { name: 'Bắt đầu chụp' }).click()
     await expect(page.getByRole('button', { name: /^Chụp/ })).toBeEnabled()
-    await page.getByRole('radio', { name: '3 giây' }).click()
-    await page.getByRole('button', { name: /^Chụp/ }).click()
-    await expect(page.locator('[aria-live=assertive]')).toContainText('3')
     await expect(tip).toBeHidden()
   })
+
+  test('tip can be dismissed', async ({ page }) => {
+    await openCapture(page)
+    await page.getByRole('button', { name: 'Đóng mẹo' }).click()
+    await expect(page.getByText('Tăng độ sáng màn hình để đèn flash rõ hơn')).toBeHidden()
+  })
+
+  test('countdown light moves nothing', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1'))
+    await openCapture(page)
+    const frame = page.locator('.preview-frame')
+    const mat = page.locator('.preview-box')
+    const before = [await frame.boundingBox(), await mat.boundingBox()]
+    await page.getByRole('radio', { name: '10 giây' }).click()
+    await page.getByRole('button', { name: /^Chụp/ }).click()
+    await expect(page.locator('.stage-lit')).toBeVisible()
+    expect([await frame.boundingBox(), await mat.boundingBox()]).toEqual(before)
+  })
+})
+
+test('camera picker with long names keeps the chip row on one line', async ({ page }) => {
+  await page.addInitScript(() => {
+    const names = ['MacBook Pro Camera (Built-in, 0000:0000)', 'iPhone of someone with a long name Camera (Continuity)']
+    const real = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices)
+    navigator.mediaDevices.enumerateDevices = async () => [
+      ...(await real()).filter((d) => d.kind !== 'videoinput'),
+      ...names.map((label, i) => ({ kind: 'videoinput', deviceId: `cam${i}`, label, groupId: '', toJSON: () => ({}) }) as MediaDeviceInfo),
+    ]
+  })
+  await openCapture(page)
+  const row = page.locator('.chip-row')
+  await expect(page.getByLabel('Chọn camera')).toBeVisible()
+  const chip = (await page.getByLabel('Đèn flash').locator('xpath=ancestor::label').boundingBox())!
+  const box = (await row.boundingBox())!
+  // The row has 4px padding above and below its chips.
+  expect(box.height).toBeLessThanOrEqual(chip.height + 8 + 1)
 })
 
 test.describe('light check', () => {
   test('hints when the room is dark, after about a second', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flashTipSeen', '1')) // the tip would take the chip's place
     await useStubCamera(page, { width: 1280, height: 720, level: 0.3 })
     await openCapture(page)
     await expect(page.getByText('Phòng hơi tối, bật đèn flash hoặc thêm đèn')).toBeVisible({ timeout: 8000 })

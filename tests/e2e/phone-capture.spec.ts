@@ -122,7 +122,7 @@ test.describe('phone shutter', () => {
 
   test('chip row fades at the edge and scrolls its last chip fully into view', async ({ page }) => {
     await openCapture(page)
-    const row = page.getByText('Đèn flash').locator('xpath=ancestor::div[contains(@class,"overflow-x-auto")][1]')
+    const row = page.getByText('Đèn flash', { exact: true }).locator('xpath=ancestor::div[contains(@class,"overflow-x-auto")][1]')
     const fade = () => row.evaluate((e) => getComputedStyle(e).maskImage)
     expect(await fade()).not.toBe('none')
     await row.evaluate((e) => { e.scrollLeft = e.scrollWidth })

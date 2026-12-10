@@ -33,6 +33,8 @@ import { TipCard } from '../ui/tip-card'
 import { useWideScreen } from '../ui/use-wide-screen'
 import { ZoomPills } from '../ui/zoom-pills'
 
+/** Warm near-white of the screen flash. */
+const FLASH_LIGHT = '#fff6ee'
 const PREVIEW_WIDTH = 720
 const COUNTDOWNS = [3, 5, 10] as const
 const TABS = [
@@ -84,7 +86,6 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const [noPicture, setNoPicture] = useState(false)
   const [screenLight, setScreenLight] = useStoredFlag('flash', true)
   const [flashTipSeen, setFlashTipSeen] = useStoredFlag('flashTipSeen', false)
-  const [flashTipOpen, setFlashTipOpen] = useState(false)
   const [flashOn, setFlashOn] = useState(false)
   const [zoomChoice, setZoomChoice] = useState(1)
   const [videoSize, setVideoSize] = useState<Size | null>(null)
@@ -304,17 +305,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       })
     } finally {
       setTaking(false)
-      setFlashTipOpen(false)
     }
   }
 
   useEffect(() => {
     if (count === null) return
     if (count > 0) setNoPicture(false) // a new countdown drops the old message
-    if (screenLight && !flashTipSeen) {
-      setFlashTipSeen(true) // shown once, this countdown only
-      setFlashTipOpen(true)
-    }
+    if (!flashTipSeen) setFlashTipSeen(true) // the idle tip has done its job once a countdown starts
     if (count === 0) {
       setCount(null)
       setTaking(true)
@@ -383,6 +380,8 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
   const seasonOf = (find: (p: SeasonPack) => boolean) => packs.find(find)?.season
   const cameraError = camera.status === 'error' && camera.error ? describeCameraError(camera.error, env) : null
   const lit = screenLight && count !== null
+  // One-time tip, shown while idle so it never sits over a countdown or the shot label and timer.
+  const flashTipOpen = screenLight && !flashTipSeen && idle && pending === null
   const lastShotIndex = shots.findLastIndex(Boolean)
   const activeTab = TABS.find((t) => t.id === tab)!
   const counts = { frame: frames.length, backdrop: colorOnly ? 1 : backdrops.length + 1, color: colorPresets.length }
@@ -396,7 +395,7 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
       <AppHeader step={1} />
 
       <div className={`${STAGE_GRID} ${pending === null ? '' : 'max-lg:content-center'}`}>
-        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5`}>
+        <section aria-label="Máy ảnh" className={`${STAGE_PANEL} lg:flex-row lg:gap-5 ${lit ? 'stage-lit' : ''}`}>
           <CornerDecor place="stage" />
           {wide && frame && (
             <div className="flex w-[150px] shrink-0 flex-col">
@@ -406,13 +405,13 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
               <div
-                style={{ backgroundColor: frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
+                style={{ backgroundColor: lit ? FLASH_LIGHT : frame ? paperColor(frame, settings.colorwayId) : '#ffffff' }}
                 className={`preview-box grid place-items-center rounded-[20px] p-3 lg:min-h-0 lg:flex-1 lg:p-5 ${pending === null ? '[--preview-max:32dvh]' : '[--preview-max:50dvh]'}`}
               >
                 <div
                   ref={stageRef}
                   style={{ '--aspect': aspect } as CSSProperties}
-                  className={`preview-frame relative overflow-hidden rounded-xl bg-text ${lit ? 'ring-[length:clamp(14px,4vmin,40px)] ring-screen-light' : ''}`}
+                  className={`preview-frame relative overflow-hidden rounded-xl bg-text `}
                 >
                   <video ref={videoRef} autoPlay muted playsInline className="pointer-events-none absolute size-px opacity-0" />
                   <canvas ref={overlayRef} width={size.width} height={size.height} className="pointer-events-none absolute inset-0 h-full w-full" />
@@ -420,10 +419,10 @@ export function CaptureScreen({ packs, session, dispatch }: Props) {
                   <CountdownOverlay count={count} />
                   <ZoomPills levels={levels} value={zoom} onChange={setZoomChoice} />
                   {(flashTipOpen || (lightHint && count === null)) && (
-                    <p role="status" className="absolute inset-x-2 top-2 z-10 mx-auto flex w-fit max-w-full items-center rounded-full bg-text/60 py-1.5 pl-3.5 text-sm text-bg">
+                    <p role="status" className="absolute inset-x-2 top-12 z-10 mx-auto flex w-fit max-w-full items-center rounded-2xl bg-text/60 py-1.5 pl-3.5 text-sm text-bg">
                       <span>{flashTipOpen ? 'Tăng độ sáng màn hình để đèn flash rõ hơn' : LIGHT_HINT_TEXT[lightHint!]}</span>
                       {flashTipOpen && (
-                        <button type="button" aria-label="Đóng mẹo" onClick={() => setFlashTipOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-full text-lg leading-none">×</button>
+                        <button type="button" aria-label="Đóng mẹo" onClick={() => setFlashTipSeen(true)} className="grid size-11 shrink-0 place-items-center rounded-full text-lg leading-none">×</button>
                       )}
                       {!flashTipOpen && <span className="w-3.5" />}
                     </p>
